@@ -8,12 +8,14 @@ import {
   UseGuards,
 } from "@nestjs/common";
 import { parseRules } from "../products/product-rules";
+import { parseProductTemplates } from "../products/product-templates";
 import {
   ADMIN_PRODUCT_FILTERS,
   type AdminProductFilter,
   type AdminProductPage,
   ProductsService,
   type ProductsSummary,
+  type StockTypeOption,
 } from "../products/products.service";
 import {
   type AppSettings,
@@ -34,6 +36,7 @@ export type AdminOverview = ProductsSummary & {
 export type UpdateSettingsBody = {
   warehouseId: string | null;
   rules?: unknown;
+  productTemplates?: unknown;
 };
 
 @Controller("admin")
@@ -94,7 +97,17 @@ export class AdminController {
     return this.settings.update({
       warehouseId: parseWarehouseId(body),
       rules: parseRules(body?.rules),
+      // Only changed when sent, so the other admin forms keep the templates.
+      ...(body?.productTemplates !== undefined
+        ? { productTemplates: parseProductTemplates(body.productTemplates) }
+        : {}),
     });
+  }
+
+  /** Stock types present in the price list, for the template settings. */
+  @Get("stock-types")
+  listStockTypes(): Promise<StockTypeOption[]> {
+    return this.products.stockTypes();
   }
 }
 

@@ -31,10 +31,28 @@ export type ProductRule = {
   text?: string;
 };
 
+/** Detail page templates. Keep in sync with `PRODUCT_TEMPLATES` in apps/api. */
+export const PRODUCT_TEMPLATES = ["fabric", "bed-linen"] as const;
+export type ProductTemplate = (typeof PRODUCT_TEMPLATES)[number];
+
+export const TEMPLATE_LABELS: Record<ProductTemplate, string> = {
+  fabric: "Látky (metráž)",
+  "bed-linen": "Povlečení (B2B)",
+};
+
+export type ProductTemplateSettings = {
+  defaultTemplate: ProductTemplate;
+  byStockType: Record<string, ProductTemplate>;
+};
+
 export type AppSettings = {
   warehouseId: string | null;
   rules: ProductRule[];
+  productTemplates: ProductTemplateSettings;
 };
+
+/** Stock type of the price list with the number of products that have it. */
+export type StockType = { code: string; count: number };
 
 export type AdminDataResult<T> =
   | { status: "ok"; data: T }
@@ -92,14 +110,21 @@ export const fetchWarehouses = () => adminRequest<Warehouse[]>("/warehouses");
 
 export const fetchSettings = () => adminRequest<AppSettings>("/settings");
 
+/**
+ * Saves warehouse and rules. Templates are sent only when given, so the other
+ * forms leave them unchanged on the API.
+ */
 export const saveSettings = (
   warehouseId: string | null,
   rules: ProductRule[],
+  productTemplates?: ProductTemplateSettings,
 ) =>
   adminRequest<AppSettings>("/settings", {
     method: "PUT",
-    body: JSON.stringify({ warehouseId, rules }),
+    body: JSON.stringify({ warehouseId, rules, productTemplates }),
   });
+
+export const fetchStockTypes = () => adminRequest<StockType[]>("/stock-types");
 
 export type AdminOverview = {
   warehouseId: string | null;

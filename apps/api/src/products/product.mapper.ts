@@ -23,6 +23,12 @@ export const FLEXIBEE_PRODUCT_FIELDS = {
    * ASSUMPTION: the field name must be checked on the real Flexibee instance.
    */
   labels: "stitky",
+  /**
+   * Stock type (typ zásoby) as a Flexibee select code, e.g. `typZasoby.material`.
+   * It picks the product detail template. Verified in the Flexibee docs: a
+   * select value is returned as a string.
+   */
+  stockType: "typZasobyK",
 } as const;
 
 export const FLEXIBEE_PRODUCT_DETAIL = `custom:${Object.values(
@@ -57,6 +63,8 @@ export type Product = {
   labels: string[];
   /** Minimum stock of the selected warehouse (stock card `minMJ`); null without a warehouse. */
   minStock: number | null;
+  /** Stock type code (e.g. `typZasoby.material`), or null when it is not set. */
+  stockType: string | null;
 };
 
 type FlexibeeProductRow = Record<string, unknown>;
@@ -148,6 +156,7 @@ export const mapFlexibeeProduct = (row: FlexibeeProductRow): Product => {
         : toNullableString(row[FLEXIBEE_PRODUCT_FIELDS.weight]),
     composition: toNullableString(row[FLEXIBEE_PRODUCT_FIELDS.composition]),
     ean: toNullableString(row[FLEXIBEE_PRODUCT_FIELDS.ean]),
+    stockType: toNullableString(row[FLEXIBEE_PRODUCT_FIELDS.stockType]),
     labels,
     imageUrl: null,
     minStock: null,

@@ -6,15 +6,26 @@ import {
 import type { Pool } from "pg";
 import { DATABASE_POOL } from "../database/database.module";
 import { type ProductRule, parseRules } from "../products/product-rules";
+import {
+  DEFAULT_PRODUCT_TEMPLATE_SETTINGS,
+  type ProductTemplateSettings,
+  storedProductTemplates,
+} from "../products/product-templates";
 
 export type AppSettings = {
   /** Flexibee `sklad` id whose stock is shown. `null` = use the global stock. */
   warehouseId: string | null;
   /** Conditions every shown product must meet. Empty = show all. */
   rules: ProductRule[];
+  /** Which detail template each stock type uses. */
+  productTemplates: ProductTemplateSettings;
 };
 
-export const DEFAULT_SETTINGS: AppSettings = { warehouseId: null, rules: [] };
+export const DEFAULT_SETTINGS: AppSettings = {
+  warehouseId: null,
+  rules: [],
+  productTemplates: DEFAULT_PRODUCT_TEMPLATE_SETTINGS,
+};
 
 const SETTINGS_KEY = "app";
 
@@ -85,7 +96,11 @@ const normalize = (value: unknown): AppSettings => {
       ? source.warehouseId.trim()
       : null;
 
-  return { warehouseId, rules: storedRules(source.rules) };
+  return {
+    warehouseId,
+    rules: storedRules(source.rules),
+    productTemplates: storedProductTemplates(source.productTemplates),
+  };
 };
 
 /** Stored rules were validated on save; if they are unreadable, show all products. */

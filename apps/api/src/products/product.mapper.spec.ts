@@ -35,6 +35,7 @@ describe("mapFlexibeeProduct", () => {
       minStock: null,
       labels: [],
       notice: null,
+      stockType: null,
     });
   });
 

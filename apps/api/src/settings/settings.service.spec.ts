@@ -1,4 +1,5 @@
 import type { Pool } from "pg";
+import { DEFAULT_PRODUCT_TEMPLATE_SETTINGS } from "../products/product-templates";
 import { SettingsService } from "./settings.service";
 
 describe("SettingsService (Postgres)", () => {
@@ -24,6 +25,7 @@ describe("SettingsService (Postgres)", () => {
     await expect(service.get()).resolves.toEqual({
       warehouseId: null,
       rules: [],
+      productTemplates: DEFAULT_PRODUCT_TEMPLATE_SETTINGS,
     });
   });
 
@@ -44,14 +46,22 @@ describe("SettingsService (Postgres)", () => {
 
     await expect(
       service.update({ warehouseId: "9", rules: [] }),
-    ).resolves.toEqual({ warehouseId: "9", rules: [] });
+    ).resolves.toEqual({
+      warehouseId: "9",
+      rules: [],
+      productTemplates: DEFAULT_PRODUCT_TEMPLATE_SETTINGS,
+    });
 
     const upsert = query.mock.calls.find(([sql]) =>
       String(sql).startsWith("INSERT"),
     );
     expect(upsert?.[1]).toEqual([
       "app",
-      JSON.stringify({ warehouseId: "9", rules: [] }),
+      JSON.stringify({
+        warehouseId: "9",
+        rules: [],
+        productTemplates: DEFAULT_PRODUCT_TEMPLATE_SETTINGS,
+      }),
     ]);
   });
 
@@ -66,13 +76,18 @@ describe("SettingsService (Postgres)", () => {
     expect(JSON.parse(upsert?.[1][1] as string)).toEqual({
       warehouseId: null,
       rules: [{ field: "stock", op: "gt", value: 0 }],
+      productTemplates: DEFAULT_PRODUCT_TEMPLATE_SETTINGS,
     });
   });
 
   it("clears the warehouse when set to null", async () => {
     await expect(
       service.update({ warehouseId: null, rules: [] }),
-    ).resolves.toEqual({ warehouseId: null, rules: [] });
+    ).resolves.toEqual({
+      warehouseId: null,
+      rules: [],
+      productTemplates: DEFAULT_PRODUCT_TEMPLATE_SETTINGS,
+    });
   });
 
   it("treats a blank stored warehouse id as unset", async () => {
@@ -83,6 +98,7 @@ describe("SettingsService (Postgres)", () => {
     await expect(service.get()).resolves.toEqual({
       warehouseId: null,
       rules: [],
+      productTemplates: DEFAULT_PRODUCT_TEMPLATE_SETTINGS,
     });
   });
 

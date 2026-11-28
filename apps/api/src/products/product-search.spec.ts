@@ -20,6 +20,7 @@ const make = (overrides: Partial<Product>): Product => ({
   imageUrl: null,
   minStock: null,
   notice: null,
+  stockType: null,
   ...overrides,
 });
 

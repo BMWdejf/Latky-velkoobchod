@@ -2,12 +2,15 @@ import {
   Controller,
   DefaultValuePipe,
   Get,
+  NotFoundException,
+  Param,
   ParseIntPipe,
   Query,
 } from "@nestjs/common";
 import { parseSearchQuery, type SearchParams } from "./product-search";
 import {
   DEFAULT_PAGE_SIZE,
+  type ProductDetail,
   type ProductPage,
   ProductsService,
   type PublicSearchResult,
@@ -30,5 +33,18 @@ export class ProductsController {
   @Get("search")
   search(@Query() params: SearchParams): Promise<PublicSearchResult> {
     return this.productsService.search(parseSearchQuery(params));
+  }
+
+  /** Product detail. Hidden or unknown products return 404. */
+  @Get(":id")
+  async detail(@Param("id") id: string): Promise<ProductDetail> {
+    if (!/^\d{1,18}$/.test(id)) {
+      throw new NotFoundException();
+    }
+    const product = await this.productsService.detail(id);
+    if (!product) {
+      throw new NotFoundException();
+    }
+    return product;
   }
 }

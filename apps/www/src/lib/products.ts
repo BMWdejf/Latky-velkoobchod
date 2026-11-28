@@ -20,6 +20,20 @@ export type Product = {
   notice: string | null;
 };
 
+/** Mirrors `GET /products/:id` in apps/api: the public product plus its template. */
+export type ProductDetail = Product & {
+  ean: string | null;
+  template: ProductTemplate;
+};
+
+/** Detail template keys. Keep in sync with apps/api `PRODUCT_TEMPLATES`. */
+export type ProductTemplate = "fabric" | "bed-linen";
+
+export type ProductDetailResult =
+  | { status: "ok"; product: ProductDetail }
+  | { status: "notFound" }
+  | { status: "unavailable" };
+
 export type ProductPage = {
   items: Product[];
   limit: number;
@@ -117,6 +131,33 @@ export const searchProducts = async (
 
     const result = (await response.json()) as SearchResult;
     return { status: "ok", result };
+  } catch {
+    return { status: "unavailable" };
+  }
+};
+
+/**
+ * Loads one product for the detail page. Hidden or unknown products are
+ * `notFound`. Never throws.
+ */
+export const fetchProductDetail = async (
+  id: string,
+): Promise<ProductDetailResult> => {
+  try {
+    const response = await fetch(
+      `${apiBaseUrl()}/products/${encodeURIComponent(id)}`,
+      { cache: "no-store" },
+    );
+
+    if (response.status === 404) {
+      return { status: "notFound" };
+    }
+    if (!response.ok) {
+      return { status: "unavailable" };
+    }
+
+    const product = (await response.json()) as ProductDetail;
+    return { status: "ok", product };
   } catch {
     return { status: "unavailable" };
   }
