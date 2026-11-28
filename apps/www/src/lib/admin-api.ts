@@ -1,5 +1,7 @@
 import "server-only";
 
+import type { ProductTemplateSettings } from "./product-templates";
+
 export type Warehouse = {
   id: string;
   code: string;
@@ -29,20 +31,6 @@ export type ProductRule = {
   /** `text` shows `text` on the product instead of hiding it (stock only). */
   action?: RuleAction;
   text?: string;
-};
-
-/** Detail page templates. Keep in sync with `PRODUCT_TEMPLATES` in apps/api. */
-export const PRODUCT_TEMPLATES = ["fabric", "bed-linen"] as const;
-export type ProductTemplate = (typeof PRODUCT_TEMPLATES)[number];
-
-export const TEMPLATE_LABELS: Record<ProductTemplate, string> = {
-  fabric: "Látky (metráž)",
-  "bed-linen": "Povlečení (B2B)",
-};
-
-export type ProductTemplateSettings = {
-  defaultTemplate: ProductTemplate;
-  byStockType: Record<string, ProductTemplate>;
 };
 
 export type AppSettings = {

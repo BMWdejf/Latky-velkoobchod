@@ -18,6 +18,8 @@ export type Product = {
   imageUrl: string | null;
   /** Stock text from the admin rules (e.g. "Očekáváme naskladnění"), or null. */
   notice: string | null;
+  /** URL slug of the detail page (`/<slug>`). */
+  slug: string;
 };
 
 /** Mirrors `GET /products/:id` in apps/api: the public product plus its template. */
@@ -141,11 +143,11 @@ export const searchProducts = async (
  * `notFound`. Never throws.
  */
 export const fetchProductDetail = async (
-  id: string,
+  slug: string,
 ): Promise<ProductDetailResult> => {
   try {
     const response = await fetch(
-      `${apiBaseUrl()}/products/${encodeURIComponent(id)}`,
+      `${apiBaseUrl()}/products/${encodeURIComponent(slug)}`,
       { cache: "no-store" },
     );
 

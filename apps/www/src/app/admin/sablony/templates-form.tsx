@@ -1,12 +1,12 @@
 "use client";
 
 import { useActionState } from "react";
+import type { StockType } from "@/lib/admin-api";
 import {
   PRODUCT_TEMPLATES,
   type ProductTemplateSettings,
-  type StockType,
   TEMPLATE_LABELS,
-} from "@/lib/admin-api";
+} from "@/lib/product-templates";
 import { type SaveState, saveTemplatesAction } from "../actions";
 
 const initialState: SaveState = { status: "idle" };

@@ -19,6 +19,7 @@ import {
   type SearchResult,
   searchProducts,
 } from "./product-search";
+import { uniqueSlugs } from "./product-slug";
 import {
   type ProductTemplate,
   templateForStockType,
@@ -115,7 +116,9 @@ export class ProductsService {
     const start = Math.max(0, options.start ?? 0);
     const { warehouseId, rules } = await this.settings.get();
 
-    const visible = await this.visibleProducts(warehouseId, rules);
+    const visible = await this.withSlugs(
+      await this.visibleProducts(warehouseId, rules),
+    );
 
     return {
       items: visible
@@ -129,7 +132,9 @@ export class ProductsService {
   /** Public search over the visible products: filters, facet counts and paging. */
   async search(query: SearchQuery): Promise<PublicSearchResult> {
     const { warehouseId, rules } = await this.settings.get();
-    const visible = await this.visibleProducts(warehouseId, rules);
+    const visible = await this.withSlugs(
+      await this.visibleProducts(warehouseId, rules),
+    );
     const result = searchProducts(visible, query);
 
     return {
@@ -139,13 +144,15 @@ export class ProductsService {
   }
 
   /**
-   * One visible product for the detail page, or null when it is missing or
-   * hidden by the admin rules.
+   * One visible product for the detail page, found by slug, or null when it is
+   * missing or hidden by the admin rules.
    */
-  async detail(id: string): Promise<ProductDetail | null> {
+  async detail(slug: string): Promise<ProductDetail | null> {
     const { warehouseId, rules, productTemplates } = await this.settings.get();
-    const visible = await this.visibleProducts(warehouseId, rules);
-    const product = visible.find((item) => item.id === id);
+    const visible = await this.withSlugs(
+      await this.visibleProducts(warehouseId, rules),
+    );
+    const product = visible.find((item) => item.slug === slug);
 
     if (!product) {
       return null;
@@ -314,6 +321,18 @@ export class ProductsService {
 
     writeCache(this.listCache, key, visible);
     return visible;
+  }
+
+  /**
+   * Adds the URL slug. Uniqueness is decided over the whole price list, so a
+   * product keeps the same slug whichever warehouse or filter is selected.
+   */
+  private async withSlugs(products: Product[]): Promise<Product[]> {
+    const slugs = uniqueSlugs(await this.allProducts(null));
+    return products.map((product) => ({
+      ...product,
+      slug: slugs.get(product.id) ?? product.slug,
+    }));
   }
 
   /** Global stock: the total quantity on hand from the price list. */

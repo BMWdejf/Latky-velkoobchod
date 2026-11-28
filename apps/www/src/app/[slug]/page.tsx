@@ -4,15 +4,15 @@ import { notFound } from "next/navigation";
 import { SiteFooter } from "@/app/_components/site-footer";
 import { SiteHeader } from "@/app/_components/site-header";
 import { fetchProductDetail } from "@/lib/products";
-import { ProductDetailView } from "../_templates/product-detail-view";
+import { ProductDetailView } from "../_product-templates/product-detail-view";
 
 type PageProps = {
-  params: Promise<{ id: string }>;
+  params: Promise<{ slug: string }>;
 };
 
 export default async function ProductDetailPage({ params }: PageProps) {
-  const { id } = await params;
-  const result = await fetchProductDetail(id);
+  const { slug } = await params;
+  const result = await fetchProductDetail(slug);
 
   if (result.status === "notFound") {
     notFound();

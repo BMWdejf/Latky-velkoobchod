@@ -22,6 +22,7 @@ const product: Product = {
   labels: [],
   notice: null,
   stockType: null,
+  slug: "povleceni-bavlnene",
 };
 
 describe("parseRules", () => {

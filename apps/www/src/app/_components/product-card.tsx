@@ -24,9 +24,9 @@ const stockClasses: Record<Product["stockStatus"], string> = {
   out_of_stock: "bg-muted text-ink-muted",
 };
 
-/** Link to the product detail page. */
+/** Link to the product detail page, e.g. `/obklad-color-one`. */
 export const productHref = (product: Product): string =>
-  `/produkt/${encodeURIComponent(product.id)}`;
+  `/${encodeURIComponent(product.slug)}`;
 
 export function ProductCard({ product }: { product: Product }) {
   const unit = product.unit ?? "ks";
