@@ -1,7 +1,14 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { fetchSettings, type ProductRule, saveSettings } from "@/lib/admin-api";
+import {
+  fetchSettings,
+  PRODUCT_TEMPLATES,
+  type ProductRule,
+  type ProductTemplate,
+  type ProductTemplateSettings,
+  saveSettings,
+} from "@/lib/admin-api";
 import { getAdminUser } from "@/lib/admin-session";
 
 export type SaveState = {
@@ -53,12 +60,58 @@ export const saveRulesAction = async (
   return save(current.data.warehouseId, rules, ["/admin/pravidla"]);
 };
 
+/**
+ * Saves the template choices. The form sends one `stock:<code>` field per
+ * stock type; an empty value means the default template.
+ */
+export const saveTemplatesAction = async (
+  _previous: SaveState,
+  formData: FormData,
+): Promise<SaveState> => {
+  if (!(await getAdminUser())) {
+    return notSignedIn();
+  }
+
+  const defaultTemplate = formData.get("defaultTemplate");
+  if (!isTemplate(defaultTemplate)) {
+    return { status: "error", message: "Výchozí šablona není platná." };
+  }
+
+  const byStockType: Record<string, ProductTemplate> = {};
+  for (const [name, value] of formData.entries()) {
+    if (!name.startsWith("stock:") || value === "") {
+      continue;
+    }
+    if (!isTemplate(value)) {
+      return { status: "error", message: "Šablona není platná." };
+    }
+    byStockType[name.slice("stock:".length)] = value;
+  }
+
+  const current = await fetchSettings();
+  if (current.status !== "ok") {
+    return unavailable(current.status);
+  }
+
+  return save(
+    current.data.warehouseId,
+    current.data.rules,
+    ["/admin/sablony"],
+    { defaultTemplate, byStockType },
+  );
+};
+
+const isTemplate = (value: unknown): value is ProductTemplate =>
+  typeof value === "string" &&
+  (PRODUCT_TEMPLATES as readonly string[]).includes(value);
+
 const save = async (
   warehouseId: string | null,
   rules: ProductRule[],
   paths: string[],
+  productTemplates?: ProductTemplateSettings,
 ): Promise<SaveState> => {
-  const result = await saveSettings(warehouseId, rules);
+  const result = await saveSettings(warehouseId, rules, productTemplates);
 
   if (result.status === "invalid") {
     return { status: "error", message: result.message };

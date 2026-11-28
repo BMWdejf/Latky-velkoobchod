@@ -21,6 +21,7 @@ const product: Product = {
   minStock: null,
   labels: [],
   notice: null,
+  stockType: null,
 };
 
 describe("parseRules", () => {

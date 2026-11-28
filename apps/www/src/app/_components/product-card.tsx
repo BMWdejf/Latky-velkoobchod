@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import { formatCzk, formatQuantity } from "@/lib/format";
 import type { Product } from "@/lib/products";
 import { QuantityStepper } from "./quantity-stepper";
@@ -23,6 +24,10 @@ const stockClasses: Record<Product["stockStatus"], string> = {
   out_of_stock: "bg-muted text-ink-muted",
 };
 
+/** Link to the product detail page. */
+export const productHref = (product: Product): string =>
+  `/produkt/${encodeURIComponent(product.id)}`;
+
 export function ProductCard({ product }: { product: Product }) {
   const unit = product.unit ?? "ks";
   const minOrder = product.minOrder ?? 1;
@@ -31,6 +36,11 @@ export function ProductCard({ product }: { product: Product }) {
   return (
     <article className="flex flex-col overflow-hidden rounded-sm border border-hairline bg-card">
       <div className="relative flex aspect-square items-end justify-start bg-[#f5f5f5] p-3">
+        <Link
+          href={productHref(product)}
+          aria-label={`Detail produktu ${product.name}`}
+          className="absolute inset-0 z-10"
+        />
         {product.imageUrl ? (
           <Image
             src={product.imageUrl}
@@ -59,7 +69,9 @@ export function ProductCard({ product }: { product: Product }) {
             SKU: {product.sku}
           </p>
           <h3 className="font-serif text-xl leading-tight text-foreground">
-            {product.name}
+            <Link href={productHref(product)} className="hover:underline">
+              {product.name}
+            </Link>
           </h3>
         </div>
 

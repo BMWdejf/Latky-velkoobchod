@@ -20,6 +20,10 @@ import {
   searchProducts,
 } from "./product-search";
 import {
+  type ProductTemplate,
+  templateForStockType,
+} from "./product-templates";
+import {
   type StockEntry,
   stockCardsPath,
   toStockEntries,
@@ -48,6 +52,12 @@ export type ListProductsOptions = {
  * client does not need the labels.
  */
 export type PublicProduct = Omit<Product, "minStock" | "labels">;
+
+/** Product detail: the public fields plus the template chosen for its stock type. */
+export type ProductDetail = PublicProduct & { template: ProductTemplate };
+
+/** A stock type code and how many products carry it. */
+export type StockTypeOption = { code: string; count: number };
 
 export type ProductPage = {
   items: PublicProduct[];
@@ -126,6 +136,38 @@ export class ProductsService {
       ...result,
       items: result.items.map((product) => toPublic(product, rules)),
     };
+  }
+
+  /**
+   * One visible product for the detail page, or null when it is missing or
+   * hidden by the admin rules.
+   */
+  async detail(id: string): Promise<ProductDetail | null> {
+    const { warehouseId, rules, productTemplates } = await this.settings.get();
+    const visible = await this.visibleProducts(warehouseId, rules);
+    const product = visible.find((item) => item.id === id);
+
+    if (!product) {
+      return null;
+    }
+    return {
+      ...toPublic(product, rules),
+      template: templateForStockType(product.stockType, productTemplates),
+    };
+  }
+
+  /** Stock types of the whole price list, most products first (admin template settings). */
+  async stockTypes(): Promise<StockTypeOption[]> {
+    const counts = new Map<string, number>();
+    for (const product of await this.allProducts(null)) {
+      if (product.stockType !== null) {
+        counts.set(product.stockType, (counts.get(product.stockType) ?? 0) + 1);
+      }
+    }
+
+    return [...counts.entries()]
+      .map(([code, count]) => ({ code, count }))
+      .sort((a, b) => b.count - a.count || a.code.localeCompare(b.code));
   }
 
   /** Counts and examples for the admin overview, from the same visible set. */
