@@ -8,6 +8,7 @@ import {
   Query,
 } from "@nestjs/common";
 import { parseSearchQuery, type SearchParams } from "./product-search";
+import { SLUG_PATTERN } from "./product-slug";
 import {
   DEFAULT_PAGE_SIZE,
   type ProductDetail,
@@ -35,13 +36,13 @@ export class ProductsController {
     return this.productsService.search(parseSearchQuery(params));
   }
 
-  /** Product detail. Hidden or unknown products return 404. */
-  @Get(":id")
-  async detail(@Param("id") id: string): Promise<ProductDetail> {
-    if (!/^\d{1,18}$/.test(id)) {
+  /** Product detail by slug. Hidden or unknown products return 404. */
+  @Get(":slug")
+  async detail(@Param("slug") slug: string): Promise<ProductDetail> {
+    if (!SLUG_PATTERN.test(slug)) {
       throw new NotFoundException();
     }
-    const product = await this.productsService.detail(id);
+    const product = await this.productsService.detail(slug);
     if (!product) {
       throw new NotFoundException();
     }

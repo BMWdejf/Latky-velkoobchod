@@ -1,15 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { fetchSettings, type ProductRule, saveSettings } from "@/lib/admin-api";
+import { getAdminUser } from "@/lib/admin-session";
 import {
-  fetchSettings,
   PRODUCT_TEMPLATES,
-  type ProductRule,
   type ProductTemplate,
   type ProductTemplateSettings,
-  saveSettings,
-} from "@/lib/admin-api";
-import { getAdminUser } from "@/lib/admin-session";
+} from "@/lib/product-templates";
 
 export type SaveState = {
   status: "idle" | "saved" | "error";

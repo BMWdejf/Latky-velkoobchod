@@ -36,6 +36,7 @@ describe("mapFlexibeeProduct", () => {
       labels: [],
       notice: null,
       stockType: null,
+      slug: "teplakovina-horcicova",
     });
   });
 

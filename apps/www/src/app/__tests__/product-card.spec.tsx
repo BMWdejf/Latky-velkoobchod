@@ -17,6 +17,7 @@ const product: Product = {
   composition: "100% Bavlna",
   imageUrl: null,
   notice: null,
+  slug: "teplakovina-horcicova",
 };
 
 describe("ProductCard", () => {

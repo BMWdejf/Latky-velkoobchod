@@ -1,3 +1,5 @@
+import { slugify } from "./product-slug";
+
 /**
  * Field names in the Flexibee `cenik` (price list) entity.
  * These are assumptions that must be checked against the real Flexibee
@@ -65,6 +67,8 @@ export type Product = {
   minStock: number | null;
   /** Stock type code (e.g. `typZasoby.material`), or null when it is not set. */
   stockType: string | null;
+  /** URL slug from the name. The service adds an id when it is not unique. */
+  slug: string;
 };
 
 type FlexibeeProductRow = Record<string, unknown>;
@@ -157,6 +161,7 @@ export const mapFlexibeeProduct = (row: FlexibeeProductRow): Product => {
     composition: toNullableString(row[FLEXIBEE_PRODUCT_FIELDS.composition]),
     ean: toNullableString(row[FLEXIBEE_PRODUCT_FIELDS.ean]),
     stockType: toNullableString(row[FLEXIBEE_PRODUCT_FIELDS.stockType]),
+    slug: slugify(String(row[FLEXIBEE_PRODUCT_FIELDS.name] ?? "")),
     labels,
     imageUrl: null,
     minStock: null,
