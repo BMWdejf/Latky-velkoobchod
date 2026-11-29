@@ -2,6 +2,8 @@
  * Labels (štítky) of a product. Two kinds:
  * - `USP_DETAIL_<NAME>` labels are the three USP items under the photos. Their
  *   text is the label's name (`nazev`) in the Flexibee label dictionary.
+ * - `DETAIL_<NAME>` labels are the spec boxes (e.g. Materiál: 100% bavlněný
+ *   ranforce). The label name is the title and the description is the value.
  * - other labels are shown as tags or photo badges. A label with a dictionary
  *   entry shows its name and icon; without one it shows its code.
  *
@@ -10,6 +12,8 @@
  */
 
 export const USP_PREFIX = "USP_DETAIL_";
+/** `DETAIL_<NAME>` labels are spec boxes: the label name is the title, its description the value. */
+export const DETAIL_PREFIX = "DETAIL_";
 
 /** Icons above this size are ignored. */
 export const MAX_ICON_BYTES = 100_000;
@@ -35,6 +39,10 @@ export type ProductLabel = LabelDefinition & {
 
 export const isUspLabel = (code: string): boolean =>
   code.startsWith(USP_PREFIX);
+
+/** `USP_DETAIL_*` does not start with `DETAIL_`, so the two kinds never overlap. */
+export const isDetailLabel = (code: string): boolean =>
+  code.startsWith(DETAIL_PREFIX);
 
 export const toLabelDefinitions = (
   rows: Record<string, unknown>[],
