@@ -24,7 +24,6 @@ const product: Product = {
   minStock: null,
   labels: [],
   notice: null,
-  stockType: null,
   slug: "povleceni-bavlnene",
 };
 

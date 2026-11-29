@@ -61,6 +61,19 @@ describe("RateLimiter", () => {
   });
 });
 
+describe("RateLimiter memory", () => {
+  it("keeps at most maxKeys keys and forgets expired ones first", () => {
+    const limiter = new RateLimiter(5, 1000, 3);
+    for (const key of ["a", "b", "c", "d", "e"]) {
+      limiter.allow(key, 0);
+    }
+    // "a" and "b" were dropped as the oldest keys, so they start fresh.
+    for (let i = 0; i < 5; i++) {
+      expect(limiter.allow("e", 10)).toBe(i < 4);
+    }
+  });
+});
+
 describe("verifyTurnstile", () => {
   const originalFetch = global.fetch;
   afterEach(() => {

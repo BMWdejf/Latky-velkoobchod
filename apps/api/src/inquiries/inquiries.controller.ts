@@ -11,6 +11,7 @@ import {
 import type { Request } from "express";
 import { ProductsService } from "../products/products.service";
 import { SettingsService } from "../settings/settings.service";
+import { clientIp } from "./client-ip";
 import { InquiriesService } from "./inquiries.service";
 import { parseInquiryRequest } from "./inquiry";
 import { loadInquiryEmailConfig, sendInquiryEmail } from "./inquiry-email";
@@ -98,12 +99,3 @@ export class InquiriesController {
     return { ok: true };
   }
 }
-
-/** First address of `x-forwarded-for` (behind a proxy), else the socket address. */
-const clientIp = (request: Request): string | null => {
-  const forwarded = request.headers["x-forwarded-for"];
-  const first = (Array.isArray(forwarded) ? forwarded[0] : forwarded)
-    ?.split(",")[0]
-    ?.trim();
-  return first || request.ip || null;
-};

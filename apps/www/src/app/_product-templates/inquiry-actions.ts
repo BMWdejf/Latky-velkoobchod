@@ -24,25 +24,37 @@ const apiBaseUrl = (): string =>
   (process.env.API_URL ?? "http://localhost:3000").replace(/\/+$/, "");
 
 /**
+ * The visitor's address as set by the edge proxy. `X-Forwarded-For` can start
+ * with values the visitor wrote, so only the entry added last (the rightmost)
+ * is used, and only when no proxy header with a single address is present.
+ */
+const visitorIp = (incoming: Headers): string => {
+  const single =
+    incoming.get("x-real-ip") ?? incoming.get("x-vercel-forwarded-for");
+  if (single) {
+    return single.split(",")[0]?.trim() ?? "";
+  }
+  return incoming.get("x-forwarded-for")?.split(",").pop()?.trim() ?? "";
+};
+
+/**
  * Sends the inquiry to the API. The visitor's address goes along in
- * `x-forwarded-for`, so the API limit and the captcha check see the visitor,
+ * `x-client-ip`, together with the admin token that proves the request comes
+ * from this server, so the API limit and the captcha check see the visitor and
  * not this server. Never throws: the form shows the message instead.
  */
 export const submitInquiryAction = async (
   payload: InquiryPayload,
 ): Promise<InquiryResult> => {
-  const incoming = await headers();
-  const forwarded =
-    incoming.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-    incoming.get("x-real-ip") ??
-    "";
+  const ip = visitorIp(await headers());
+  const token = process.env.ADMIN_TOKEN;
 
   try {
     const response = await fetch(`${apiBaseUrl()}/inquiries`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        ...(forwarded ? { "x-forwarded-for": forwarded } : {}),
+        ...(ip && token ? { "x-admin-token": token, "x-client-ip": ip } : {}),
       },
       body: JSON.stringify(payload),
       cache: "no-store",

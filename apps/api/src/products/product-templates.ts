@@ -7,31 +7,31 @@ import { BadRequestException } from "@nestjs/common";
 export const PRODUCT_TEMPLATES = ["fabric", "bed-linen"] as const;
 export type ProductTemplate = (typeof PRODUCT_TEMPLATES)[number];
 
-/** Used for products whose stock type has no template and for an unset default. */
+/** Used for products whose group has no template and for an unset default. */
 export const DEFAULT_PRODUCT_TEMPLATE: ProductTemplate = "bed-linen";
 
-/** Flexibee select code of the stock type, e.g. `typZasoby.material`. */
-export const STOCK_TYPE_CODE = /^typZasoby\.[A-Za-z0-9_.-]{1,60}$/;
+/** Code of a goods group (`skupZboz`) without the `code:` prefix, e.g. `LATKY`. */
+export const GROUP_CODE = /^[^\s\u0000-\u001f]{1,60}$/;
 
 export type ProductTemplateSettings = {
   defaultTemplate: ProductTemplate;
-  /** Stock type code -> template. Types not listed use `defaultTemplate`. */
-  byStockType: Record<string, ProductTemplate>;
+  /** Goods group code (`skupZboz`) -> template. Groups not listed use `defaultTemplate`. */
+  byGroup: Record<string, ProductTemplate>;
 };
 
 export const DEFAULT_PRODUCT_TEMPLATE_SETTINGS: ProductTemplateSettings = {
   defaultTemplate: DEFAULT_PRODUCT_TEMPLATE,
-  // "Materiál" is shown with the fabric template.
-  byStockType: { "typZasoby.material": "fabric" },
+  byGroup: {},
 };
 
-/** Picks the template for a product's stock type. */
-export const templateForStockType = (
-  stockType: string | null,
+/** Picks the template for a product's goods group. */
+export const templateForGroup = (
+  group: string | null,
   settings: ProductTemplateSettings,
 ): ProductTemplate =>
-  (stockType !== null ? settings.byStockType[stockType] : undefined) ??
-  settings.defaultTemplate;
+  (group !== null && Object.hasOwn(settings.byGroup, group)
+    ? settings.byGroup[group]
+    : undefined) ?? settings.defaultTemplate;
 
 export const isProductTemplate = (value: unknown): value is ProductTemplate =>
   typeof value === "string" &&
@@ -39,7 +39,7 @@ export const isProductTemplate = (value: unknown): value is ProductTemplate =>
 
 /**
  * Validates the template settings from the admin. Throws 400 for unknown
- * templates or malformed stock type codes. Stored values are read leniently
+ * templates or malformed group codes. Stored values are read leniently
  * by `storedProductTemplates`.
  */
 export const parseProductTemplates = (
@@ -58,16 +58,16 @@ export const parseProductTemplates = (
     );
   }
 
-  const raw = source.byStockType ?? {};
+  const raw = source.byGroup ?? {};
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
-    throw new BadRequestException("byStockType must be an object");
+    throw new BadRequestException("byGroup must be an object");
   }
 
-  const byStockType: Record<string, ProductTemplate> = {};
+  const byGroup: Record<string, ProductTemplate> = {};
   for (const [code, template] of Object.entries(raw)) {
-    if (!STOCK_TYPE_CODE.test(code)) {
+    if (!GROUP_CODE.test(code)) {
       throw new BadRequestException(
-        `Stock type code "${code}" must look like typZasoby.material`,
+        `Group code "${code}" must be a goods group code without spaces`,
       );
     }
     if (!isProductTemplate(template)) {
@@ -75,10 +75,10 @@ export const parseProductTemplates = (
         `Template for "${code}" must be one of: ${PRODUCT_TEMPLATES.join(", ")}`,
       );
     }
-    byStockType[code] = template;
+    byGroup[code] = template;
   }
 
-  return { defaultTemplate: source.defaultTemplate, byStockType };
+  return { defaultTemplate: source.defaultTemplate, byGroup };
 };
 
 /** Stored settings were validated on save; unreadable parts fall back to defaults. */

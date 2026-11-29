@@ -3,29 +3,29 @@ import {
   DEFAULT_PRODUCT_TEMPLATE_SETTINGS,
   parseProductTemplates,
   storedProductTemplates,
-  templateForStockType,
+  templateForGroup,
 } from "./product-templates";
 
-describe("templateForStockType", () => {
-  it("uses the mapped template for a known stock type", () => {
-    expect(
-      templateForStockType(
-        "typZasoby.material",
-        DEFAULT_PRODUCT_TEMPLATE_SETTINGS,
-      ),
-    ).toBe("fabric");
+const settings = {
+  defaultTemplate: "bed-linen",
+  byGroup: { LATKY: "fabric" },
+} as const;
+
+describe("templateForGroup", () => {
+  it("uses the mapped template for a known group", () => {
+    expect(templateForGroup("LATKY", settings)).toBe("fabric");
   });
 
-  it("falls back to the default template for other or missing types", () => {
+  it("falls back to the default template for other or missing groups", () => {
+    expect(templateForGroup("POVLECENI", settings)).toBe("bed-linen");
+    expect(templateForGroup(null, settings)).toBe("bed-linen");
     expect(
-      templateForStockType(
-        "typZasoby.sluzba",
-        DEFAULT_PRODUCT_TEMPLATE_SETTINGS,
-      ),
+      templateForGroup("LATKY", DEFAULT_PRODUCT_TEMPLATE_SETTINGS),
     ).toBe("bed-linen");
-    expect(templateForStockType(null, DEFAULT_PRODUCT_TEMPLATE_SETTINGS)).toBe(
-      "bed-linen",
-    );
+  });
+
+  it("ignores inherited object keys", () => {
+    expect(templateForGroup("constructor", settings)).toBe("bed-linen");
   });
 });
 
@@ -34,31 +34,31 @@ describe("parseProductTemplates", () => {
     expect(
       parseProductTemplates({
         defaultTemplate: "fabric",
-        byStockType: { "typZasoby.zbozi": "bed-linen" },
+        byGroup: { POVLECENI: "bed-linen" },
       }),
     ).toEqual({
       defaultTemplate: "fabric",
-      byStockType: { "typZasoby.zbozi": "bed-linen" },
+      byGroup: { POVLECENI: "bed-linen" },
     });
   });
 
   it("rejects an unknown template", () => {
     expect(() =>
-      parseProductTemplates({ defaultTemplate: "gallery", byStockType: {} }),
+      parseProductTemplates({ defaultTemplate: "gallery", byGroup: {} }),
     ).toThrow(BadRequestException);
     expect(() =>
       parseProductTemplates({
         defaultTemplate: "fabric",
-        byStockType: { "typZasoby.material": "gallery" },
+        byGroup: { LATKY: "gallery" },
       }),
     ).toThrow(BadRequestException);
   });
 
-  it("rejects a malformed stock type code", () => {
+  it("rejects a malformed group code", () => {
     expect(() =>
       parseProductTemplates({
         defaultTemplate: "fabric",
-        byStockType: { Materiál: "fabric" },
+        byGroup: { "dva slova": "fabric" },
       }),
     ).toThrow(BadRequestException);
   });
