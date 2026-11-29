@@ -145,7 +145,7 @@ export function SetConfigurator({
           Váš účet čeká na schválení. Objednávat můžete po jeho schválení.
         </p>
       ) : (
-        <p className="rounded-[8px] bg-[#faf2ee] px-4 py-3 text-sm text-[#414845]">
+        <p className="rounded-[8px] bg-[#052920] px-4 py-3 text-center text-sm text-white">
           Ceny, skladovou dostupnost a objednávání uvidíte po{" "}
           <a href="/prihlaseni" className="font-semibold underline">
             přihlášení

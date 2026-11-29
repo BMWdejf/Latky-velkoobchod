@@ -102,7 +102,7 @@ export function ProductCard({ product }: { product: Product }) {
 
         <div className="mt-auto flex flex-col gap-3 border-t border-hairline pt-4">
           {unitPrice === null ? (
-            <p className="text-xs text-ink-muted">
+            <p className="rounded-sm bg-brand px-3 py-2.5 text-center text-xs text-primary-foreground">
               Ceny a skladovou dostupnost uvidíte po{" "}
               <a href="/prihlaseni" className="font-semibold underline">
                 přihlášení

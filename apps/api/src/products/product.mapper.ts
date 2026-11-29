@@ -25,6 +25,12 @@ export const FLEXIBEE_PRODUCT_FIELDS = {
    * ASSUMPTION: the field name must be checked on the real Flexibee instance.
    */
   labels: "stitky",
+  /**
+   * "Export na eshop" checkbox of the price list item. Only products with it
+   * ticked are shown on the web.
+   * @see https://podpora.flexibee.eu/cs/articles/3638593-jak-napojit-e-shop-na-abra-flexi-pres-rest-api
+   */
+  exportToEshop: "exportNaEshop",
   /** Long description (HTML from the admin editor). */
   description: "popis",
   /** Short description, plain text. */
@@ -65,6 +71,8 @@ export type Product = {
   minStock: number | null;
   /** URL slug from the name. The service adds an id when it is not unique. */
   slug: string;
+  /** The "Export na eshop" checkbox is ticked in Flexibee. */
+  exportToEshop: boolean;
   /** Long description as HTML (sanitize before rendering), or null. */
   description: string | null;
   /** Short description as plain text, or null. */
@@ -87,6 +95,10 @@ const toNullableNumber = (value: unknown): number | null => {
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : null;
 };
+
+/** A Flexibee checkbox: `true`/`"true"` is ticked. Anything else, a missing field included, is not. */
+export const toFlag = (value: unknown): boolean =>
+  value === true || String(value).toLowerCase() === "true";
 
 const toNullableString = (value: unknown): string | null => {
   if (value === null || value === undefined) {
@@ -166,6 +178,7 @@ export const mapFlexibeeProduct = (row: FlexibeeProductRow): Product => {
     labels,
     imageUrl: null,
     imageUrls: [],
+    exportToEshop: toFlag(row[FLEXIBEE_PRODUCT_FIELDS.exportToEshop]),
     description: toNullableString(row[FLEXIBEE_PRODUCT_FIELDS.description]),
     shortDescription: toNullableString(
       row[FLEXIBEE_PRODUCT_FIELDS.shortDescription],

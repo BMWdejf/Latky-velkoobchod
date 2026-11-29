@@ -203,6 +203,15 @@ export const matchesRule = (product: Product, rule: ProductRule): boolean => {
   }
 };
 
+/**
+ * Whether a product shows on the web: its "Export na eshop" checkbox is ticked
+ * in Flexibee and the admin rules do not hide it.
+ */
+export const isVisibleOnWeb = (
+  product: Product,
+  rules: ProductRule[],
+): boolean => product.exportToEshop && matchesAllRules(product, rules);
+
 /** Rules with action `hide`: every one must match for the product to show. */
 export const matchesAllRules = (
   product: Product,
