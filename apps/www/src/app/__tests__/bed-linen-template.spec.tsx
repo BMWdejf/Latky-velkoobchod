@@ -34,6 +34,8 @@ const product: ProductDetail = {
   imageUrl: null,
   notice: null,
   slug: "baterie-sprchova",
+  hasVariants: false,
+  fromPrice: null,
   ean: null,
   template: "bed-linen",
   description: null,
