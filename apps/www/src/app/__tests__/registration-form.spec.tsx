@@ -42,7 +42,8 @@ describe("RegistrationForm", () => {
     await checkIco();
 
     expect(screen.getByText(/propojí s vaší firmou/)).toBeTruthy();
-    expect(screen.queryByRole("link", { name: "Přihlásit se" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Přihlásit se" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Zapomenuté heslo" })).toBeTruthy();
     expect(screen.getByLabelText(/Jméno a příjmení/)).toBeTruthy();
   });
 
