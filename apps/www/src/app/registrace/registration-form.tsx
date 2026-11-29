@@ -606,6 +606,16 @@ function CheckResult({ check, mode }: { check: CompanyCheck | null; mode: Mode }
             Vaši firmu už u nás evidujeme jako zákazníka. Vytvořte si účet:
             obchodník ho po kontrole propojí s vaší firmou a zpřístupní vám
             vaše ceny a podmínky.
+            <span className="mt-2 block text-[#414845]">
+              Už máte účet?{" "}
+              <a href="/prihlaseni" className="font-semibold underline">
+                Přihlásit se
+              </a>{" "}
+              /{" "}
+              <a href="/zapomenute-heslo" className="font-semibold underline">
+                Zapomenuté heslo
+              </a>
+            </span>
           </p>
         ) : null}
         {mode === "eu" && !exists ? (
