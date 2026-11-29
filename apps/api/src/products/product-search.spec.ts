@@ -19,6 +19,7 @@ const make = (overrides: Partial<Product>): Product => ({
   labels: [],
   imageUrl: null,
   imageUrls: [],
+  exportToEshop: true,
   description: null,
   shortDescription: null,
   minStock: null,

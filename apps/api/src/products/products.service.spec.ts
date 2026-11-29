@@ -17,6 +17,7 @@ const catalogue = [
     sumStavMj: 50,
     cenaZakl: 120,
     skupZboz: "code:A",
+    exportNaEshop: true,
   },
   {
     id: 1,
@@ -25,6 +26,7 @@ const catalogue = [
     sumStavMj: 340,
     cenaZakl: 690,
     skupZboz: "code:B",
+    exportNaEshop: true,
   },
 ];
 

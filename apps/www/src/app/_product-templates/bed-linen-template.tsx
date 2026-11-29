@@ -3,9 +3,10 @@ import {
   Breadcrumb,
   Description,
   LabelChips,
-  StaticHtml,
+  PriceBlock,
   stockText,
 } from "./detail-parts";
+import { InquiryButton } from "./inquiry-button";
 import { ProductGallery } from "./product-gallery";
 import { SetConfigurator } from "./set-configurator";
 
@@ -13,7 +14,7 @@ import { SetConfigurator } from "./set-configurator";
  * Bed linen detail template, 1:1 with the design (Figma export and the
  * approved screenshot). Texts that the export contains are used as they are.
  * Product data replaces them where the API has the value. Blocks without a
- * data source yet (configurator) are plain HTML.
+ * data source yet (configurator, spec boxes) are plain HTML.
  */
 export function BedLinenTemplate({ product }: { product: ProductDetail }) {
   const badges = product.labels.filter((label) => label.defined);
@@ -111,10 +112,19 @@ export function BedLinenTemplate({ product }: { product: ProductDetail }) {
                 viewer={product.viewer}
               />
             ) : (
-              <StaticHtml
-                html={CONFIGURATOR_HTML}
-                className="flex flex-col gap-3 rounded-[16px] bg-white p-5"
-              />
+              // No set: the real price and stock (hidden for a visitor who is
+              // not signed in) and an inquiry. Ordering a single product comes with the cart.
+              <section className="flex flex-col gap-3 rounded-[16px] bg-white p-5">
+                <PriceBlock product={product} />
+                <InquiryButton
+                  productSlug={product.slug}
+                  productName={product.name}
+                  siteKey={product.turnstileSiteKey}
+                  kind={
+                    product.stockStatus === "out_of_stock" ? "poptavka" : "dotaz"
+                  }
+                />
+              </section>
             )}
           </div>
         </div>
@@ -206,31 +216,4 @@ const SPEC_BOXES: SpecBox[] = [
 ];
 
 /** Static HTML from the design. Replace with data when the source exists. */
-const CONFIGURATOR_HTML = `
-<div class="flex items-baseline justify-between">
-  <p class="text-[11px] font-semibold uppercase tracking-[0.55px] text-[#052920]">Konfigurace rozměrů a kusů</p>
-  <p class="text-xs text-[#414845]">Minimální odběr celkem: 5 ks</p>
-</div>
-<div class="flex flex-col gap-2">
-  <div class="flex items-center justify-between rounded-[8px] bg-[#faf2ee] p-3">
-    <div><p class="text-sm font-semibold text-[#052920]">Standard 140×200 + 70×90 cm</p><p class="text-xs text-[#414845]">Skladem: 180 sad · MOQ: 5 ks</p></div>
-    <div class="flex items-center gap-3"><span class="text-sm font-semibold text-[#052920]">690 Kč</span><span class="rounded-sm bg-white px-3 py-1 text-sm">− 10 +</span></div>
-  </div>
-  <div class="flex items-center justify-between rounded-[8px] bg-[#faf2ee] p-3">
-    <div><p class="text-sm font-semibold text-[#052920]">Prodloužená 140×220 + 70×90 cm</p><p class="text-xs text-[#414845]">Skladem: 95 sad · MOQ: 5 ks</p></div>
-    <div class="flex items-center gap-3"><span class="text-sm font-semibold text-[#052920]">745 Kč</span><span class="rounded-sm bg-white px-3 py-1 text-sm">− 0 +</span></div>
-  </div>
-  <div class="flex items-center justify-between rounded-[8px] bg-[#faf2ee] p-3">
-    <div><p class="text-sm font-semibold text-[#052920]">Francouzské 200×220 + 2× 70×90 cm</p><p class="text-xs text-[#414845]">Skladem: 65 sad · MOQ: 2 ks</p></div>
-    <div class="flex items-center gap-3"><span class="text-sm font-semibold text-[#052920]">1 190 Kč</span><span class="rounded-sm bg-white px-3 py-1 text-sm">− 0 +</span></div>
-  </div>
-  <div class="flex items-center justify-between rounded-[8px] bg-[#faf2ee] p-3">
-    <div><p class="text-sm font-semibold text-[#052920]">Polštář navíc 50×70 cm</p><p class="text-xs text-[#414845]">Skladem: 210 ks · MOQ: 10 ks</p></div>
-    <div class="flex items-center gap-3"><span class="text-sm font-semibold text-[#052920]">195 Kč</span><span class="rounded-sm bg-white px-3 py-1 text-sm">− 0 +</span></div>
-  </div>
-</div>
-<p class="rounded-[8px] bg-[#052920] px-4 py-3 text-center text-sm font-semibold text-white">Přidat do velkoobchodní objednávky (10 sad · 6 900 Kč bez DPH)</p>
-<div class="grid grid-cols-2 gap-3">
-  <span class="rounded-[8px] bg-[#f4ece8] px-3 py-2 text-center text-sm text-[#052920]">Technický &amp; prací list (PDF)</span>
-  <span class="rounded-[8px] bg-[#f4ece8] px-3 py-2 text-center text-sm text-[#052920]">Poptat vzorový set na testování</span>
-</div>`;
+

@@ -16,6 +16,7 @@ const products = {
     nazev: "Povlečení",
     cenaZakl: 690,
     skupZboz: "code:TEXTIL",
+    exportNaEshop: true,
   },
   "2": {
     id: 2,
@@ -23,6 +24,7 @@ const products = {
     nazev: "Látka",
     cenaZakl: 120,
     skupZboz: "code:TEXTIL",
+    exportNaEshop: true,
   },
   "3": {
     id: 3,
@@ -30,6 +32,7 @@ const products = {
     nazev: "Hodinky",
     cenaZakl: 990,
     skupZboz: "code:DOPLNKY",
+    exportNaEshop: true,
   },
 };
 const cards = [

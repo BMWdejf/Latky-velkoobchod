@@ -1,4 +1,4 @@
-import { mapFlexibeeProduct, toStockStatus } from "./product.mapper";
+import { mapFlexibeeProduct, toFlag, toStockStatus } from "./product.mapper";
 
 describe("mapFlexibeeProduct", () => {
   it("maps a Flexibee price list row to a product", () => {
@@ -14,6 +14,7 @@ describe("mapFlexibeeProduct", () => {
       gramaz: "240 g/m²",
       slozeni: "100% Bavlna",
       eanKod: "8594182910121",
+      exportNaEshop: true,
     });
 
     expect(product).toEqual({
@@ -33,6 +34,7 @@ describe("mapFlexibeeProduct", () => {
       ean: "8594182910121",
       imageUrl: null,
       imageUrls: [],
+      exportToEshop: true,
       description: null,
       shortDescription: null,
       minStock: null,
@@ -103,5 +105,25 @@ describe("mapFlexibeeProduct label values", () => {
 
     expect(product.weight).toBe("320");
     expect(product.width).toBe("180");
+  });
+});
+
+describe("export to the e-shop", () => {
+  it("is on only for an explicitly ticked checkbox", () => {
+    expect(toFlag(true)).toBe(true);
+    expect(toFlag("true")).toBe(true);
+    expect(toFlag("True")).toBe(true);
+    expect(toFlag(false)).toBe(false);
+    expect(toFlag("false")).toBe(false);
+    expect(toFlag(undefined)).toBe(false);
+    expect(toFlag(null)).toBe(false);
+    expect(toFlag("")).toBe(false);
+  });
+
+  it("is read from exportNaEshop of the price list row", () => {
+    const row = { id: 1, kod: "X", nazev: "Y" };
+    expect(mapFlexibeeProduct({ ...row, exportNaEshop: true }).exportToEshop).toBe(true);
+    expect(mapFlexibeeProduct({ ...row, exportNaEshop: false }).exportToEshop).toBe(false);
+    expect(mapFlexibeeProduct(row).exportToEshop).toBe(false);
   });
 });

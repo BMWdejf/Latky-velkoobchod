@@ -24,7 +24,7 @@ import {
   toLabelDefinitions,
   toProductLabel,
 } from "./product-labels";
-import { matchesAllRules, noticeFor, type ProductRule } from "./product-rules";
+import { isVisibleOnWeb, noticeFor, type ProductRule } from "./product-rules";
 import {
   type SearchQuery,
   type SearchResult,
@@ -449,7 +449,7 @@ export class ProductsService {
     const annotated: AdminProduct[] = products
       .map((product) => ({
         ...product,
-        visibleForWeb: matchesAllRules(product, rules),
+        visibleForWeb: isVisibleOnWeb(product, rules),
       }))
       .sort((a, b) => Number(a.id) - Number(b.id));
 
@@ -525,7 +525,7 @@ export class ProductsService {
       : await this.globalProducts();
 
     const visible = products
-      .filter((product) => matchesAllRules(product, rules))
+      .filter((product) => isVisibleOnWeb(product, rules))
       .sort((a, b) => Number(a.id) - Number(b.id));
 
     writeCache(this.listCache, key, visible);
@@ -661,7 +661,7 @@ export const ADMIN_PRODUCT_FILTERS: readonly AdminProductFilter[] = [
 ];
 
 export type AdminProduct = Product & {
-  /** Whether the admin rules let this product show on the web. */
+  /** Whether this product shows on the web: exported to the e-shop in Flexibee and not hidden by the admin rules. */
   visibleForWeb: boolean;
 };
 

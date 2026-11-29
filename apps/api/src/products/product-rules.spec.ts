@@ -1,6 +1,11 @@
 import { BadRequestException } from "@nestjs/common";
 import type { Product } from "./product.mapper";
-import { matchesAllRules, noticeFor, parseRules } from "./product-rules";
+import {
+  isVisibleOnWeb,
+  matchesAllRules,
+  noticeFor,
+  parseRules,
+} from "./product-rules";
 
 const product: Product = {
   id: "7",
@@ -19,6 +24,7 @@ const product: Product = {
   ean: null,
   imageUrl: null,
   imageUrls: [],
+  exportToEshop: true,
   description: null,
   shortDescription: null,
   minStock: null,
@@ -117,5 +123,15 @@ describe("text rules", () => {
         },
       ]),
     ).toThrow(BadRequestException);
+  });
+});
+
+describe("isVisibleOnWeb", () => {
+  it("needs the e-shop export in Flexibee and no hiding rule", () => {
+    expect(isVisibleOnWeb(product, [])).toBe(true);
+    expect(isVisibleOnWeb({ ...product, exportToEshop: false }, [])).toBe(false);
+    expect(
+      isVisibleOnWeb(product, [{ field: "stock", op: "gt", value: 100, action: "hide" }]),
+    ).toBe(false);
   });
 });
