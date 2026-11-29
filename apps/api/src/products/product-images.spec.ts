@@ -1,4 +1,4 @@
-import { toDirectImageUrl, toImageByProductId } from "./product-images";
+import { toDirectImageUrl, toImagesByProductId } from "./product-images";
 
 describe("toDirectImageUrl", () => {
   it("turns a Google Drive file link into a direct image URL", () => {
@@ -25,9 +25,9 @@ describe("toDirectImageUrl", () => {
   });
 });
 
-describe("toImageByProductId", () => {
+describe("toImagesByProductId", () => {
   it("maps each product to its photo, preferring the main attachment", () => {
-    const images = toImageByProductId([
+    const images = toImagesByProductId([
       {
         "cenik@ref": "/c/demo/cenik/10.json",
         link: "https://cdn.example.com/other.jpg",
@@ -40,13 +40,39 @@ describe("toImageByProductId", () => {
       },
     ]);
 
-    expect(images.get("10")).toBe(
+    expect(images.get("10")).toEqual([
       "https://lh3.googleusercontent.com/d/MAIN=w600",
-    );
+      "https://cdn.example.com/other.jpg",
+    ]);
+  });
+
+  it("keeps every photo of a product once, in order", () => {
+    const images = toImagesByProductId([
+      {
+        "cenik@ref": "/c/demo/cenik/10.json",
+        link: "https://cdn.example.com/a.jpg",
+        mainAttachment: "false",
+      },
+      {
+        "cenik@ref": "/c/demo/cenik/10.json",
+        link: "https://cdn.example.com/b.jpg",
+        mainAttachment: "false",
+      },
+      {
+        "cenik@ref": "/c/demo/cenik/10.json",
+        link: "https://cdn.example.com/a.jpg",
+        mainAttachment: "false",
+      },
+    ]);
+
+    expect(images.get("10")).toEqual([
+      "https://cdn.example.com/a.jpg",
+      "https://cdn.example.com/b.jpg",
+    ]);
   });
 
   it("ignores attachments without a product or a valid link", () => {
-    const images = toImageByProductId([
+    const images = toImagesByProductId([
       { link: "https://cdn.example.com/a.jpg" },
       { "cenik@ref": "/c/demo/cenik/11.json", link: "" },
       {
@@ -59,9 +85,9 @@ describe("toImageByProductId", () => {
   });
 });
 
-describe("toImageByProductId with the Flexibee attachment of product 10", () => {
+describe("toImagesByProductId with the Flexibee attachment of product 10", () => {
   it("uses the Google Drive link of attachment 5930 as the photo", () => {
-    const images = toImageByProductId([
+    const images = toImagesByProductId([
       {
         id: "5930",
         link: "https://drive.google.com/file/d/1gkMR4pmrRXKbCo8hGkIx_1Zqp-OPF2zE/view?usp=sharing",
@@ -70,8 +96,8 @@ describe("toImageByProductId with the Flexibee attachment of product 10", () => 
       },
     ]);
 
-    expect(images.get("10")).toBe(
+    expect(images.get("10")).toEqual([
       "https://lh3.googleusercontent.com/d/1gkMR4pmrRXKbCo8hGkIx_1Zqp-OPF2zE=w600",
-    );
+    ]);
   });
 });

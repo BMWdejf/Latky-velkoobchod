@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { formatCzk, formatQuantity } from "@/lib/format";
+import { sanitizeDescription } from "@/lib/product-description";
 import type { ProductDetail } from "@/lib/products";
 
 /** Shared pieces of the detail templates. Each template arranges them differently. */
@@ -93,5 +94,38 @@ export function Specs({
         </div>
       ))}
     </dl>
+  );
+}
+
+/** Labels (štítky) of the product as small tags. */
+export function LabelChips({ labels }: { labels: string[] }) {
+  if (labels.length === 0) {
+    return null;
+  }
+  return (
+    <ul className="flex flex-wrap gap-1.5">
+      {labels.map((label) => (
+        <li
+          key={label}
+          className="rounded-sm bg-[#f4ece8] px-2 py-1 text-[11px] font-semibold uppercase tracking-[0.04em] text-[#052920]"
+        >
+          {label}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Long description. The HTML is sanitized on the server before it is shown. */
+export function Description({ html }: { html: string | null }) {
+  if (!html) {
+    return null;
+  }
+  return (
+    <div
+      className="flex flex-col gap-2 text-sm leading-6 text-[#414845] [&_a]:underline [&_h2]:text-lg [&_h2]:text-[#052920] [&_h3]:text-base [&_h3]:text-[#052920] [&_li]:ml-5 [&_li]:list-disc [&_ol_li]:list-decimal"
+      // biome-ignore lint/security/noDangerouslySetInnerHtml: sanitized by sanitizeDescription on the server
+      dangerouslySetInnerHTML={{ __html: sanitizeDescription(html) }}
+    />
   );
 }

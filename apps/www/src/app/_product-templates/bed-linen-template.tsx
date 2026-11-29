@@ -1,13 +1,14 @@
-import Image from "next/image";
 import { formatCzk } from "@/lib/format";
 import type { ProductDetail } from "@/lib/products";
-import { stockText } from "./detail-parts";
+import { Description, LabelChips, stockText } from "./detail-parts";
+import { ProductGallery } from "./product-gallery";
 
 /**
  * Bed linen detail template, built from the Figma frame "Product detail - bed
- * linen". Sizes, spacing, colors and shadows follow the design. The Figma
- * export has no content for the thumbnails, guarantee strip, tiers and matrix,
- * so those blocks keep their frames and show only data we have.
+ * linen". Sizes, spacing, colors and shadows follow the design. Desktop (lg and
+ * up) uses the frame's two 568px columns; below lg the columns stack. Blocks
+ * without content in the Figma export keep their frames and show only data
+ * the API has.
  */
 export function BedLinenTemplate({ product }: { product: ProductDetail }) {
   const unit = product.unit ?? "ks";
@@ -26,21 +27,12 @@ export function BedLinenTemplate({ product }: { product: ProductDetail }) {
 
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-[568px_568px] lg:gap-x-12">
           <div className="flex flex-col gap-5">
-            <div className="flex aspect-[568/426] items-center lg:h-[426px] lg:aspect-auto justify-center overflow-hidden rounded-[8px] bg-[#f4ece8] shadow-[0_2px_4px_-2px_rgba(0,0,0,0.1),0_4px_6px_-1px_rgba(0,0,0,0.1)]">
-              {product.imageUrl ? (
-                <Image
-                  src={product.imageUrl}
-                  alt={product.name}
-                  width={568}
-                  height={426}
-                  unoptimized
-                  priority
-                  className="h-full w-full object-cover"
-                />
-              ) : null}
-            </div>
-
-            <div className="flex flex-col gap-[10px] lg:h-[202px]" />
+            <ProductGallery
+              name={product.name}
+              imageUrls={product.imageUrls}
+              mainClassName="aspect-[568/426] lg:h-[426px] lg:aspect-auto"
+              thumbsClassName="grid grid-cols-4 gap-[10px] lg:h-[202px]"
+            />
 
             <div className="flex min-h-[68px] items-center justify-between gap-3 rounded-[8px] bg-[#faf2ee] p-4 shadow-[0_1px_2px_0_rgba(0,0,0,0.05)]" />
           </div>
@@ -54,6 +46,12 @@ export function BedLinenTemplate({ product }: { product: ProductDetail }) {
               <h1 className="font-[family-name:var(--font-newsreader)] text-[32px] leading-10 text-[#052920]">
                 {product.name}
               </h1>
+              {product.shortDescription ? (
+                <p className="text-sm text-[#414845]">
+                  {product.shortDescription}
+                </p>
+              ) : null}
+              <LabelChips labels={product.labels} />
             </div>
 
             <div className="grid grid-cols-2 gap-3 lg:flex lg:h-[100px] lg:items-center">
@@ -65,7 +63,7 @@ export function BedLinenTemplate({ product }: { product: ProductDetail }) {
               ].map((item) => (
                 <div
                   key={item.label}
-                  className="flex flex-1 flex-col justify-center gap-1 lg:h-full rounded-[8px] border border-[#e2ddd5] bg-white p-3"
+                  className="flex flex-1 flex-col justify-center gap-1 rounded-[8px] border border-[#e2ddd5] bg-white p-3 lg:h-full"
                 >
                   <span className="text-[10px] font-semibold uppercase tracking-[0.55px] text-[#414845]">
                     {item.label}
@@ -96,6 +94,8 @@ export function BedLinenTemplate({ product }: { product: ProductDetail }) {
             </div>
           </div>
         </div>
+
+        <Description html={product.description} />
       </div>
     </div>
   );

@@ -1,8 +1,8 @@
-import Image from "next/image";
 import { QuantityStepper } from "@/app/_components/quantity-stepper";
 import { formatCzk } from "@/lib/format";
 import type { ProductDetail } from "@/lib/products";
-import { stockText } from "./detail-parts";
+import { Description, LabelChips, stockText } from "./detail-parts";
+import { ProductGallery } from "./product-gallery";
 
 /**
  * Fabric detail template, built from the Figma frame "Product detail - fabric".
@@ -29,22 +29,12 @@ export function FabricTemplate({ product }: { product: ProductDetail }) {
         </nav>
 
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-[576px_576px] lg:gap-x-8">
-          <div className="flex flex-col gap-3">
-            <div className="relative aspect-square overflow-hidden rounded-[8px] bg-[#faf2ee] shadow-[0_2px_4px_-2px_rgba(0,0,0,0.1),0_4px_6px_-1px_rgba(0,0,0,0.1)] lg:h-[576px] lg:aspect-auto">
-              {product.imageUrl ? (
-                <Image
-                  src={product.imageUrl}
-                  alt={product.name}
-                  fill
-                  sizes="(min-width: 1024px) 576px, 100vw"
-                  unoptimized
-                  priority
-                  className="object-cover"
-                />
-              ) : null}
-            </div>
-            <div className="grid grid-cols-4 gap-3 lg:h-[184px] lg:grid-cols-none lg:flex lg:gap-3" />
-          </div>
+          <ProductGallery
+            name={product.name}
+            imageUrls={product.imageUrls}
+            mainClassName="aspect-square lg:h-[576px] lg:aspect-auto"
+            thumbsClassName="grid grid-cols-4 gap-3 lg:h-[184px]"
+          />
 
           <div className="flex flex-col gap-5">
             <div className="flex flex-col gap-2 lg:min-h-[164px]">
@@ -54,6 +44,11 @@ export function FabricTemplate({ product }: { product: ProductDetail }) {
               <h1 className="font-[family-name:var(--font-newsreader)] text-[32px] leading-10 text-[#052920]">
                 {product.name}
               </h1>
+              {product.shortDescription ? (
+                <p className="text-sm text-[#414845]">
+                  {product.shortDescription}
+                </p>
+              ) : null}
               <p className="text-base font-semibold text-[#052920]">
                 {formatCzk(product.unitPrice)}
                 <span className="text-sm font-normal text-[#414845]">
@@ -61,6 +56,7 @@ export function FabricTemplate({ product }: { product: ProductDetail }) {
                   / {unit} bez DPH
                 </span>
               </p>
+              <LabelChips labels={product.labels} />
             </div>
 
             <div className="flex flex-col gap-3 rounded-[8px] bg-[#faf2ee] p-5 lg:min-h-[150px]">
@@ -90,7 +86,9 @@ export function FabricTemplate({ product }: { product: ProductDetail }) {
               ) : null}
             </div>
 
-            <div className="flex flex-col gap-3 rounded-[8px] bg-white p-5 shadow-[0_1px_2px_0_rgba(0,0,0,0.05)] lg:min-h-[254px]" />
+            <div className="flex flex-col gap-3 rounded-[8px] bg-white p-5 shadow-[0_1px_2px_0_rgba(0,0,0,0.05)] lg:min-h-[254px]">
+              <Description html={product.description} />
+            </div>
 
             <div className="flex flex-wrap items-center gap-3 lg:h-[52px] lg:flex-nowrap">
               <QuantityStepper

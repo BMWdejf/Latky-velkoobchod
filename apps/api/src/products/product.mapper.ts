@@ -31,6 +31,10 @@ export const FLEXIBEE_PRODUCT_FIELDS = {
    * select value is returned as a string.
    */
   stockType: "typZasobyK",
+  /** Long description (HTML from the admin editor). */
+  description: "popis",
+  /** Short description, plain text. */
+  shortDescription: "kratkyPopis",
 } as const;
 
 export const FLEXIBEE_PRODUCT_DETAIL = `custom:${Object.values(
@@ -69,6 +73,12 @@ export type Product = {
   stockType: string | null;
   /** URL slug from the name. The service adds an id when it is not unique. */
   slug: string;
+  /** Long description as HTML (sanitize before rendering), or null. */
+  description: string | null;
+  /** Short description as plain text, or null. */
+  shortDescription: string | null;
+  /** All photo URLs, main photo first. Filled from the attachments. */
+  imageUrls: string[];
 };
 
 type FlexibeeProductRow = Record<string, unknown>;
@@ -164,6 +174,11 @@ export const mapFlexibeeProduct = (row: FlexibeeProductRow): Product => {
     slug: slugify(String(row[FLEXIBEE_PRODUCT_FIELDS.name] ?? "")),
     labels,
     imageUrl: null,
+    imageUrls: [],
+    description: toNullableString(row[FLEXIBEE_PRODUCT_FIELDS.description]),
+    shortDescription: toNullableString(
+      row[FLEXIBEE_PRODUCT_FIELDS.shortDescription],
+    ),
     minStock: null,
     notice: null,
   };
