@@ -6,21 +6,22 @@ import type { SetItem } from "@/lib/products";
 
 /**
  * "Konfigurace rozměrů a kusů": one row per item of the set with real stock,
- * MOQ and base price (without VAT). A row starts at its MOQ, and + / − add or
- * remove one MOQ (multiples only). The number cannot be typed. There is no
- * upper limit: most goods are pre-orders, so a row can be ordered with stock 0
- * or with stock below the MOQ. The quantity never goes below the MOQ.
+ * MOQ and base price (without VAT). Every row starts at 0: nothing is ordered
+ * until the customer asks for it. From 0 "+" jumps to the MOQ, then adds one
+ * MOQ at a time; "−" removes one MOQ and goes back to 0 from the MOQ. The
+ * number cannot be typed. There is no upper limit: most goods are pre-orders,
+ * so a row can be ordered with stock 0 or with stock below the MOQ.
  */
 export function SetConfigurator({ items }: { items: SetItem[] }) {
   const [quantities, setQuantities] = useState<Record<string, number>>({});
-  const quantityOf = (item: SetItem) => quantities[item.id] ?? item.moq;
+  const quantityOf = (item: SetItem) => quantities[item.id] ?? 0;
 
   const change = (item: SetItem, next: number) =>
     setQuantities((current) => ({ ...current, [item.id]: next }));
 
   const increase = (item: SetItem) => change(item, quantityOf(item) + item.moq);
   const decrease = (item: SetItem) =>
-    change(item, Math.max(quantityOf(item) - item.moq, item.moq));
+    change(item, Math.max(quantityOf(item) - item.moq, 0));
 
   const totalPieces = items.reduce((sum, item) => sum + quantityOf(item), 0);
   const totalPrice = items.reduce(
@@ -64,7 +65,7 @@ export function SetConfigurator({ items }: { items: SetItem[] }) {
                   <button
                     type="button"
                     aria-label={`Ubrat ${item.name}`}
-                    disabled={quantity <= item.moq}
+                    disabled={quantity === 0}
                     onClick={() => decrease(item)}
                     className="px-3 py-1 disabled:opacity-40"
                   >
