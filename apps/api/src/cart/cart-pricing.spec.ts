@@ -123,6 +123,7 @@ describe("priceCart delivery and payment", () => {
       { code: "KARTA", label: "Kartou", description: "" },
     ],
     freeShippingFrom: 5000,
+    orderType: "OBP",
   };
   const small = [{ productId: "10", quantity: 10, step: 10 }]; // 1 850 Kč
   const large = [{ productId: "46", quantity: 10, step: 5 }]; // 6 900 Kč

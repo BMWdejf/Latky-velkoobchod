@@ -14,6 +14,10 @@ const forms = {
     { code: "PREVOD", name: "Převod" },
     { code: "TEST01", name: "TEST01" },
   ],
+  orderTypes: [
+    { code: "OBP", name: "Objednávka přijatá" },
+    { code: "OBP-ESHOP", name: "OBP-ESHOP" },
+  ],
 };
 
 const settings = {
@@ -23,6 +27,7 @@ const settings = {
   ],
   payment: [{ code: "PREVOD", label: "Převodem", description: "Faktura" }],
   freeShippingFrom: 5000,
+  orderType: "OBP-ESHOP",
 };
 
 const payload = (container: HTMLElement) =>
@@ -58,6 +63,7 @@ describe("CheckoutForm", () => {
       ],
       payment: [{ code: "PREVOD", label: "Převodem", description: "Faktura" }],
       freeShippingFrom: 5000,
+      orderType: "OBP-ESHOP",
     });
   });
 
@@ -78,13 +84,38 @@ describe("CheckoutForm", () => {
     const { container } = render(
       <CheckoutForm
         forms={forms}
-        settings={{ shipping: [], payment: [], freeShippingFrom: null }}
+        settings={{
+          shipping: [],
+          payment: [],
+          freeShippingFrom: null,
+          orderType: "OBP",
+        }}
       />,
     );
     expect(payload(container)).toEqual({
       shipping: [],
       payment: [],
       freeShippingFrom: null,
+      orderType: "OBP",
     });
+  });
+
+  it("lets the admin choose the Flexibee document type of the orders", () => {
+    const { container } = render(<CheckoutForm forms={forms} settings={settings} />);
+    const select = screen.getByLabelText(/Typ dokladu objednávky/);
+    expect(select).toHaveValue("OBP-ESHOP");
+
+    fireEvent.change(select, { target: { value: "OBP" } });
+    expect(payload(container).orderType).toBe("OBP");
+  });
+
+  it("keeps a saved document type that Flexibee no longer lists", () => {
+    render(
+      <CheckoutForm
+        forms={forms}
+        settings={{ ...settings, orderType: "STARY" }}
+      />,
+    );
+    expect(screen.getByText(/STARY \(už není ve Flexibee\)/)).toBeTruthy();
   });
 });

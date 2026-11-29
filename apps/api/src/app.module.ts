@@ -6,6 +6,7 @@ import { CustomersModule } from "./customers/customers.module";
 import { CartModule } from "./cart/cart.module";
 import { DatabaseModule } from "./database/database.module";
 import { InquiriesModule } from "./inquiries/inquiries.module";
+import { OrdersModule } from "./orders/orders.module";
 import { ProductsModule } from "./products/products.module";
 
 @Module({
@@ -15,6 +16,7 @@ import { ProductsModule } from "./products/products.module";
     InquiriesModule,
     CustomersModule,
     CartModule,
+    OrdersModule,
     AdminModule,
   ],
   controllers: [AppController],

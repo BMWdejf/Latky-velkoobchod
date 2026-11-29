@@ -77,6 +77,7 @@ export function CheckoutForm({
   const [payment, setPayment] = useState(() =>
     rowsFor(forms.payment, settings.payment),
   );
+  const [orderType, setOrderType] = useState(settings.orderType);
   const [freeFrom, setFreeFrom] = useState(
     settings.freeShippingFrom === null ? "" : String(settings.freeShippingFrom),
   );
@@ -98,6 +99,7 @@ export function CheckoutForm({
         description: row.description.trim(),
       })),
     freeShippingFrom: Number(freeFrom.replace(",", ".")) || null,
+    orderType,
   };
 
   return (
@@ -128,6 +130,29 @@ export function CheckoutForm({
         />
         <span className="text-xs font-normal text-[#57534e]">
           Od této hodnoty zboží v košíku je každá doprava zdarma.
+        </span>
+      </label>
+
+      <label className="flex flex-col gap-1 text-sm font-medium">
+        Typ dokladu objednávky ve Flexibee
+        <select
+          value={orderType}
+          onChange={(event) => setOrderType(event.target.value)}
+          className={`${input} max-w-sm`}
+        >
+          {/* A saved type that Flexibee no longer lists stays selectable. */}
+          {forms.orderTypes.some((type) => type.code === orderType) ? null : (
+            <option value={orderType}>{orderType} (už není ve Flexibee)</option>
+          )}
+          {forms.orderTypes.map((type) => (
+            <option key={type.code} value={type.code}>
+              {type.code}: {type.name}
+            </option>
+          ))}
+        </select>
+        <span className="text-xs font-normal text-[#57534e]">
+          Objednávky z košíku se do Flexibee zapisují jako objednávka přijatá
+          tohoto typu.
         </span>
       </label>
 

@@ -4,6 +4,8 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { fetchCustomerProfile } from "@/lib/customer-profile";
 import { getCustomerUser } from "@/lib/customer-session";
+import { formatCzk } from "@/lib/format";
+import { fetchOrders } from "@/lib/orders";
 import { signOutCustomerAction } from "../_auth/actions";
 import { SiteFooter } from "../_components/site-footer";
 import { SiteHeader } from "../_components/site-header";
@@ -30,6 +32,9 @@ export default async function AccountPage() {
     redirect("/prihlaseni");
   }
   const profile = await fetchCustomerProfile(user.id);
+  const history = profile?.status === "approved" ? await fetchOrders() : null;
+  const orders = history?.orders ?? [];
+  const turnover = history?.turnover6m ?? 0;
   const [badgeText, badgeClass] = STATUS_BADGE[profile?.status ?? ""] ?? [
     "Účet",
     "bg-[#f4ece8] text-[#414845]",
@@ -106,20 +111,52 @@ export default async function AccountPage() {
           <section className="flex flex-col gap-4">
             <p className={eyebrow}>01 / Historie nákupů</p>
             <h2 className={heading}>Poslední objednávky</h2>
-            <div className="rounded-[8px] bg-white p-6 text-sm text-[#414845] shadow-[0_1px_2px_rgba(0,0,0,0.05)]">
-              Zatím nemáte žádné objednávky. Až nějakou odešlete, najdete tu
-              její stav, fakturu a tlačítko pro opakování.{" "}
-              <a href="/" className="font-semibold text-[#1e3f35] underline">
-                Přejít do katalogu
-              </a>
-            </div>
+            {orders.length === 0 ? (
+              <div className="rounded-[8px] bg-white p-6 text-sm text-[#414845] shadow-[0_1px_2px_rgba(0,0,0,0.05)]">
+                Zatím nemáte žádné objednávky. Až nějakou odešlete, najdete
+                tu její obsah a cenu.{" "}
+                <a href="/" className="font-semibold text-[#1e3f35] underline">
+                  Přejít do katalogu
+                </a>
+              </div>
+            ) : (
+              <ul className="flex flex-col gap-3">
+                {orders.map((order) => (
+                  <li
+                    key={order.id}
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,0.05)]"
+                  >
+                    <div>
+                      <a
+                        href={`/objednavky/${order.number}`}
+                        className="font-[family-name:var(--font-newsreader)] text-xl text-[#052920] underline"
+                      >
+                        #{order.number}
+                      </a>
+                      <p className="text-xs text-[#414845]">
+                        {order.items.length > 0 ? `${order.items.length} položek · ` : ""}
+                        {new Date(order.createdAt).toLocaleDateString("cs-CZ")}
+                      </p>
+                    </div>
+                    <p className="text-right">
+                      <span className="font-semibold text-[#052920]">
+                        {formatCzk(order.net + order.shippingNet)} bez DPH
+                      </span>
+                      <span className="block text-xs text-[#414845]">
+                        {formatCzk(order.gross)} s DPH
+                      </span>
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            )}
             <div className="rounded-[8px] bg-[#faf2ee] p-6">
               <p className={eyebrow}>Obrat za posledních 6 měsíců</p>
               <p className="mt-1 font-[family-name:var(--font-newsreader)] text-[28px] text-[#052920]">
-                —
+                {turnover > 0 ? formatCzk(turnover) : "—"}
               </p>
               <p className="text-xs text-[#414845]">
-                Obrat se spočítá z odeslaných objednávek.
+                Součet odeslaných objednávek bez DPH.
               </p>
             </div>
           </section>
