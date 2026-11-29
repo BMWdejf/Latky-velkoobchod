@@ -35,6 +35,15 @@ import {
   templateForStockType,
 } from "./product-templates";
 import {
+  categoryPath,
+  FLEXIBEE_TREE,
+  TREE_ASSIGNMENT_DETAIL,
+  TREE_NODE_DETAIL,
+  type TreeNode,
+  toAssignments,
+  toTreeNodes,
+} from "./product-tree";
+import {
   type StockEntry,
   stockCardsPath,
   toStockEntries,
@@ -81,6 +90,8 @@ export type ProductDetail = PublicProduct & {
   usps: ProductLabel[];
   /** Spec boxes (labels `DETAIL_*`): name is the title, description the value. */
   details: ProductLabel[];
+  /** Category names from the Flexibee price list tree, top category first. */
+  categoryPath: string[];
 };
 
 /** A stock type code and how many products carry it. */
@@ -104,6 +115,11 @@ const toPublic = (product: Product, rules: ProductRule[]): PublicProduct => {
     ...publicFields
   } = product;
   return { ...publicFields, notice: noticeFor(product, rules) };
+};
+
+type PriceListTree = {
+  nodes: Map<string, TreeNode>;
+  assignments: Map<string, string[]>;
 };
 
 type Cached<T> = { expiresAt: number; value: T };
@@ -134,6 +150,7 @@ export class ProductsService {
     Cached<Map<string, string[]>>
   >();
   private readonly listCache = new Map<string, Cached<Product[]>>();
+  private readonly treeCache = new Map<string, Cached<PriceListTree>>();
   private readonly labelCache = new Map<
     string,
     Cached<Map<string, LabelDefinition>>
@@ -205,6 +222,7 @@ export class ProductsService {
       details: codes
         .filter(isDetailLabel)
         .map((code) => toProductLabel(code, definitions)),
+      categoryPath: await this.categoryPathFor(product.id),
       template: templateForStockType(product.stockType, productTemplates),
     };
   }
@@ -226,6 +244,43 @@ export class ProductsService {
     const definitions = toLabelDefinitions(rows);
     writeCache(this.labelCache, "all", definitions);
     return definitions;
+  }
+
+  /**
+   * Breadcrumb categories for a product from the Flexibee price list tree. A
+   * tree that cannot be read must not break the detail page, so errors give [].
+   */
+  private async categoryPathFor(productId: string): Promise<string[]> {
+    try {
+      const tree = await this.priceListTree();
+      return categoryPath(productId, tree.nodes, tree.assignments);
+    } catch {
+      return [];
+    }
+  }
+
+  private async priceListTree(): Promise<PriceListTree> {
+    const cached = readCache(this.treeCache, "all");
+    if (cached) {
+      return cached;
+    }
+
+    const [nodeRows, assignmentRows] = await Promise.all([
+      this.flexibee.list(FLEXIBEE_TREE.nodes, {
+        detail: TREE_NODE_DETAIL,
+        limit: "0",
+      }),
+      this.flexibee.list(FLEXIBEE_TREE.assignments, {
+        detail: TREE_ASSIGNMENT_DETAIL,
+        limit: "0",
+      }),
+    ]);
+    const tree = {
+      nodes: toTreeNodes(nodeRows),
+      assignments: toAssignments(assignmentRows),
+    };
+    writeCache(this.treeCache, "all", tree);
+    return tree;
   }
 
   /** Stock types of the whole price list, most products first (admin template settings). */

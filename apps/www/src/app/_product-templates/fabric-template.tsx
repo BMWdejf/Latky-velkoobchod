@@ -1,7 +1,7 @@
 import { QuantityStepper } from "@/app/_components/quantity-stepper";
 import { formatCzk } from "@/lib/format";
 import type { ProductDetail } from "@/lib/products";
-import { Description, LabelChips, stockText } from "./detail-parts";
+import { Breadcrumb, Description, LabelChips, stockText } from "./detail-parts";
 import { ProductGallery } from "./product-gallery";
 
 /**
@@ -17,16 +17,7 @@ export function FabricTemplate({ product }: { product: ProductDetail }) {
   return (
     <div className="w-full bg-[#fff8f5]">
       <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-5 px-4 py-8 sm:px-8 lg:px-12">
-        <nav
-          aria-label="Drobečková navigace"
-          className="flex flex-wrap items-center gap-2 text-[11px] font-semibold uppercase leading-[14px] tracking-[0.55px] text-[#414845]"
-        >
-          <span>Katalog</span>
-          <span>/</span>
-          <span>Metráž &amp; úplety</span>
-          <span>/</span>
-          <span className="text-[#052920]">{product.name}</span>
-        </nav>
+        <Breadcrumb categories={product.categoryPath} name={product.name} />
 
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-[576px_576px] lg:gap-x-8">
           <ProductGallery

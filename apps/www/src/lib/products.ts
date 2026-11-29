@@ -38,6 +38,8 @@ export type ProductDetail = Product & {
   usps: ProductLabel[];
   /** Spec boxes (labels `DETAIL_*`): name is the title, description the value. */
   details: ProductLabel[];
+  /** Category names from the Flexibee price list tree, top category first. */
+  categoryPath: string[];
 };
 
 /** A label as the API returns it: text and icon from the Flexibee dictionary. */
@@ -189,6 +191,7 @@ export const fetchProductDetail = async (
       labels: [],
       usps: [],
       details: [],
+      categoryPath: [],
       ...body,
     } as ProductDetail;
     return { status: "ok", product };
