@@ -30,22 +30,18 @@ describe("toSetItems", () => {
         moq: 3,
         unitPrice: 690,
       },
-      {
-        id: "23188",
-        name: "Prodloužená 140×220 + 70×90 cm",
-        unit: null,
-        stock: 0,
-        moq: 5,
-        unitPrice: 0,
-      },
     ]);
+  });
+
+  it("drops items the lookup does not know, such as hidden products", () => {
+    expect(toSetItems(rows, () => undefined)).toEqual([]);
   });
 
   it("uses at least 1 as MOQ and returns [] for a normal product", () => {
     expect(
       toSetItems(
         [{ mnozMj: "0", "cenik@ref": "/c/demo/cenik/1.json" }],
-        () => undefined,
+        () => ({ name: "A", unit: null, stock: 1, unitPrice: 1 }),
       )[0]?.moq,
     ).toBe(1);
     expect(toSetItems(undefined, () => undefined)).toEqual([]);

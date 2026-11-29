@@ -226,7 +226,7 @@ export class ProductsService {
         .filter(isDetailLabel)
         .map((code) => toProductLabel(code, definitions)),
       categoryPath: await this.categoryPathFor(product.id),
-      setItems: await this.setItemsFor(product.id, warehouseId),
+      setItems: await this.setItemsFor(product.id, warehouseId, rules),
       template: templateForStockType(product.stockType, productTemplates),
     };
   }
@@ -251,13 +251,15 @@ export class ProductsService {
   }
 
   /**
-   * Items of a set (`sady-a-komplety`). Name, unit and base price come from the
-   * price list. Stock is the real stock like on the product list: the selected
-   * warehouse, or the total stock without one. A read error gives [].
+   * Items of a set (`sady-a-komplety`). Only items that the admin rules show
+   * are returned, so a hidden product never leaks through a set. Name, unit,
+   * price and stock come from the same visible list as the product list (the
+   * selected warehouse, otherwise total stock). A read error gives [].
    */
   private async setItemsFor(
     productId: string,
     warehouseId: string | null,
+    rules: ProductRule[],
   ): Promise<SetItem[]> {
     if (!/^\d{1,18}$/.test(productId)) {
       return [];
@@ -265,34 +267,27 @@ export class ProductsService {
     try {
       const rows = await this.flexibee.list(
         `${PRODUCTS_ENTITY}/(id=${productId})`,
-        {
-          detail: "full",
-        },
+        { detail: "full" },
       );
       const set = rows[0]?.["sady-a-komplety"];
       if (!Array.isArray(set) || set.length === 0) {
         return [];
       }
 
-      const catalog = new Map(
-        (await this.allProducts(null)).map((product) => [product.id, product]),
+      const visible = new Map(
+        (await this.visibleProducts(warehouseId, rules)).map((product) => [
+          product.id,
+          product,
+        ]),
       );
-      const stocked = warehouseId
-        ? new Map(
-            (await this.allProducts(warehouseId)).map((product) => [
-              product.id,
-              product,
-            ]),
-          )
-        : catalog;
 
       return toSetItems(set, (id) => {
-        const product = catalog.get(id);
+        const product = visible.get(id);
         return product
           ? {
               name: product.name,
               unit: product.unit,
-              stock: stocked.get(id)?.stock ?? 0,
+              stock: product.stock,
               unitPrice: product.unitPrice,
             }
           : undefined;

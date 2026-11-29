@@ -26,12 +26,11 @@ export type SetItemSource = {
   unitPrice: number;
 };
 
-/** `CODE: Název` -> `Název`. */
-const nameFromShowAs = (value: unknown): string =>
-  String(value ?? "")
-    .replace(/^[^:]*:\s*/, "")
-    .trim();
-
+/**
+ * Items for the rows whose price list item is known to `lookup`. Rows the
+ * lookup does not return (e.g. items hidden by the admin rules) are dropped,
+ * and nothing is taken from the Flexibee reference text for them.
+ */
 export const toSetItems = (
   rows: unknown,
   lookup: (id: string) => SetItemSource | undefined,
@@ -43,17 +42,17 @@ export const toSetItems = (
   const items: SetItem[] = [];
   for (const row of rows as Record<string, unknown>[]) {
     const id = idFromRef(row["cenik@ref"]);
-    if (!id) {
+    const source = id ? lookup(id) : undefined;
+    if (!id || !source) {
       continue;
     }
-    const source = lookup(id);
     items.push({
       id,
-      name: source?.name || nameFromShowAs(row["cenik@showAs"]) || id,
-      unit: source?.unit ?? null,
-      stock: Math.max(0, Math.floor(source?.stock ?? 0)),
+      name: source.name,
+      unit: source.unit,
+      stock: Math.max(0, Math.floor(source.stock)),
       moq: Math.max(1, Math.round(Number(row.mnozMj) || 1)),
-      unitPrice: source?.unitPrice ?? 0,
+      unitPrice: source.unitPrice,
     });
   }
   return items;
