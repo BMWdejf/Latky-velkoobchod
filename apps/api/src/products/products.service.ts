@@ -16,6 +16,7 @@ import {
   toImagesByProductId,
 } from "./product-images";
 import {
+  isDetailLabel,
   isUspLabel,
   type LabelDefinition,
   type ProductLabel,
@@ -78,6 +79,8 @@ export type ProductDetail = PublicProduct & {
   labels: ProductLabel[];
   /** The three USP items under the photos (labels `USP_DETAIL_*`). */
   usps: ProductLabel[];
+  /** Spec boxes (labels `DETAIL_*`): name is the title, description the value. */
+  details: ProductLabel[];
 };
 
 /** A stock type code and how many products carry it. */
@@ -194,10 +197,13 @@ export class ProductsService {
       description: product.description,
       imageUrls: product.imageUrls,
       labels: codes
-        .filter((code) => !isUspLabel(code))
+        .filter((code) => !isUspLabel(code) && !isDetailLabel(code))
         .map((code) => toProductLabel(code, definitions)),
       usps: codes
         .filter(isUspLabel)
+        .map((code) => toProductLabel(code, definitions)),
+      details: codes
+        .filter(isDetailLabel)
         .map((code) => toProductLabel(code, definitions)),
       template: templateForStockType(product.stockType, productTemplates),
     };

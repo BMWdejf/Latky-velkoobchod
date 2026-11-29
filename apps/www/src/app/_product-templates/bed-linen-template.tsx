@@ -102,7 +102,7 @@ export function BedLinenTemplate({ product }: { product: ProductDetail }) {
             </div>
 
             <dl className="grid grid-cols-2 gap-3">
-              {SPEC_BOXES.map((box) => (
+              {specBoxes(product).map((box) => (
                 <div
                   key={box.label}
                   className="flex flex-col gap-1 rounded-[8px] bg-[#faf2ee] p-3"
@@ -110,11 +110,7 @@ export function BedLinenTemplate({ product }: { product: ProductDetail }) {
                   <dt className="text-[10px] font-semibold uppercase tracking-[0.55px] text-[#414845]">
                     {box.label}
                   </dt>
-                  <dd className="text-sm text-[#052920]">
-                    {box.label === "Gramáž" && product.weight
-                      ? product.weight
-                      : box.value}
-                  </dd>
+                  <dd className="text-sm text-[#052920]">{box.value}</dd>
                 </div>
               ))}
             </dl>
@@ -188,7 +184,26 @@ const FALLBACK_USPS: ProductLabel[] = [
   defined: false,
 }));
 
-const SPEC_BOXES = [
+/**
+ * Spec boxes: the `DETAIL_*` labels of the product (name = title, description
+ * = value). Gramáž falls back to the product weight; without labels the texts
+ * from the design are shown.
+ */
+const specBoxes = (product: ProductDetail): SpecBox[] =>
+  product.details.length > 0
+    ? product.details.map((detail) => ({
+        label: detail.name,
+        value: detail.description ?? "—",
+      }))
+    : SPEC_BOXES.map((box) =>
+        box.label === "Gramáž" && product.weight
+          ? { ...box, value: product.weight }
+          : box,
+      );
+
+type SpecBox = { label: string; value: string };
+
+const SPEC_BOXES: SpecBox[] = [
   { label: "Materiál", value: "100% Česaná bavlna (Mako-satén)" },
   { label: "Gramáž", value: "145 g/m² (Hustota TC 220)" },
   { label: "Zapínání", value: "Hotelová kapsa / Skrytý zip" },

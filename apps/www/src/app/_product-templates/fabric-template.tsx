@@ -66,6 +66,9 @@ export function FabricTemplate({ product }: { product: ProductDetail }) {
                   ["Gramáž", product.weight],
                   ["Složení", product.composition],
                   ["EAN", product.ean],
+                  ...product.details.map(
+                    (detail) => [detail.name, detail.description] as const,
+                  ),
                 ].map(([label, value]) =>
                   value ? (
                     <div key={label} className="contents">

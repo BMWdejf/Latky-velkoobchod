@@ -1,4 +1,5 @@
 import {
+  isDetailLabel,
   isUspLabel,
   MAX_ICON_BYTES,
   svgIconDataUrl,
@@ -10,6 +11,12 @@ describe("product labels", () => {
   it("recognises USP labels by prefix", () => {
     expect(isUspLabel("USP_DETAIL_VZORKY")).toBe(true);
     expect(isUspLabel("OEKOTEX")).toBe(false);
+  });
+
+  it("tells spec labels from USP labels", () => {
+    expect(isDetailLabel("DETAIL_MATERIAL")).toBe(true);
+    expect(isDetailLabel("USP_DETAIL_VZORKY")).toBe(false);
+    expect(isUspLabel("DETAIL_MATERIAL")).toBe(false);
   });
 
   it("reads name, description and the SVG from the note", () => {

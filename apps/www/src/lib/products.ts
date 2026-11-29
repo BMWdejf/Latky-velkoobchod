@@ -36,6 +36,8 @@ export type ProductDetail = Product & {
   labels: ProductLabel[];
   /** USP items under the photos (labels `USP_DETAIL_*`). */
   usps: ProductLabel[];
+  /** Spec boxes (labels `DETAIL_*`): name is the title, description the value. */
+  details: ProductLabel[];
 };
 
 /** A label as the API returns it: text and icon from the Flexibee dictionary. */
@@ -186,6 +188,7 @@ export const fetchProductDetail = async (
       imageUrls: body.imageUrl ? [body.imageUrl] : [],
       labels: [],
       usps: [],
+      details: [],
       ...body,
     } as ProductDetail;
     return { status: "ok", product };
