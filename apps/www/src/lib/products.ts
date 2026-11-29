@@ -55,7 +55,12 @@ export type SetItem = {
   moq: number;
   /** Base price without VAT. */
   unitPrice: number;
+  /** Cheaper prices from a higher quantity, lowest quantity first; empty without a discount. */
+  tiers: PriceTier[];
 };
+
+/** Price from a quantity on (Flexibee `limMnoz2..5` with `cena2..5`). */
+export type PriceTier = { from: number; price: number };
 
 /** A label as the API returns it: text and icon from the Flexibee dictionary. */
 export type ProductLabel = {

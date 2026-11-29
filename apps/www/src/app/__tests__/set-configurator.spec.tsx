@@ -2,7 +2,19 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { SetConfigurator } from "../_product-templates/set-configurator";
 
 const items = [
-  { id: "1", name: "Standard", unit: "ks", stock: 35, moq: 10, unitPrice: 690 },
+  {
+    id: "1",
+    name: "Standard",
+    unit: "ks",
+    stock: 35,
+    moq: 10,
+    unitPrice: 500,
+    tiers: [
+      { from: 11, price: 475 },
+      { from: 21, price: 450 },
+      { from: 51, price: 400 },
+    ],
+  },
   {
     id: "2",
     name: "Prodloužená",
@@ -10,6 +22,7 @@ const items = [
     stock: 4,
     moq: 5,
     unitPrice: 745,
+    tiers: [],
   },
   {
     id: "3",
@@ -18,6 +31,7 @@ const items = [
     stock: 0,
     moq: 3,
     unitPrice: 100,
+    tiers: [],
   },
 ];
 
@@ -61,5 +75,21 @@ describe("SetConfigurator", () => {
     expect(screen.getAllByRole("status")[1]?.textContent).toBe("5");
     fireEvent.click(screen.getByLabelText("Přidat Předobjednávka"));
     expect(screen.getAllByRole("status")[2]?.textContent).toBe("3");
+  });
+
+  it("lowers the price once a quantity tier is reached", () => {
+    render(<SetConfigurator items={items} />);
+    const add = () => screen.getByLabelText("Přidat Standard");
+
+    // 10 ks is below the first tier (from 11 ks): base price.
+    fireEvent.click(add());
+    expect(screen.queryByText(/−5 %/)).toBeNull();
+    // 20 ks reaches the tier from 11 ks: 475 Kč, 5 % less.
+    fireEvent.click(add());
+    expect(screen.getAllByText(/475/).length).toBeGreaterThan(0);
+    expect(screen.getByText(/−5 %/)).toBeTruthy();
+    // 30 ks reaches the tier from 21 ks: 450 Kč, 10 % less.
+    fireEvent.click(add());
+    expect(screen.getByText(/−10 %/)).toBeTruthy();
   });
 });

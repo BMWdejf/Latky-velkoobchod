@@ -4,6 +4,15 @@ import { useState } from "react";
 import { formatCzk } from "@/lib/format";
 import type { SetItem } from "@/lib/products";
 
+/** Price per unit for a quantity: the tier with the highest limit reached, else the base price. */
+export const priceFor = (item: SetItem, quantity: number): number =>
+  [...item.tiers].reverse().find((tier) => quantity >= tier.from)?.price ??
+  item.unitPrice;
+
+/** Discount against the base price in whole percent, 0 without a discount. */
+const discountPercent = (item: SetItem, price: number): number =>
+  item.unitPrice > 0 ? Math.round((1 - price / item.unitPrice) * 100) : 0;
+
 /**
  * "Konfigurace rozměrů a kusů": one row per item of the set with real stock,
  * MOQ and base price (without VAT). Every row starts at 0: nothing is ordered
@@ -25,7 +34,7 @@ export function SetConfigurator({ items }: { items: SetItem[] }) {
 
   const totalPieces = items.reduce((sum, item) => sum + quantityOf(item), 0);
   const totalPrice = items.reduce(
-    (sum, item) => sum + quantityOf(item) * item.unitPrice,
+    (sum, item) => sum + quantityOf(item) * priceFor(item, quantityOf(item)),
     0,
   );
   const smallestMoq = Math.min(...items.map((item) => item.moq));
@@ -44,6 +53,8 @@ export function SetConfigurator({ items }: { items: SetItem[] }) {
       <ul className="flex flex-col gap-2">
         {items.map((item) => {
           const quantity = quantityOf(item);
+          const price = priceFor(item, quantity);
+          const discount = discountPercent(item, price);
           return (
             <li
               key={item.id}
@@ -56,10 +67,27 @@ export function SetConfigurator({ items }: { items: SetItem[] }) {
                 <p className="text-xs text-[#414845]">
                   Skladem: {item.stock} sad · MOQ: {item.moq} ks
                 </p>
+                {item.tiers.length > 0 ? (
+                  <p className="text-xs text-[#414845]">
+                    {item.tiers
+                      .map(
+                        (tier) =>
+                          `od ${tier.from} ks: ${formatCzk(tier.price)}`,
+                      )
+                      .join(" · ")}
+                  </p>
+                ) : null}
               </div>
               <div className="flex items-center gap-3">
-                <span className="text-sm font-semibold text-[#052920]">
-                  {formatCzk(item.unitPrice)}
+                <span className="flex flex-col items-end">
+                  <span className="text-sm font-semibold text-[#052920]">
+                    {formatCzk(price)}
+                  </span>
+                  {discount > 0 ? (
+                    <span className="text-[11px] text-[#414845]">
+                      <s>{formatCzk(item.unitPrice)}</s> · −{discount} %
+                    </span>
+                  ) : null}
                 </span>
                 <div className="flex items-center rounded-sm bg-white text-sm">
                   <button
