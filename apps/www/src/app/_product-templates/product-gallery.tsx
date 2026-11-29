@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 type ProductGalleryProps = {
   name: string;
@@ -10,6 +10,8 @@ type ProductGalleryProps = {
   mainClassName: string;
   /** Layout of the thumbnail row, per template. */
   thumbsClassName: string;
+  /** Badges shown on top of the main photo. */
+  overlay?: ReactNode;
 };
 
 /** Main photo with a thumbnail row. Clicking a thumbnail shows it as the main photo. */
@@ -18,6 +20,7 @@ export function ProductGallery({
   imageUrls,
   mainClassName,
   thumbsClassName,
+  overlay,
 }: ProductGalleryProps) {
   const [active, setActive] = useState(0);
   const current = imageUrls[active] ?? imageUrls[0];
@@ -38,6 +41,7 @@ export function ProductGallery({
             className="object-cover"
           />
         ) : null}
+        {overlay}
       </div>
 
       {imageUrls.length > 1 ? (

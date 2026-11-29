@@ -32,8 +32,20 @@ export type ProductDetail = Product & {
   shortDescription: string | null;
   /** All photos, main photo first. */
   imageUrls: string[];
-  /** Labels (štítky) for display. */
-  labels: string[];
+  /** Labels (štítky) for tags and photo badges. */
+  labels: ProductLabel[];
+  /** USP items under the photos (labels `USP_DETAIL_*`). */
+  usps: ProductLabel[];
+};
+
+/** A label as the API returns it: text and icon from the Flexibee dictionary. */
+export type ProductLabel = {
+  code: string;
+  name: string;
+  description: string | null;
+  iconDataUrl: string | null;
+  /** True when the label has a dictionary entry in Flexibee. */
+  defined: boolean;
 };
 
 /** Detail template keys. Keep in sync with apps/api `PRODUCT_TEMPLATES`. */
@@ -173,6 +185,7 @@ export const fetchProductDetail = async (
       shortDescription: null,
       imageUrls: body.imageUrl ? [body.imageUrl] : [],
       labels: [],
+      usps: [],
       ...body,
     } as ProductDetail;
     return { status: "ok", product };

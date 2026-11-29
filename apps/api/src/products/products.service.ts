@@ -15,6 +15,13 @@ import {
   FLEXIBEE_ATTACHMENT_DETAIL,
   toImagesByProductId,
 } from "./product-images";
+import {
+  isUspLabel,
+  type LabelDefinition,
+  type ProductLabel,
+  toLabelDefinitions,
+  toProductLabel,
+} from "./product-labels";
 import { matchesAllRules, noticeFor, type ProductRule } from "./product-rules";
 import {
   type SearchQuery,
@@ -33,6 +40,9 @@ import {
 } from "./warehouse-stock";
 
 export const PRODUCTS_ENTITY = "cenik";
+/** Label dictionary (číselník štítků) and its attachments. */
+const LABEL_ENTITY = "stitek";
+const LABEL_DETAIL = "custom:id,kod,nazev,popis,poznam";
 export const MAX_PAGE_SIZE = 100;
 export const DEFAULT_PAGE_SIZE = 6;
 /** The admin table shows ten rows per page. */
@@ -64,8 +74,10 @@ export type ProductDetail = PublicProduct & {
   template: ProductTemplate;
   description: string | null;
   imageUrls: string[];
-  /** Labels (štítky) for the detail page; internal size labels are left out. */
-  labels: string[];
+  /** Labels (štítky) for tags and photo badges; size and USP labels are left out. */
+  labels: ProductLabel[];
+  /** The three USP items under the photos (labels `USP_DETAIL_*`). */
+  usps: ProductLabel[];
 };
 
 /** A stock type code and how many products carry it. */
@@ -119,6 +131,10 @@ export class ProductsService {
     Cached<Map<string, string[]>>
   >();
   private readonly listCache = new Map<string, Cached<Product[]>>();
+  private readonly labelCache = new Map<
+    string,
+    Cached<Map<string, LabelDefinition>>
+  >();
 
   constructor(
     private readonly flexibee: FlexibeeClient,
@@ -171,13 +187,39 @@ export class ProductsService {
     if (!product) {
       return null;
     }
+    const definitions = await this.labelDefinitions();
+    const codes = product.labels.filter(isDisplayLabel);
     return {
       ...toPublic(product, rules),
       description: product.description,
       imageUrls: product.imageUrls,
-      labels: product.labels.filter(isDisplayLabel),
+      labels: codes
+        .filter((code) => !isUspLabel(code))
+        .map((code) => toProductLabel(code, definitions)),
+      usps: codes
+        .filter(isUspLabel)
+        .map((code) => toProductLabel(code, definitions)),
       template: templateForStockType(product.stockType, productTemplates),
     };
+  }
+
+  /**
+   * Label dictionary (číselník štítků). Name, description and the SVG icon
+   * (from the label note) come from the same record. Cached like the other lists.
+   */
+  private async labelDefinitions(): Promise<Map<string, LabelDefinition>> {
+    const cached = readCache(this.labelCache, "all");
+    if (cached) {
+      return cached;
+    }
+
+    const rows = await this.flexibee.list(LABEL_ENTITY, {
+      detail: LABEL_DETAIL,
+      limit: "0",
+    });
+    const definitions = toLabelDefinitions(rows);
+    writeCache(this.labelCache, "all", definitions);
+    return definitions;
   }
 
   /** Stock types of the whole price list, most products first (admin template settings). */

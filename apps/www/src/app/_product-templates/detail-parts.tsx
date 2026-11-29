@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { formatCzk, formatQuantity } from "@/lib/format";
 import { sanitizeDescription } from "@/lib/product-description";
-import type { ProductDetail } from "@/lib/products";
+import type { ProductDetail, ProductLabel } from "@/lib/products";
 
 /** Shared pieces of the detail templates. Each template arranges them differently. */
 
@@ -98,7 +98,7 @@ export function Specs({
 }
 
 /** Labels (štítky) of the product as small tags. */
-export function LabelChips({ labels }: { labels: string[] }) {
+export function LabelChips({ labels }: { labels: ProductLabel[] }) {
   if (labels.length === 0) {
     return null;
   }
@@ -106,13 +106,30 @@ export function LabelChips({ labels }: { labels: string[] }) {
     <ul className="flex flex-wrap gap-1.5">
       {labels.map((label) => (
         <li
-          key={label}
+          key={label.code}
           className="rounded-sm bg-[#f4ece8] px-2 py-1 text-[11px] font-semibold uppercase tracking-[0.04em] text-[#052920]"
         >
-          {label}
+          {label.name}
         </li>
       ))}
     </ul>
+  );
+}
+
+/**
+ * Markup written in the template code (the design placeholders), not from the
+ * API. Use only with constants defined in this repo.
+ */
+export function StaticHtml({
+  html,
+  className,
+}: {
+  html: string;
+  className?: string;
+}) {
+  return (
+    // biome-ignore lint/security/noDangerouslySetInnerHtml: trusted constant markup from this repo
+    <div className={className} dangerouslySetInnerHTML={{ __html: html }} />
   );
 }
 
