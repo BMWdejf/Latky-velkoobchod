@@ -34,7 +34,7 @@ export class AdminGuard implements CanActivate {
   }
 }
 
-const safeEqual = (a: string, b: string): boolean => {
+export const safeEqual = (a: string, b: string): boolean => {
   const left = Buffer.from(a);
   const right = Buffer.from(b);
 
