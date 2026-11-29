@@ -22,38 +22,44 @@ const items = [
 ];
 
 describe("SetConfigurator", () => {
-  it("starts at the MOQ and changes by one MOQ without an upper limit", () => {
+  it("starts every row at 0", () => {
+    render(<SetConfigurator items={items} />);
+    for (const quantity of screen.getAllByRole("status")) {
+      expect(quantity.textContent).toBe("0");
+    }
+    expect(screen.getByLabelText("Ubrat Standard")).toBeDisabled();
+  });
+
+  it("jumps to the MOQ from 0, then changes by one MOQ without an upper limit", () => {
     render(<SetConfigurator items={items} />);
     const quantity = () => screen.getAllByRole("status")[0];
 
+    fireEvent.click(screen.getByLabelText("Přidat Standard"));
     expect(quantity()?.textContent).toBe("10");
     fireEvent.click(screen.getByLabelText("Přidat Standard"));
     expect(quantity()?.textContent).toBe("20");
     // More than the stock of 35 can be ordered (pre-orders).
     fireEvent.click(screen.getByLabelText("Přidat Standard"));
     fireEvent.click(screen.getByLabelText("Přidat Standard"));
-    fireEvent.click(screen.getByLabelText("Přidat Standard"));
-    expect(quantity()?.textContent).toBe("50");
+    expect(quantity()?.textContent).toBe("40");
     expect(screen.getByLabelText("Přidat Standard")).toBeEnabled();
     fireEvent.click(screen.getByLabelText("Ubrat Standard"));
-    expect(quantity()?.textContent).toBe("40");
+    expect(quantity()?.textContent).toBe("30");
   });
 
-  it("never goes below the MOQ", () => {
+  it("goes back to 0 from the MOQ", () => {
     render(<SetConfigurator items={items} />);
-    expect(screen.getByLabelText("Ubrat Standard")).toBeDisabled();
+    fireEvent.click(screen.getByLabelText("Přidat Standard"));
+    fireEvent.click(screen.getByLabelText("Ubrat Standard"));
+    expect(screen.getAllByRole("status")[0]?.textContent).toBe("0");
   });
 
   it("can order an item with stock below the MOQ or with no stock", () => {
     render(<SetConfigurator items={items} />);
-    const quantities = screen.getAllByRole("status");
-
-    expect(quantities[1]?.textContent).toBe("5");
-    expect(quantities[2]?.textContent).toBe("3");
     expect(screen.getByLabelText("Přidat Prodloužená")).toBeEnabled();
     fireEvent.click(screen.getByLabelText("Přidat Prodloužená"));
-    expect(screen.getAllByRole("status")[1]?.textContent).toBe("10");
+    expect(screen.getAllByRole("status")[1]?.textContent).toBe("5");
     fireEvent.click(screen.getByLabelText("Přidat Předobjednávka"));
-    expect(screen.getAllByRole("status")[2]?.textContent).toBe("6");
+    expect(screen.getAllByRole("status")[2]?.textContent).toBe("3");
   });
 });
