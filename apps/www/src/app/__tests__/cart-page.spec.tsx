@@ -13,6 +13,7 @@ let tier = "approved";
 let cart: unknown = null;
 jest.mock("@/lib/viewer", () => ({ getViewerTier: async () => tier }));
 jest.mock("@/lib/cart", () => ({ fetchCart: async () => cart }));
+jest.mock("../kosik/order-actions", () => ({ placeOrderAction: jest.fn() }));
 const setCartQuantityAction = jest.fn();
 const removeFromCartAction = jest.fn();
 jest.mock("../kosik/actions", () => ({
@@ -109,7 +110,7 @@ describe("CartPage", () => {
     expect(container.textContent).toMatch(/12\s826\sKč/);
     expect(
       screen.getByRole("button", { name: /Odeslat velkoobchodní objednávku/ }),
-    ).toBeDisabled();
+    ).toBeEnabled();
   });
 
   it("says delivery is arranged later when the shop offers none", async () => {
@@ -153,6 +154,25 @@ describe("CartPage", () => {
     const { container } = render(await CartPage(page));
     expect(container.textContent).toMatch(/Zdarma/);
     expect(container.textContent).toMatch(/Doprava je zdarma od 5\s000\sKč/);
+  });
+
+  it("sends the chosen delivery and payment with the order, and offers a note", async () => {
+    cart = {
+      ...full,
+      shippingOptions: [
+        { code: "PPL", label: "PPL Firemní", description: "", price: 149 },
+      ],
+      selectedShipping: "PPL",
+      paymentOptions: [{ code: "PREVOD", label: "Převodem", description: "" }],
+      selectedPayment: "PREVOD",
+    };
+    const { container } = render(await CartPage(page));
+    const hidden = (name: string) =>
+      (container.querySelector(`input[type="hidden"][name="${name}"]`) as HTMLInputElement)
+        .value;
+    expect(hidden("shipping")).toBe("PPL");
+    expect(hidden("payment")).toBe("PREVOD");
+    expect(screen.getByLabelText(/Poznámka k objednávce/)).toBeTruthy();
   });
 
   it("names the reverse charge when no VAT is charged", async () => {

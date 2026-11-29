@@ -48,6 +48,21 @@ export type CustomerProfile = {
   phone: string;
 };
 
+/** An approved customer with what an order needs. */
+export type CustomerForOrder = {
+  id: string;
+  countryCode: string;
+  vatId: string | null;
+  companyName: string;
+  /** The delivery address when the customer gave one, else the seat of the company. */
+  deliveryAddress: string;
+  contactName: string;
+  email: string;
+  phone: string;
+  /** Address book record in Flexibee; orders are written for it. */
+  flexibeeId: string | null;
+};
+
 /** A registration as the admin sees it. */
 export type StoredCustomer = {
   id: string;
@@ -444,6 +459,43 @@ export class CustomersService {
     const row = result.rows[0];
     return row
       ? { id: row.id, countryCode: row.country_code, vatId: row.vat_id }
+      : null;
+  }
+
+  /** What an order is written with: the company, the contact and the Flexibee record of the company. */
+  async findForOrder(id: string): Promise<CustomerForOrder | null> {
+    await this.ensureSchema();
+    const result = await this.pool.query<{
+      id: string;
+      country_code: string;
+      vat_id: string | null;
+      company_name: string;
+      company_address: string;
+      delivery_address: string;
+      contact_name: string;
+      email: string;
+      phone: string;
+      flexibee_id: string | null;
+    }>(
+      `SELECT id::text, country_code, vat_id, company_name, company_address,
+              delivery_address, contact_name, email, phone, flexibee_id
+         FROM customers
+        WHERE id = $1::bigint AND status = 'approved' AND auth_user_id IS NOT NULL`,
+      [id],
+    );
+    const row = result.rows[0];
+    return row
+      ? {
+          id: row.id,
+          countryCode: row.country_code,
+          vatId: row.vat_id,
+          companyName: row.company_name,
+          deliveryAddress: row.delivery_address || row.company_address,
+          contactName: row.contact_name,
+          email: row.email,
+          phone: row.phone,
+          flexibeeId: row.flexibee_id,
+        }
       : null;
   }
 

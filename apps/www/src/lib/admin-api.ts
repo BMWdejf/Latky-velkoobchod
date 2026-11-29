@@ -218,6 +218,37 @@ export const decideCustomer = (
     { method: "POST", body: JSON.stringify(choice) },
   );
 
+/** Mirrors `StoredOrder` returned by `GET /admin/orders` in apps/api. */
+export type AdminOrder = {
+  id: string;
+  number: string;
+  customerId: string;
+  createdAt: string;
+  net: number;
+  shippingNet: number;
+  vat: number;
+  gross: number;
+  vatRate: number;
+  shippingLabel: string | null;
+  paymentLabel: string | null;
+  note: string;
+  companyName: string;
+  contactName: string;
+  email: string;
+  phone: string;
+  deliveryAddress: string;
+  flexibeeStatus: "pending" | "sent" | "failed";
+  flexibeeId: string | null;
+  flexibeeError: string | null;
+};
+
+export const fetchAdminOrders = () => adminRequest<AdminOrder[]>("/orders");
+
+export const resendAdminOrder = (id: string) =>
+  adminRequest<AdminOrder>(`/orders/${encodeURIComponent(id)}/resend`, {
+    method: "POST",
+  });
+
 export const fetchOverview = () => adminRequest<AdminOverview>("/overview");
 
 export type AdminProductFilter = "all" | "low" | "out" | "hidden";

@@ -17,6 +17,9 @@ jest.mock("../_auth/actions", () => ({ signOutCustomerAction: jest.fn() }));
 
 import AccountPage from "../ucet/page";
 
+let history: unknown = { orders: [], turnover6m: 0 };
+jest.mock("@/lib/orders", () => ({ fetchOrders: async () => history }));
+
 // The header's cart link is an async server component, which jest cannot render.
 jest.mock("../_components/cart-link", () => ({ CartLink: () => null }));
 
@@ -61,6 +64,31 @@ describe("AccountPage", () => {
     expect(screen.getByText(/Zatím nemáte žádné objednávky/)).toBeTruthy();
     expect(screen.queryByText(/čeká na schválení\./)).toBeNull();
     expect(screen.getByRole("button", { name: "Odhlásit se" })).toBeTruthy();
+  });
+
+  it("lists the orders and the turnover of an approved customer", async () => {
+    respond(profile);
+    history = {
+      orders: [
+        {
+          id: "7",
+          number: "VO-2026-0007",
+          createdAt: "2026-11-29T18:00:00.000Z",
+          net: 3700,
+          shippingNet: 149,
+          gross: 4657.29,
+          items: [],
+        },
+      ],
+      turnover6m: 3849,
+    };
+    const { container } = render(await AccountPage());
+    const link = screen.getByRole("link", { name: "#VO-2026-0007" });
+    expect(link.getAttribute("href")).toBe("/objednavky/VO-2026-0007");
+    expect(container.textContent).toMatch(/3\s849\sKč bez DPH/);
+    expect(container.textContent).toMatch(/4\s657\sKč s DPH/);
+    expect(screen.queryByText(/Zatím nemáte žádné objednávky/)).toBeNull();
+    history = { orders: [], turnover6m: 0 };
   });
 
   it("tells a waiting customer that the account is not approved yet", async () => {

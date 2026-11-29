@@ -12,6 +12,7 @@ const valid = {
   ],
   payment: [{ code: "PREVOD", label: "Převodem", description: "Faktura" }],
   freeShippingFrom: 5000,
+  orderType: "OBP-ESHOP",
 };
 
 describe("parseCheckoutSettings", () => {
@@ -28,6 +29,16 @@ describe("parseCheckoutSettings", () => {
       shipping: [{ code: "ČESKÁ POŠTA", label: "Pošta", price: 99 }],
     });
     expect(result.shipping[0]?.code).toBe("ČESKÁ POŠTA");
+  });
+
+  it("falls back to the standard order type and rejects a bad one", () => {
+    expect(parseCheckoutSettings({}).orderType).toBe("OBP");
+    expect(() => parseCheckoutSettings({ orderType: "<x>" })).toThrow(
+      BadRequestException,
+    );
+    expect(() => parseCheckoutSettings({ orderType: " " })).toThrow(
+      BadRequestException,
+    );
   });
 
   it("an empty or zero free limit means delivery is never free", () => {

@@ -4,12 +4,15 @@ import { FlexibeeClient } from "../flexibee/flexibee.client";
 /** Flexibee evidences with the forms of transport and of payment. */
 export const SHIPPING_FORMS_ENTITY = "forma-dopravy";
 export const PAYMENT_FORMS_ENTITY = "forma-uhrady";
+export const ORDER_TYPES_ENTITY = "typ-objednavky-prijate";
 
 export type FlexibeeForm = { code: string; name: string };
 
 export type FlexibeeForms = {
   shipping: FlexibeeForm[];
   payment: FlexibeeForm[];
+  /** Document types of a received order. */
+  orderTypes: FlexibeeForm[];
 };
 
 /** The forms of transport and payment kept in Flexibee, for the admin to choose from. */
@@ -32,10 +35,11 @@ export class FlexibeeFormsService {
   }
 
   async list(): Promise<FlexibeeForms> {
-    const [shipping, payment] = await Promise.all([
+    const [shipping, payment, orderTypes] = await Promise.all([
       this.read(SHIPPING_FORMS_ENTITY),
       this.read(PAYMENT_FORMS_ENTITY),
+      this.read(ORDER_TYPES_ENTITY),
     ]);
-    return { shipping, payment };
+    return { shipping, payment, orderTypes };
   }
 }

@@ -25,6 +25,8 @@ export type CheckoutSettings = {
   payment: PaymentOption[];
   /** Delivery is free from this value of the goods without VAT; null = never free. */
   freeShippingFrom: number | null;
+  /** `kod` of the Flexibee document type (`typ-objednavky-prijate`) the orders are written with. */
+  orderType: string;
 };
 
 /** A form of transport or payment as Flexibee keeps it. */
@@ -33,4 +35,6 @@ export type FlexibeeForm = { code: string; name: string };
 export type FlexibeeForms = {
   shipping: FlexibeeForm[];
   payment: FlexibeeForm[];
+  /** Document types of a received order. */
+  orderTypes: FlexibeeForm[];
 };

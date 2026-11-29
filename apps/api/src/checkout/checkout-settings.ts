@@ -24,12 +24,18 @@ export type CheckoutSettings = {
   payment: PaymentOption[];
   /** Delivery is free from this value of the goods without VAT; null = never free. */
   freeShippingFrom: number | null;
+  /** `kod` of the Flexibee document type (`typ-objednavky-prijate`) the orders are written with. */
+  orderType: string;
 };
+
+/** The standard Flexibee type of a received order. */
+export const DEFAULT_ORDER_TYPE = "OBP";
 
 export const DEFAULT_CHECKOUT_SETTINGS: CheckoutSettings = {
   shipping: [],
   payment: [],
   freeShippingFrom: null,
+  orderType: DEFAULT_ORDER_TYPE,
 };
 
 const MAX_OPTIONS = 20;
@@ -132,10 +138,19 @@ export const parseCheckoutSettings = (raw: unknown): CheckoutSettings => {
     throw new BadRequestException("freeShippingFrom must be a number or empty");
   }
 
+  const orderType =
+    source.orderType === undefined || source.orderType === null
+      ? DEFAULT_ORDER_TYPE
+      : text(source, "orderType", 40, true);
+  if (!CODE_PATTERN.test(orderType)) {
+    throw new BadRequestException("orderType is not valid");
+  }
+
   return {
     shipping,
     payment,
     freeShippingFrom: typeof from === "number" && from > 0 ? from : null,
+    orderType,
   };
 };
 

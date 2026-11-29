@@ -8,6 +8,7 @@ import { getViewerTier } from "@/lib/viewer";
 import { SiteFooter } from "../_components/site-footer";
 import { SiteHeader } from "../_components/site-header";
 import { CartItem } from "./cart-item";
+import { PlaceOrder } from "./place-order";
 import { ShippingChoice } from "./shipping-choice";
 
 export const metadata: Metadata = {
@@ -150,17 +151,10 @@ export default async function CartPage({
                   missing={cart.freeShippingMissing}
                 />
 
-                <button
-                  type="button"
-                  disabled
-                  className="rounded-[4px] bg-[#052920] px-4 py-3 text-sm font-semibold text-white disabled:opacity-60"
-                >
-                  Odeslat velkoobchodní objednávku →
-                </button>
-                <p className="text-xs text-[#414845]">
-                  Odesílání objednávky připravujeme. Košík si můžete zatím
-                  sestavit a uložit.
-                </p>
+                <PlaceOrder
+                  shipping={cart.selectedShipping}
+                  payment={cart.selectedPayment}
+                />
               </aside>
             </div>
           )}
