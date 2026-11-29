@@ -107,9 +107,12 @@ function FilterGroup({
 export function SearchFilters({
   state,
   facets,
+  showPrices,
 }: {
   state: SearchState;
   facets: Facets;
+  /** False for an anonymous visitor: the availability and price filters are left out. */
+  showPrices: boolean;
 }) {
   const availability = options(
     facets.availability,
@@ -142,13 +145,15 @@ export function SearchFilters({
         ) : null}
       </div>
 
-      <FilterGroup
-        title="Dostupnost"
-        listKey="availability"
-        state={state}
-        items={availability}
-        alwaysShow
-      />
+      {showPrices ? (
+        <FilterGroup
+          title="Dostupnost"
+          listKey="availability"
+          state={state}
+          items={availability}
+          alwaysShow
+        />
+      ) : null}
       <FilterGroup
         title="Typ metráže"
         listKey="fabricType"
@@ -169,53 +174,55 @@ export function SearchFilters({
         items={certification}
       />
 
-      <form
-        action="/hledat"
-        method="get"
-        className="flex flex-col gap-2 border-t border-hairline pt-4"
-      >
-        <p className="text-sm font-semibold text-foreground">
-          Cena bez DPH (Kč/m)
-        </p>
-        <div className="flex items-center gap-2">
-          <label className="flex flex-1 flex-col gap-1 text-xs text-ink-muted">
-            Od
-            <input
-              type="number"
-              name="priceMin"
-              min={0}
-              defaultValue={state.priceMin}
-              placeholder={
-                facets.price ? String(Math.floor(facets.price.min)) : ""
-              }
-              className="h-9 rounded-sm border border-hairline bg-background px-2 text-sm text-foreground"
-            />
-          </label>
-          <label className="flex flex-1 flex-col gap-1 text-xs text-ink-muted">
-            Do
-            <input
-              type="number"
-              name="priceMax"
-              min={0}
-              defaultValue={state.priceMax}
-              placeholder={
-                facets.price ? String(Math.ceil(facets.price.max)) : ""
-              }
-              className="h-9 rounded-sm border border-hairline bg-background px-2 text-sm text-foreground"
-            />
-          </label>
-        </div>
-        <HiddenStateInputs
-          state={state}
-          omit={["priceMin", "priceMax", "page"]}
-        />
-        <button
-          type="submit"
-          className="mt-1 h-9 rounded-sm bg-brand text-sm font-semibold text-primary-foreground"
+      {showPrices ? (
+        <form
+          action="/hledat"
+          method="get"
+          className="flex flex-col gap-2 border-t border-hairline pt-4"
         >
-          Filtrovat
-        </button>
-      </form>
+          <p className="text-sm font-semibold text-foreground">
+            Cena bez DPH (Kč/m)
+          </p>
+          <div className="flex items-center gap-2">
+            <label className="flex flex-1 flex-col gap-1 text-xs text-ink-muted">
+              Od
+              <input
+                type="number"
+                name="priceMin"
+                min={0}
+                defaultValue={state.priceMin}
+                placeholder={
+                  facets.price ? String(Math.floor(facets.price.min)) : ""
+                }
+                className="h-9 rounded-sm border border-hairline bg-background px-2 text-sm text-foreground"
+              />
+            </label>
+            <label className="flex flex-1 flex-col gap-1 text-xs text-ink-muted">
+              Do
+              <input
+                type="number"
+                name="priceMax"
+                min={0}
+                defaultValue={state.priceMax}
+                placeholder={
+                  facets.price ? String(Math.ceil(facets.price.max)) : ""
+                }
+                className="h-9 rounded-sm border border-hairline bg-background px-2 text-sm text-foreground"
+              />
+            </label>
+          </div>
+          <HiddenStateInputs
+            state={state}
+            omit={["priceMin", "priceMax", "page"]}
+          />
+          <button
+            type="submit"
+            className="mt-1 h-9 rounded-sm bg-brand text-sm font-semibold text-primary-foreground"
+          >
+            Filtrovat
+          </button>
+        </form>
+      ) : null}
     </aside>
   );
 }

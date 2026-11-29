@@ -2,8 +2,8 @@ export const dynamic = "force-dynamic";
 
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { fetchCustomerProfile } from "@/lib/customer-profile";
 import { getCustomerUser } from "@/lib/customer-session";
-import { apiBaseUrl, internalHeaders } from "@/lib/internal-api";
 import { signOutCustomerAction } from "../_auth/actions";
 import { SiteFooter } from "../_components/site-footer";
 import { SiteHeader } from "../_components/site-header";
@@ -11,32 +11,6 @@ import { SiteHeader } from "../_components/site-header";
 export const metadata: Metadata = {
   title: "Můj účet | Látky Velkoobchod",
   robots: { index: false },
-};
-
-type CustomerProfile = {
-  status: string;
-  companyName: string;
-  companyAddress: string;
-  ico: string | null;
-  vatId: string | null;
-  contactName: string;
-  position: string;
-  email: string;
-  phone: string;
-};
-
-const fetchProfile = async (
-  authUserId: string,
-): Promise<CustomerProfile | null> => {
-  try {
-    const response = await fetch(
-      `${apiBaseUrl()}/customers/by-auth-user/${encodeURIComponent(authUserId)}`,
-      { headers: await internalHeaders(), cache: "no-store" },
-    );
-    return response.ok ? ((await response.json()) as CustomerProfile) : null;
-  } catch {
-    return null;
-  }
 };
 
 const STATUS_BADGE: Record<string, [string, string]> = {
@@ -55,7 +29,7 @@ export default async function AccountPage() {
   if (!user) {
     redirect("/prihlaseni");
   }
-  const profile = await fetchProfile(user.id);
+  const profile = await fetchCustomerProfile(user.id);
   const [badgeText, badgeClass] = STATUS_BADGE[profile?.status ?? ""] ?? [
     "Účet",
     "bg-[#f4ece8] text-[#414845]",
@@ -70,7 +44,9 @@ export default async function AccountPage() {
           <div className="mx-auto grid w-full max-w-[1280px] gap-8 px-4 py-10 sm:px-8 lg:grid-cols-[1fr_480px] lg:px-12">
             <div className="flex flex-col gap-3">
               <p className="flex flex-wrap items-center gap-3">
-                <span className={eyebrow}>B2B účet · velkoobchodní partner</span>
+                <span className={eyebrow}>
+                  B2B účet · velkoobchodní partner
+                </span>
                 <span
                   className={`rounded-full px-3 py-1 text-[11px] font-semibold ${badgeClass}`}
                 >
@@ -131,8 +107,8 @@ export default async function AccountPage() {
             <p className={eyebrow}>01 / Historie nákupů</p>
             <h2 className={heading}>Poslední objednávky</h2>
             <div className="rounded-[8px] bg-white p-6 text-sm text-[#414845] shadow-[0_1px_2px_rgba(0,0,0,0.05)]">
-              Zatím nemáte žádné objednávky. Až nějakou odešlete, najdete tu její
-              stav, fakturu a tlačítko pro opakování.{" "}
+              Zatím nemáte žádné objednávky. Až nějakou odešlete, najdete tu
+              její stav, fakturu a tlačítko pro opakování.{" "}
               <a href="/" className="font-semibold text-[#1e3f35] underline">
                 Přejít do katalogu
               </a>

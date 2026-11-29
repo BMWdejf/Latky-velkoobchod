@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { type SearchParamValues, searchProducts } from "@/lib/products";
+import { getViewerTier } from "@/lib/viewer";
 import { SiteFooter } from "../_components/site-footer";
 import { SiteHeader } from "../_components/site-header";
 import { SearchFilters } from "./search-filters";
@@ -36,6 +37,8 @@ const categoriesPhrase = (count: number): string =>
 export default async function SearchPage({ searchParams }: PageProps) {
   const state: SearchState = readSearchState(await searchParams);
   const result = await searchProducts(toApiParams(state));
+  // Price and stock filters and sorts only make sense for a signed-in customer.
+  const showPrices = (await getViewerTier()) !== "anonymous";
 
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
@@ -44,7 +47,11 @@ export default async function SearchPage({ searchParams }: PageProps) {
         <Breadcrumbs state={state} />
 
         {result.status === "ok" ? (
-          <Results state={state} result={result.result} />
+          <Results
+            state={state}
+            result={result.result}
+            showPrices={showPrices}
+          />
         ) : (
           <p
             role="alert"
@@ -91,7 +98,15 @@ type Result = Extract<
   { status: "ok" }
 >["result"];
 
-function Results({ state, result }: { state: SearchState; result: Result }) {
+function Results({
+  state,
+  result,
+  showPrices,
+}: {
+  state: SearchState;
+  result: Result;
+  showPrices: boolean;
+}) {
   const categoryCount = result.categories.filter(
     (category) => category.key !== "all" && category.count > 0,
   ).length;
@@ -139,7 +154,11 @@ function Results({ state, result }: { state: SearchState; result: Result }) {
       </nav>
 
       <div className="grid gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
-        <SearchFilters state={state} facets={result.facets} />
+        <SearchFilters
+          state={state}
+          facets={result.facets}
+          showPrices={showPrices}
+        />
 
         <section
           aria-labelledby="vysledky-nadpis"
@@ -148,7 +167,11 @@ function Results({ state, result }: { state: SearchState; result: Result }) {
           <h2 id="vysledky-nadpis" className="sr-only">
             Produkty
           </h2>
-          <SearchSortBar state={state} total={result.total} />
+          <SearchSortBar
+            state={state}
+            total={result.total}
+            showPrices={showPrices}
+          />
           {result.items.length > 0 ? (
             <SearchGrid items={result.items} />
           ) : (

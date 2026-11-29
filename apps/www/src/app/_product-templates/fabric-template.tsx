@@ -1,7 +1,13 @@
 import { QuantityStepper } from "@/app/_components/quantity-stepper";
 import { formatCzk } from "@/lib/format";
 import type { ProductDetail } from "@/lib/products";
-import { Breadcrumb, Description, LabelChips, stockText } from "./detail-parts";
+import {
+  Breadcrumb,
+  Description,
+  LabelChips,
+  PriceHidden,
+  stockText,
+} from "./detail-parts";
 import { ProductGallery } from "./product-gallery";
 
 /**
@@ -40,13 +46,17 @@ export function FabricTemplate({ product }: { product: ProductDetail }) {
                   {product.shortDescription}
                 </p>
               ) : null}
-              <p className="text-base font-semibold text-[#052920]">
-                {formatCzk(product.unitPrice)}
-                <span className="text-sm font-normal text-[#414845]">
-                  {" "}
-                  / {unit} bez DPH
-                </span>
-              </p>
+              {product.unitPrice === null ? (
+                <PriceHidden />
+              ) : (
+                <p className="text-base font-semibold text-[#052920]">
+                  {formatCzk(product.unitPrice)}
+                  <span className="text-sm font-normal text-[#414845]">
+                    {" "}
+                    / {unit} bez DPH
+                  </span>
+                </p>
+              )}
               <LabelChips labels={product.labels} />
             </div>
 
@@ -72,7 +82,9 @@ export function FabricTemplate({ product }: { product: ProductDetail }) {
             </div>
 
             <div className="flex flex-col gap-3 rounded-[8px] bg-white p-5 shadow-[0_1px_2px_0_rgba(0,0,0,0.05)] lg:min-h-[154px]">
-              <p className="text-sm text-[#052920]">{stockText(product)}</p>
+              {stockText(product) ? (
+                <p className="text-sm text-[#052920]">{stockText(product)}</p>
+              ) : null}
               {product.minOrder ? (
                 <p className="text-sm text-[#414845]">
                   Minimální odběr: {product.minOrder} {unit}
@@ -84,22 +96,24 @@ export function FabricTemplate({ product }: { product: ProductDetail }) {
               <Description html={product.description} />
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 lg:h-[52px] lg:flex-nowrap">
-              <QuantityStepper
-                productName={product.name}
-                min={product.minOrder ?? 1}
-                unit={product.unit}
-              />
-              <button
-                type="button"
-                disabled
-                className="h-10 flex-1 rounded-sm bg-brand px-3 text-sm font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {product.stockStatus !== "out_of_stock"
-                  ? "Do objednávky (brzy)"
-                  : "Upozornit na naskladnění"}
-              </button>
-            </div>
+            {product.unitPrice !== null ? (
+              <div className="flex flex-wrap items-center gap-3 lg:h-[52px] lg:flex-nowrap">
+                <QuantityStepper
+                  productName={product.name}
+                  min={product.minOrder ?? 1}
+                  unit={product.unit}
+                />
+                <button
+                  type="button"
+                  disabled
+                  className="h-10 flex-1 rounded-sm bg-brand px-3 text-sm font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {product.stockStatus !== "out_of_stock"
+                    ? "Do objednávky (brzy)"
+                    : "Upozornit na naskladnění"}
+                </button>
+              </div>
+            ) : null}
           </div>
         </div>
       </div>
