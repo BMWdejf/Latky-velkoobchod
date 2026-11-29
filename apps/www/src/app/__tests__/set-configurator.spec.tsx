@@ -48,6 +48,7 @@ describe("SetConfigurator", () => {
         productSlug="povleceni"
         productName="Povlečení"
         turnstileSiteKey={null}
+        viewer="approved"
       />,
     );
     for (const quantity of screen.getAllByRole("status")) {
@@ -63,6 +64,7 @@ describe("SetConfigurator", () => {
         productSlug="povleceni"
         productName="Povlečení"
         turnstileSiteKey={null}
+        viewer="approved"
       />,
     );
     const quantity = () => screen.getAllByRole("status")[0];
@@ -87,6 +89,7 @@ describe("SetConfigurator", () => {
         productSlug="povleceni"
         productName="Povlečení"
         turnstileSiteKey={null}
+        viewer="approved"
       />,
     );
     fireEvent.click(screen.getByLabelText("Přidat Standard"));
@@ -101,6 +104,7 @@ describe("SetConfigurator", () => {
         productSlug="povleceni"
         productName="Povlečení"
         turnstileSiteKey={null}
+        viewer="approved"
       />,
     );
     expect(screen.getByLabelText("Přidat Prodloužená")).toBeEnabled();
@@ -117,6 +121,7 @@ describe("SetConfigurator", () => {
         productSlug="povleceni"
         productName="Povlečení"
         turnstileSiteKey={null}
+        viewer="approved"
       />,
     );
     const add = () => screen.getByLabelText("Přidat Standard");
@@ -140,6 +145,7 @@ describe("SetConfigurator", () => {
         productSlug="povleceni"
         productName="Povlečení"
         turnstileSiteKey={null}
+        viewer="approved"
       />,
     );
     expect(screen.getByRole("button", { name: "Poslat dotaz" })).toBeTruthy();
@@ -152,6 +158,7 @@ describe("SetConfigurator", () => {
         productSlug="povleceni"
         productName="Povlečení"
         turnstileSiteKey={null}
+        viewer="approved"
       />,
     );
     expect(

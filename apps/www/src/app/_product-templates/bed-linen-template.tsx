@@ -108,6 +108,7 @@ export function BedLinenTemplate({ product }: { product: ProductDetail }) {
                 productSlug={product.slug}
                 productName={product.name}
                 turnstileSiteKey={product.turnstileSiteKey}
+                viewer={product.viewer}
               />
             ) : (
               <StaticHtml
@@ -129,7 +130,7 @@ export function BedLinenTemplate({ product }: { product: ProductDetail }) {
 }
 
 /** Sold-out goods are pre-orders, so the page invites an enquiry instead of saying "Vyprodáno". */
-const availabilityText = (product: ProductDetail): string =>
+const availabilityText = (product: ProductDetail): string | null =>
   product.stockStatus === "out_of_stock" ? "Na dotaz" : stockText(product);
 
 const PhotoBadges = ({
@@ -137,16 +138,19 @@ const PhotoBadges = ({
   stockCount,
   labels,
 }: {
-  stock: string;
-  stockCount: number;
+  /** Null when the visitor may not see the stock. */
+  stock: string | null;
+  stockCount: number | null;
   labels: ProductLabel[];
 }) => (
   <div className="absolute left-4 top-4 flex flex-col items-start gap-2">
-    <span className="rounded-sm bg-[#052920] px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.04em] text-white">
-      {stock.startsWith("Skladem")
-        ? `Skladem: ${stockCount} balení / sad`
-        : stock}
-    </span>
+    {stock === null ? null : (
+      <span className="rounded-sm bg-[#052920] px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.04em] text-white">
+        {stock.startsWith("Skladem")
+          ? `Skladem: ${stockCount} balení / sad`
+          : stock}
+      </span>
+    )}
     {labels.map((label) => (
       <span
         key={label.code}

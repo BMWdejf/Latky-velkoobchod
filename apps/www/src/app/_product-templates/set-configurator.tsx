@@ -2,17 +2,20 @@
 
 import { useState } from "react";
 import { formatCzk } from "@/lib/format";
-import type { SetItem } from "@/lib/products";
+import type { ProductDetail, SetItem } from "@/lib/products";
 import { InquiryButton } from "./inquiry-button";
 
 /** Price per unit for a quantity: the tier with the highest limit reached, else the base price. */
 export const priceFor = (item: SetItem, quantity: number): number =>
   [...item.tiers].reverse().find((tier) => quantity >= tier.from)?.price ??
-  item.unitPrice;
+  item.unitPrice ??
+  0;
 
 /** Discount against the base price in whole percent, 0 without a discount. */
 const discountPercent = (item: SetItem, price: number): number =>
-  item.unitPrice > 0 ? Math.round((1 - price / item.unitPrice) * 100) : 0;
+  item.unitPrice !== null && item.unitPrice > 0
+    ? Math.round((1 - price / item.unitPrice) * 100)
+    : 0;
 
 /**
  * "Konfigurace rozměrů a kusů": one row per item of the set with real stock,
@@ -27,12 +30,17 @@ export function SetConfigurator({
   productSlug,
   productName,
   turnstileSiteKey,
+  viewer,
 }: {
   items: SetItem[];
   productSlug: string;
   productName: string;
   turnstileSiteKey: string | null;
+  /** `anonymous` sees no price and stock, only `approved` can order. */
+  viewer: ProductDetail["viewer"];
 }) {
+  const showPrices = viewer !== "anonymous";
+  const canOrder = viewer === "approved";
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const quantityOf = (item: SetItem) => quantities[item.id] ?? 0;
 
@@ -76,63 +84,90 @@ export function SetConfigurator({
                   {item.name}
                 </p>
                 <p className="text-xs text-[#414845]">
-                  Skladem: {item.stock} sad · MOQ: {item.moq} ks
+                  {item.stock !== null ? `Skladem: ${item.stock} sad · ` : ""}
+                  MOQ: {item.moq} ks
                 </p>
               </div>
               <div className="flex w-full items-center justify-between gap-3 sm:ml-auto sm:w-auto">
-                <span className="flex flex-col items-end">
-                  <span className="text-sm font-semibold text-[#052920]">
-                    {formatCzk(price)}
-                  </span>
-                  {discount > 0 ? (
-                    <span className="text-[11px] text-[#414845]">
-                      <s>{formatCzk(item.unitPrice)}</s> · −{discount} %
+                {showPrices ? (
+                  <span className="flex flex-col items-end">
+                    <span className="text-sm font-semibold text-[#052920]">
+                      {formatCzk(price)}
                     </span>
-                  ) : null}
-                </span>
-                <div className="flex items-center rounded-sm bg-white text-sm">
-                  <button
-                    type="button"
-                    aria-label={`Ubrat ${item.name}`}
-                    disabled={quantity === 0}
-                    onClick={() => decrease(item)}
-                    className="px-3 py-1 disabled:opacity-40"
-                  >
-                    −
-                  </button>
-                  <output className="min-w-6 text-center" aria-live="polite">
-                    {quantity}
-                  </output>
-                  <button
-                    type="button"
-                    aria-label={`Přidat ${item.name}`}
-                    onClick={() => increase(item)}
-                    className="px-3 py-1 disabled:opacity-40"
-                  >
-                    +
-                  </button>
-                </div>
+                    {discount > 0 && item.unitPrice !== null ? (
+                      <span className="text-[11px] text-[#414845]">
+                        <s>{formatCzk(item.unitPrice)}</s> · −{discount} %
+                      </span>
+                    ) : null}
+                  </span>
+                ) : null}
+                {canOrder ? (
+                  <div className="flex items-center rounded-sm bg-white text-sm">
+                    <button
+                      type="button"
+                      aria-label={`Ubrat ${item.name}`}
+                      disabled={quantity === 0}
+                      onClick={() => decrease(item)}
+                      className="px-3 py-1 disabled:opacity-40"
+                    >
+                      −
+                    </button>
+                    <output className="min-w-6 text-center" aria-live="polite">
+                      {quantity}
+                    </output>
+                    <button
+                      type="button"
+                      aria-label={`Přidat ${item.name}`}
+                      onClick={() => increase(item)}
+                      className="px-3 py-1 disabled:opacity-40"
+                    >
+                      +
+                    </button>
+                  </div>
+                ) : null}
               </div>
             </li>
           );
         })}
       </ul>
 
-      <button
-        type="button"
-        disabled
-        className="rounded-[8px] bg-[#052920] px-4 py-3 text-center text-sm font-semibold text-white disabled:opacity-60"
-      >
-        Přidat do velkoobchodní objednávky ({totalPieces} sad ·{" "}
-        {formatCzk(totalPrice)} bez DPH)
-      </button>
+      {canOrder ? (
+        <button
+          type="button"
+          disabled
+          className="rounded-[8px] bg-[#052920] px-4 py-3 text-center text-sm font-semibold text-white disabled:opacity-60"
+        >
+          Přidat do velkoobchodní objednávky ({totalPieces} sad ·{" "}
+          {formatCzk(totalPrice)} bez DPH)
+        </button>
+      ) : viewer === "pending" ? (
+        <p className="rounded-[8px] bg-[#fdf3e0] px-4 py-3 text-sm text-[#8a5a00]">
+          Váš účet čeká na schválení. Objednávat můžete po jeho schválení.
+        </p>
+      ) : (
+        <p className="rounded-[8px] bg-[#faf2ee] px-4 py-3 text-sm text-[#414845]">
+          Ceny, skladovou dostupnost a objednávání uvidíte po{" "}
+          <a href="/prihlaseni" className="font-semibold underline">
+            přihlášení
+          </a>{" "}
+          nebo{" "}
+          <a href="/registrace" className="font-semibold underline">
+            registraci
+          </a>
+          .
+        </p>
+      )}
 
       <div className="grid grid-cols-2 gap-3">
         <InquiryButton
           productSlug={productSlug}
           productName={productName}
           siteKey={turnstileSiteKey}
-          kind={items.some((item) => item.stock > 0) ? "dotaz" : "poptavka"}
+          kind={
+            items.some((item) => item.stock === null || item.stock > 0)
+              ? "dotaz"
+              : "poptavka"
+          }
         />
         <span className="rounded-[8px] bg-[#f4ece8] px-3 py-2 text-center text-sm text-[#052920]">
           Poptat vzorový set na testování

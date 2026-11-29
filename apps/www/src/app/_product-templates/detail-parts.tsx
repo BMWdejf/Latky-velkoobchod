@@ -5,8 +5,12 @@ import type { ProductDetail, ProductLabel } from "@/lib/products";
 
 /** Shared pieces of the detail templates. Each template arranges them differently. */
 
-export const stockText = (product: ProductDetail): string => {
+/** Stock text, or null when the visitor may not see the stock (anonymous). */
+export const stockText = (product: ProductDetail): string | null => {
   const unit = product.unit ?? "ks";
+  if (product.stockStatus === null || product.stock === null) {
+    return null;
+  }
   switch (product.stockStatus) {
     case "out_of_stock":
       return "Vyprodáno";
@@ -40,7 +44,27 @@ export function Gallery({ product }: { product: ProductDetail }) {
   );
 }
 
+/** Shown instead of price and stock to a visitor who is not signed in. */
+export function PriceHidden({ className }: { className?: string }) {
+  return (
+    <p className={className ?? "text-sm text-[#414845]"}>
+      Ceny a skladovou dostupnost uvidíte po{" "}
+      <a href="/prihlaseni" className="font-semibold underline">
+        přihlášení
+      </a>{" "}
+      nebo{" "}
+      <a href="/registrace" className="font-semibold underline">
+        registraci
+      </a>
+      .
+    </p>
+  );
+}
+
 export function PriceBlock({ product }: { product: ProductDetail }) {
+  if (product.unitPrice === null) {
+    return <PriceHidden />;
+  }
   return (
     <div className="flex flex-col gap-1">
       <p className="text-2xl font-semibold text-foreground">

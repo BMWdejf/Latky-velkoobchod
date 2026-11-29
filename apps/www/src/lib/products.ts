@@ -1,3 +1,5 @@
+import { viewerHeaders } from "./viewer";
+
 export type StockStatus = "in_stock" | "low_stock" | "out_of_stock";
 
 /** Mirrors the `Product` DTO returned by `GET /products` in apps/api. */
@@ -5,11 +7,14 @@ export type Product = {
   id: string;
   sku: string;
   name: string;
-  unitPrice: number;
+  /** Base price without VAT; null for an anonymous visitor. */
+  unitPrice: number | null;
   currency: "CZK";
   unit: string | null;
-  stock: number;
-  stockStatus: StockStatus;
+  /** Units on hand; null for an anonymous visitor. */
+  stock: number | null;
+  /** Null for an anonymous visitor. */
+  stockStatus: StockStatus | null;
   minOrder: number | null;
   width: string | null;
   weight: string | null;
@@ -44,6 +49,8 @@ export type ProductDetail = Product & {
   turnstileSiteKey: string | null;
   /** Items of a set (size variants) with real stock, MOQ and base price. */
   setItems: SetItem[];
+  /** What the visitor may do: only `approved` can order; `anonymous` sees no prices. */
+  viewer: "anonymous" | "pending" | "approved";
 };
 
 /** One item of a set, e.g. a size variant. Mirrors `SetItem` in apps/api. */
@@ -51,12 +58,12 @@ export type SetItem = {
   id: string;
   name: string;
   unit: string | null;
-  /** Whole units on hand. */
-  stock: number;
+  /** Whole units on hand; null for an anonymous visitor. */
+  stock: number | null;
   /** Minimum order quantity (whole number). */
   moq: number;
-  /** Base price without VAT. */
-  unitPrice: number;
+  /** Base price without VAT; null for an anonymous visitor. */
+  unitPrice: number | null;
   /** Cheaper prices from a higher quantity, lowest quantity first; empty without a discount. */
   tiers: PriceTier[];
 };
@@ -133,7 +140,7 @@ export const fetchProducts = async (limit: number): Promise<ProductsResult> => {
     const response = await fetch(
       `${apiBaseUrl()}/products?limit=${limit}&start=0`,
       // Never cache: a failed response must not be stored, and the API owns caching.
-      { cache: "no-store" },
+      { cache: "no-store", headers: await viewerHeaders() },
     );
 
     if (!response.ok) {
@@ -170,7 +177,7 @@ export const searchProducts = async (
     const query = toQueryString(params);
     const response = await fetch(
       `${apiBaseUrl()}/products/search${query ? `?${query}` : ""}`,
-      { cache: "no-store" },
+      { cache: "no-store", headers: await viewerHeaders() },
     );
 
     if (!response.ok) {
@@ -194,7 +201,7 @@ export const fetchProductDetail = async (
   try {
     const response = await fetch(
       `${apiBaseUrl()}/products/${encodeURIComponent(slug)}`,
-      { cache: "no-store" },
+      { cache: "no-store", headers: await viewerHeaders() },
     );
 
     if (response.status === 404) {
@@ -216,6 +223,7 @@ export const fetchProductDetail = async (
       categoryPath: [],
       turnstileSiteKey: null,
       setItems: [],
+      viewer: "anonymous",
       ...body,
     } as ProductDetail;
     return { status: "ok", product };

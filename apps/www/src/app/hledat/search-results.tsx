@@ -13,10 +13,20 @@ import {
 export function SearchSortBar({
   state,
   total,
+  showPrices,
 }: {
   state: SearchState;
   total: number;
+  /** False for an anonymous visitor: sorting by price or stock would reveal them. */
+  showPrices: boolean;
 }) {
+  const sorts = SORT_OPTIONS.filter(
+    (option) =>
+      showPrices ||
+      (option.value !== "price_asc" &&
+        option.value !== "price_desc" &&
+        option.value !== "stock_desc"),
+  );
   return (
     <div className="flex flex-col gap-3 border-b border-hairline pb-4 sm:flex-row sm:items-center sm:justify-between">
       <p className="text-sm text-ink-muted">Zobrazeno {total} výsledků</p>
@@ -28,7 +38,7 @@ export function SearchSortBar({
             defaultValue={state.sort || "relevance"}
             className="h-9 rounded-sm border border-hairline bg-background px-2 text-sm"
           >
-            {SORT_OPTIONS.map((option) => (
+            {sorts.map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}
               </option>
