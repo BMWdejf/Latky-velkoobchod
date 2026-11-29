@@ -1,6 +1,12 @@
 import { formatCzk } from "@/lib/format";
 import type { ProductDetail, ProductLabel } from "@/lib/products";
-import { Description, LabelChips, StaticHtml, stockText } from "./detail-parts";
+import {
+  Breadcrumb,
+  Description,
+  LabelChips,
+  StaticHtml,
+  stockText,
+} from "./detail-parts";
 import { ProductGallery } from "./product-gallery";
 
 /**
@@ -17,18 +23,11 @@ export function BedLinenTemplate({ product }: { product: ProductDetail }) {
   return (
     <div className="w-full bg-[#fff8f5]">
       <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-8 px-4 py-8 sm:px-8 lg:px-12">
-        <nav
-          aria-label="Drobečková navigace"
-          className="flex flex-wrap items-center gap-2 text-[11px] font-semibold uppercase leading-[14px] tracking-[0.55px] text-[#414845]"
-        >
-          <span>Katalog</span>
-          <span className="text-[#c1c8c4]">/</span>
-          <span>Ložní prádlo &amp; povlečení</span>
-          <span className="text-[#c1c8c4]">/</span>
-          <span>Hotelová a ateliérová kolekce</span>
-          <span className="text-[#c1c8c4]">/</span>
-          <span className="font-bold text-[#052920]">{product.name}</span>
-        </nav>
+        <Breadcrumb
+          categories={product.categoryPath}
+          name={product.name}
+          separatorClassName="text-[#c1c8c4]"
+        />
 
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-[568px_568px] lg:gap-x-12">
           <div className="flex flex-col gap-5">

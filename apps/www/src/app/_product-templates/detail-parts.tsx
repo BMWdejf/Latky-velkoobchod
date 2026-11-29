@@ -17,22 +17,6 @@ export const stockText = (product: ProductDetail): string => {
   }
 };
 
-export function Breadcrumb({ items }: { items: string[] }) {
-  return (
-    <nav
-      aria-label="Drobečková navigace"
-      className="text-[11px] uppercase tracking-[0.04em] text-ink-muted"
-    >
-      {items.map((item, index) => (
-        <span key={item}>
-          {index > 0 ? <span className="px-1.5">/</span> : null}
-          {item}
-        </span>
-      ))}
-    </nav>
-  );
-}
-
 export function Gallery({ product }: { product: ProductDetail }) {
   return (
     <div className="relative flex aspect-square items-end overflow-hidden rounded-sm bg-[#f5f5f5] p-3">
@@ -144,5 +128,33 @@ export function Description({ html }: { html: string | null }) {
       // biome-ignore lint/security/noDangerouslySetInnerHtml: sanitized by sanitizeDescription on the server
       dangerouslySetInnerHTML={{ __html: sanitizeDescription(html) }}
     />
+  );
+}
+
+/** Breadcrumb: Katalog, the categories from the Flexibee tree, then the product name. */
+export function Breadcrumb({
+  categories,
+  name,
+  separatorClassName,
+}: {
+  categories: string[];
+  name: string;
+  separatorClassName?: string;
+}) {
+  const items = ["Katalog", ...categories];
+  return (
+    <nav
+      aria-label="Drobečková navigace"
+      className="flex flex-wrap items-center gap-2 text-[11px] font-semibold uppercase leading-[14px] tracking-[0.55px] text-[#414845]"
+    >
+      {items.map((item, index) => (
+        <span key={`${index}-${item}`} className="flex items-center gap-2">
+          {index > 0 ? <span className={separatorClassName}>/</span> : null}
+          <span>{item}</span>
+        </span>
+      ))}
+      <span className={separatorClassName}>/</span>
+      <span className="font-bold text-[#052920]">{name}</span>
+    </nav>
   );
 }
