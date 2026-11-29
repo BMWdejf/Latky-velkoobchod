@@ -49,7 +49,14 @@ const lookup = (query: {
     : lookupVies(query.countryCode, query.vatNumber);
 
 export type VerifyCompanyResponse =
-  | { status: "ok"; company: Company; exists: boolean }
+  | {
+      status: "ok";
+      company: Company;
+      /** A registration with this company already exists in our portal. */
+      registered: boolean;
+      /** The company is in the Flexibee address book (the account will be linked to it). */
+      inFlexibee: boolean;
+    }
   | { status: "not_found" }
   | { status: "unavailable" };
 
@@ -91,12 +98,21 @@ export class CustomersController {
     if (result.status !== "ok") {
       return { status: result.status };
     }
-    const exists = await this.customers.exists({
+    const identity = {
       ico: result.company.ico ?? (query.mode === "cz" ? query.ico : null),
       vatId: result.company.vatId,
       email: null,
-    });
-    return { status: "ok", company: result.company, exists };
+    };
+    const [registered, flexibee] = await Promise.all([
+      this.customers.registered(identity),
+      this.customers.matchInFlexibee(identity),
+    ]);
+    return {
+      status: "ok",
+      company: result.company,
+      registered,
+      inFlexibee: flexibee.flexibeeId !== null,
+    };
   }
 
   /**
@@ -138,25 +154,43 @@ export class CustomersController {
 
     const resolved = await this.resolve(registration);
 
-    if (
-      await this.customers.exists({
-        ico: resolved.ico,
-        vatId: resolved.vatId,
-        email: registration.email,
-      })
-    ) {
+    const identity = {
+      ico: resolved.ico,
+      vatId: resolved.vatId,
+      email: registration.email,
+    };
+    // Only our own registrations block: a company known to Flexibee still
+    // registers, and a person links the account to it when approving.
+    if (await this.customers.registered(identity)) {
       throw new ConflictException({
         code: "exists",
         message: "The company or the e-mail is already registered",
       });
     }
+    const flexibee = await this.customers.matchInFlexibee(identity);
 
     const id = await this.customers.create({
       registration,
       ...resolved,
+      flexibee,
       ip,
     });
     return { id };
+  }
+
+  /** Status of the customer behind a Neon Auth account (for the account page). */
+  @Get("by-auth-user/:authUserId")
+  async byAuthUser(
+    @Param("authUserId") authUserId: string,
+  ): Promise<{ status: string; companyName: string }> {
+    const customer =
+      authUserId.length <= 200
+        ? await this.customers.findByAuthUser(authUserId)
+        : null;
+    if (!customer) {
+      throw new NotFoundException();
+    }
+    return customer;
   }
 
   /** Connects the registration with the Neon Auth account of the customer. */

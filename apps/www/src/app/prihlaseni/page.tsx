@@ -1,0 +1,44 @@
+export const dynamic = "force-dynamic";
+
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { getCustomerUser } from "@/lib/customer-session";
+import { AuthShell } from "../_auth/auth-shell";
+import { LoginForm } from "../_auth/forms";
+
+export const metadata: Metadata = {
+  title: "Přihlášení | Látky Velkoobchod",
+  robots: { index: false },
+};
+
+export default async function SignInPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ obnoveno?: string }>;
+}) {
+  if (await getCustomerUser()) {
+    redirect("/ucet");
+  }
+  const { obnoveno } = await searchParams;
+
+  return (
+    <AuthShell
+      title="Přihlášení do B2B účtu"
+      intro={
+        obnoveno
+          ? "Heslo je změněno. Přihlaste se novým heslem."
+          : "Zadejte e-mail a heslo, které jste uvedli při registraci."
+      }
+    >
+      <LoginForm />
+      <p className="flex flex-wrap justify-between gap-2 text-sm text-[#1e3f35]">
+        <a href="/zapomenute-heslo" className="underline">
+          Zapomenuté heslo
+        </a>
+        <a href="/registrace" className="underline">
+          Nemáte účet? Zaregistrujte se
+        </a>
+      </p>
+    </AuthShell>
+  );
+}

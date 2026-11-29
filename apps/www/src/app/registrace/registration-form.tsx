@@ -100,7 +100,9 @@ export function RegistrationForm({ siteKey }: RegistrationFormProps) {
   // The register could not confirm an EU company: the details are typed in and checked by a person.
   const manual =
     mode === "eu" && (check?.status === "not_found" || check?.status === "unavailable");
-  const verified = check?.status === "ok" && !check.exists;
+  // The company already has an account in the portal: only sign-in is offered.
+  const exists = check?.status === "ok" && check.registered;
+  const verified = check?.status === "ok" && !check.registered;
   const strength = passwordStrength(password);
 
   // Answers of a check that was started before the number changed are dropped.
@@ -333,6 +335,8 @@ export function RegistrationForm({ siteKey }: RegistrationFormProps) {
           </div>
         ) : null}
 
+        {exists ? null : (
+          <>
         <label className="flex items-center gap-2 text-sm text-[#414845]">
           <input
             type="checkbox"
@@ -347,8 +351,12 @@ export function RegistrationForm({ siteKey }: RegistrationFormProps) {
             <input name="deliveryAddress" required maxLength={300} className={field} />
           </label>
         ) : null}
+          </>
+        )}
       </section>
 
+      {exists ? null : (
+        <>
       <section className="flex flex-col gap-4">
         <h2 className="font-[family-name:var(--font-newsreader)] text-xl text-[#052920]">
           2. Pověřená kontaktní osoba
@@ -531,6 +539,8 @@ export function RegistrationForm({ siteKey }: RegistrationFormProps) {
         Registrace je bezplatná a nezavazuje k žádnému minimálnímu ročnímu odběru.
         Účet s velkoobchodním ceníkem aktivujeme do 30 minut po kontrole údajů.
       </p>
+        </>
+      )}
     </form>
   );
 }
@@ -541,7 +551,7 @@ function CheckResult({ check, mode }: { check: CompanyCheck | null; mode: Mode }
   }
 
   if (check.status === "ok") {
-    const { company, exists } = check;
+    const { company, registered: exists, inFlexibee } = check;
     return (
       <div
         role="status"
@@ -551,8 +561,8 @@ function CheckResult({ check, mode }: { check: CompanyCheck | null; mode: Mode }
       >
         {exists ? (
           <p className="font-semibold text-[#b3261e]">
-            Tato firma je u nás už evidována. Přihlaste se, nebo nás kontaktujte
-            na registrace@latky-b2b.cz.
+            Pro tuto firmu už účet existuje. Přihlaste se, nebo si nechte poslat
+            odkaz pro nové heslo.
           </p>
         ) : (
           <p className="font-semibold text-[#1e3f35]">
@@ -575,6 +585,29 @@ function CheckResult({ check, mode }: { check: CompanyCheck | null; mode: Mode }
             <dd className="font-semibold text-[#052920]">{company.address || "—"}</dd>
           </div>
         </dl>
+        {exists ? (
+          <div className="flex flex-wrap gap-3 pt-1">
+            <a
+              href="/prihlaseni"
+              className="rounded-[4px] bg-[#1e3f35] px-4 py-2 text-sm font-semibold text-white"
+            >
+              Přihlásit se
+            </a>
+            <a
+              href="/zapomenute-heslo"
+              className="rounded-[4px] border border-[#1e3f35] px-4 py-2 text-sm font-semibold text-[#1e3f35]"
+            >
+              Zapomenuté heslo
+            </a>
+          </div>
+        ) : null}
+        {inFlexibee && !exists ? (
+          <p className="rounded-[4px] bg-white p-3 text-xs text-[#1e3f35]">
+            Vaši firmu už u nás evidujeme jako zákazníka. Vytvořte si účet:
+            obchodník ho po kontrole propojí s vaší firmou a zpřístupní vám
+            vaše ceny a podmínky.
+          </p>
+        ) : null}
         {mode === "eu" && !exists ? (
           <p className="text-xs text-[#414845]">
             Fakturace v režimu přenesené daňové povinnosti (Reverse Charge, 0 %

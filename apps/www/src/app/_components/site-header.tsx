@@ -63,14 +63,13 @@ export function SiteHeader({ query = "" }: { query?: string }) {
           >
             <ShoppingBag className="size-5" aria-hidden="true" />
           </button>
-          <button
-            type="button"
-            disabled
-            aria-label="Uživatelský profil (brzy)"
-            className="flex size-9 items-center justify-center rounded-sm text-foreground disabled:cursor-not-allowed disabled:opacity-60"
+          <a
+            href="/ucet"
+            aria-label="Můj účet"
+            className="flex size-9 items-center justify-center rounded-sm text-foreground"
           >
             <User className="size-5" aria-hidden="true" />
-          </button>
+          </a>
         </div>
       </div>
 

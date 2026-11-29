@@ -157,3 +157,105 @@ export const signUpWithEmail = async (
     return { status: "unavailable" };
   }
 };
+
+export type PasswordResetRequestResult = { status: "sent" | "unavailable" };
+
+/**
+ * Asks Neon Auth to e-mail a reset link. The link leads back to `redirectTo`
+ * with `?token=`. The answer is the same for unknown e-mails, so nothing is
+ * revealed. Better Auth renamed the route (`forget-password` ->
+ * `request-password-reset`), so the newer one is tried first.
+ */
+export const requestPasswordReset = async (
+  email: string,
+  redirectTo: string,
+  origin: string,
+): Promise<PasswordResetRequestResult> => {
+  const base = authBaseUrl();
+  if (!base) {
+    return { status: "unavailable" };
+  }
+
+  for (const route of ["request-password-reset", "forget-password"]) {
+    try {
+      const response = await fetch(`${base}/${route}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Origin: origin },
+        body: JSON.stringify({ email, redirectTo }),
+        cache: "no-store",
+      });
+      if (response.ok) {
+        return { status: "sent" };
+      }
+      if (response.status !== 404) {
+        return { status: "unavailable" };
+      }
+    } catch {
+      return { status: "unavailable" };
+    }
+  }
+  return { status: "unavailable" };
+};
+
+export type PasswordResetResult =
+  | { status: "ok" }
+  /** The link is wrong, used or expired (links last one hour). */
+  | { status: "invalid_token" }
+  | { status: "invalid_password" }
+  | { status: "unavailable" };
+
+/** Sets a new password with the token from the reset link. */
+export const resetPassword = async (
+  token: string,
+  newPassword: string,
+  origin: string,
+): Promise<PasswordResetResult> => {
+  const base = authBaseUrl();
+  if (!base) {
+    return { status: "unavailable" };
+  }
+
+  try {
+    const response = await fetch(`${base}/reset-password`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Origin: origin },
+      body: JSON.stringify({ token, newPassword }),
+      cache: "no-store",
+    });
+    if (response.ok) {
+      return { status: "ok" };
+    }
+    const body = (await response.json().catch(() => null)) as {
+      code?: string;
+    } | null;
+    if (body?.code === "PASSWORD_TOO_SHORT" || body?.code === "PASSWORD_TOO_LONG") {
+      return { status: "invalid_password" };
+    }
+    return response.status === 400 || response.status === 401
+      ? { status: "invalid_token" }
+      : { status: "unavailable" };
+  } catch {
+    return { status: "unavailable" };
+  }
+};
+
+/** Ends the session at Neon Auth. Best effort: the cookie is deleted either way. */
+export const signOutSession = async (
+  cookie: string,
+  origin: string,
+): Promise<void> => {
+  const base = authBaseUrl();
+  if (!base) {
+    return;
+  }
+  try {
+    await fetch(`${base}/sign-out`, {
+      method: "POST",
+      headers: { Cookie: cookie, Origin: origin, "Content-Type": "application/json" },
+      body: "{}",
+      cache: "no-store",
+    });
+  } catch {
+    // the local cookie is removed anyway
+  }
+};

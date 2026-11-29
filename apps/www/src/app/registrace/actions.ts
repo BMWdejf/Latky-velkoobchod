@@ -20,8 +20,10 @@ export type CompanyCheck =
         ico: string | null;
         vatId: string | null;
       };
-      /** The company or its VAT number is already in our customers or in Flexibee. */
-      exists: boolean;
+      /** A registration of this company already exists in our portal: only sign-in is offered. */
+      registered: boolean;
+      /** The company is in Flexibee: the account is linked to it when the shop approves it. */
+      inFlexibee: boolean;
     }
   | { status: "not_found" }
   | { status: "unavailable" }
@@ -172,7 +174,7 @@ const describeFailure = async (response: Response): Promise<string> => {
 
   switch (response.status) {
     case 409:
-      return "Tato firma nebo e-mail už u nás je evidovaný. Přihlaste se, nebo nás kontaktujte na registrace@latky-b2b.cz.";
+      return "Pro tuto firmu nebo e-mail už účet existuje. Přihlaste se, nebo použijte zapomenuté heslo.";
     case 422:
       return body?.code === "company_not_found"
         ? "IČO jsme v registru ARES nenašli."
