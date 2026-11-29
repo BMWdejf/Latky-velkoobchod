@@ -1,5 +1,6 @@
 import { ForbiddenException, NotFoundException } from "@nestjs/common";
 import type { CustomersService } from "../customers/customers.service";
+import type { ProductsService } from "../products/products.service";
 import type { OrderSubmissionService } from "./order-submission.service";
 import { OrdersController } from "./orders.controller";
 import { type OrdersService, type StoredOrder, orderNumber } from "./orders.service";
@@ -27,7 +28,26 @@ const order: StoredOrder = {
   flexibeeStatus: "failed",
   flexibeeId: null,
   flexibeeError: "Pro ceníkovou položku neexistuje skladová karta",
-  items: [],
+  items: [
+    {
+      productId: "168",
+      sku: "TEP-010",
+      name: "Teplákovina",
+      unit: "m",
+      quantity: 20,
+      unitPrice: 185,
+      lineTotal: 3700,
+    },
+    {
+      productId: "999",
+      sku: "STARY",
+      name: "Produkt, který už není na webu",
+      unit: "ks",
+      quantity: 1,
+      unitPrice: 100,
+      lineTotal: 100,
+    },
+  ],
 };
 
 const setup = (approved: boolean) => {
@@ -47,6 +67,18 @@ const setup = (approved: boolean) => {
     {
       findApproved: async (id: string) => (approved && id === "1" ? { id } : null),
     } as unknown as CustomersService,
+    {
+      // Only products that are still offered on the web are known.
+      cartProducts: async (ids: string[]) =>
+        new Map(
+          ids
+            .filter((id) => id === "168")
+            .map((id) => [
+              id,
+              { slug: "teplakovina", imageUrl: "https://img.example/t.jpg" },
+            ]),
+        ),
+    } as unknown as ProductsService,
   );
   return { controller, submitted };
 };
@@ -90,6 +122,27 @@ describe("OrdersController", () => {
   ])("rejects the input %p", async (body) => {
     const { controller } = setup(true);
     await expect(controller.place("1", body)).rejects.toThrow();
+  });
+
+  it("gives the lines of an order the photo and the link of products still offered", async () => {
+    const { controller } = setup(true);
+    const detail = await controller.detail("1", "VO-2026-0007");
+    expect(detail.items[0]).toMatchObject({
+      name: "Teplákovina",
+      slug: "teplakovina",
+      imageUrl: "https://img.example/t.jpg",
+    });
+  });
+
+  it("keeps the name and price of a product that is gone from the web, without a link", async () => {
+    const { controller } = setup(true);
+    const detail = await controller.detail("1", "VO-2026-0007");
+    expect(detail.items[1]).toMatchObject({
+      name: "Produkt, který už není na webu",
+      lineTotal: 100,
+      slug: null,
+      imageUrl: null,
+    });
   });
 
   it("finds an order by its number and rejects anything else", async () => {

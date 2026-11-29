@@ -12,7 +12,12 @@ import {
 import { AdminGuard } from "../admin/admin.guard";
 import { CustomersService } from "../customers/customers.service";
 import { OrderSubmissionService } from "./order-submission.service";
-import { OrdersService, type StoredOrder } from "./orders.service";
+import { ProductsService } from "../products/products.service";
+import {
+  type OrderItem,
+  OrdersService,
+  type StoredOrder,
+} from "./orders.service";
 
 const ID = /^\d{1,18}$/;
 const NUMBER = /^VO-\d{4}-\d{4,}$/;
@@ -20,18 +25,34 @@ const NUMBER = /^VO-\d{4}-\d{4,}$/;
 /** What the customer sees of an order: nothing about Flexibee. */
 export type CustomerOrder = Omit<
   StoredOrder,
-  "flexibeeStatus" | "flexibeeId" | "flexibeeError" | "customerId"
->;
+  "flexibeeStatus" | "flexibeeId" | "flexibeeError" | "customerId" | "items"
+> & {
+  /** Lines with the link and the photo of the product, when it is still offered on the web. */
+  items: Array<
+    OrderItem & { slug: string | null; imageUrl: string | null }
+  >;
+};
 
-const forCustomer = (order: StoredOrder): CustomerOrder => {
+const forCustomer = (
+  order: StoredOrder,
+  products: Map<string, { slug: string; imageUrl: string | null }> = new Map(),
+): CustomerOrder => {
   const {
     flexibeeStatus: _status,
     flexibeeId: _id,
     flexibeeError: _error,
     customerId: _customer,
+    items,
     ...visible
   } = order;
-  return visible;
+  return {
+    ...visible,
+    items: items.map((item) => ({
+      ...item,
+      slug: products.get(item.productId)?.slug ?? null,
+      imageUrl: products.get(item.productId)?.imageUrl ?? null,
+    })),
+  };
 };
 
 /**
@@ -46,6 +67,7 @@ export class OrdersController {
     private readonly submission: OrderSubmissionService,
     private readonly orders: OrdersService,
     private readonly customers: CustomersService,
+    private readonly products: ProductsService,
   ) {}
 
   private async approved(customerId: string): Promise<void> {
@@ -92,7 +114,7 @@ export class OrdersController {
   ): Promise<{ orders: CustomerOrder[]; turnover6m: number }> {
     await this.approved(customerId);
     const { orders, turnover6m } = await this.orders.listForCustomer(customerId);
-    return { orders: orders.map(forCustomer), turnover6m };
+    return { orders: orders.map((order) => forCustomer(order)), turnover6m };
   }
 
   @Get(":number")
@@ -108,6 +130,11 @@ export class OrdersController {
     if (!order) {
       throw new NotFoundException();
     }
-    return forCustomer(order);
+    // The photo and the link come from the price list as it is now; a product
+    // that is gone from the web has none, the order keeps its name and price.
+    const products = await this.products.cartProducts(
+      order.items.map((item) => item.productId),
+    );
+    return forCustomer(order, products);
   }
 }
