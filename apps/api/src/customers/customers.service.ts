@@ -36,6 +36,7 @@ export type CustomerStatus = "pending" | "approved" | "rejected";
 
 /** What a signed-in customer sees about their own company (profile page). */
 export type CustomerProfile = {
+  id: string;
   status: string;
   companyName: string;
   companyAddress: string;
@@ -393,6 +394,7 @@ export class CustomersService {
   async findByAuthUser(authUserId: string): Promise<CustomerProfile | null> {
     await this.ensureSchema();
     const result = await this.pool.query<{
+      id: string;
       status: string;
       company_name: string;
       company_address: string;
@@ -403,14 +405,15 @@ export class CustomersService {
       email: string;
       phone: string;
     }>(
-      `SELECT status, company_name, company_address, ico, vat_id, contact_name,
-              position, email, phone
+      `SELECT id::text, status, company_name, company_address, ico, vat_id,
+              contact_name, position, email, phone
          FROM customers WHERE auth_user_id = $1`,
       [authUserId],
     );
     const row = result.rows[0];
     return row
       ? {
+          id: row.id,
           status: row.status,
           companyName: row.company_name,
           companyAddress: row.company_address,
@@ -421,6 +424,26 @@ export class CustomersService {
           email: row.email,
           phone: row.phone,
         }
+      : null;
+  }
+
+  /** An approved customer (only they may use the cart), or null. */
+  async findApproved(
+    id: string,
+  ): Promise<{ id: string; countryCode: string; vatId: string | null } | null> {
+    await this.ensureSchema();
+    const result = await this.pool.query<{
+      id: string;
+      country_code: string;
+      vat_id: string | null;
+    }>(
+      `SELECT id::text, country_code, vat_id FROM customers
+        WHERE id = $1::bigint AND status = 'approved' AND auth_user_id IS NOT NULL`,
+      [id],
+    );
+    const row = result.rows[0];
+    return row
+      ? { id: row.id, countryCode: row.country_code, vatId: row.vat_id }
       : null;
   }
 

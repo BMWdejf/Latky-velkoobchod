@@ -1,4 +1,5 @@
-import { Search, ShoppingBag, User } from "lucide-react";
+import { Search, User } from "lucide-react";
+import { CartLink } from "./cart-link";
 
 const navigation = [
   { label: "Vše v katalogu", href: "#katalog" },
@@ -55,14 +56,7 @@ export function SiteHeader({ query = "" }: { query?: string }) {
         </form>
 
         <div className="ml-auto flex items-center gap-2">
-          <button
-            type="button"
-            disabled
-            aria-label="Košík (brzy)"
-            className="relative flex size-9 items-center justify-center rounded-sm text-foreground disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            <ShoppingBag className="size-5" aria-hidden="true" />
-          </button>
+          <CartLink />
           <a
             href="/ucet"
             aria-label="Můj účet"

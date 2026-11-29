@@ -6,6 +6,12 @@ jest.mock("../_product-templates/inquiry-actions", () => ({
 
 import { SetConfigurator } from "../_product-templates/set-configurator";
 
+jest.mock("../kosik/actions", () => ({
+  addToCartAction: jest.fn(),
+  setCartQuantityAction: jest.fn(),
+  removeFromCartAction: jest.fn(),
+}));
+
 const items = [
   {
     id: "1",

@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { formatCzk } from "@/lib/format";
 import type { ProductDetail, SetItem } from "@/lib/products";
+import { addToCartAction } from "../kosik/actions";
 import { InquiryButton } from "./inquiry-button";
 
 /** Price per unit for a quantity: the tier with the highest limit reached, else the base price. */
@@ -41,6 +42,10 @@ export function SetConfigurator({
 }) {
   const showPrices = viewer !== "anonymous";
   const canOrder = viewer === "approved";
+  const [adding, startAdding] = useTransition();
+  const [added, setAdded] = useState<{ ok: boolean; text: string } | null>(
+    null,
+  );
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const quantityOf = (item: SetItem) => quantities[item.id] ?? 0;
 
@@ -56,6 +61,25 @@ export function SetConfigurator({
     (sum, item) => sum + quantityOf(item) * priceFor(item, quantityOf(item)),
     0,
   );
+  const addToCart = () =>
+    startAdding(async () => {
+      setAdded(null);
+      const result = await addToCartAction(
+        items
+          .filter((item) => quantityOf(item) > 0)
+          .map((item) => ({
+            productId: item.id,
+            quantity: quantityOf(item),
+            step: item.moq,
+          })),
+      );
+      if (result.status === "ok") {
+        setQuantities({});
+        setAdded({ ok: true, text: "Přidáno do košíku." });
+      } else {
+        setAdded({ ok: false, text: result.message });
+      }
+    });
   const smallestMoq = Math.min(...items.map((item) => item.moq));
 
   return (
@@ -132,14 +156,34 @@ export function SetConfigurator({
       </ul>
 
       {canOrder ? (
-        <button
-          type="button"
-          disabled
-          className="rounded-[8px] bg-[#052920] px-4 py-3 text-center text-sm font-semibold text-white disabled:opacity-60"
-        >
-          Přidat do velkoobchodní objednávky ({totalPieces} sad ·{" "}
-          {formatCzk(totalPrice)} bez DPH)
-        </button>
+        <>
+          <button
+            type="button"
+            disabled={adding || totalPieces === 0}
+            onClick={addToCart}
+            className="rounded-[8px] bg-[#052920] px-4 py-3 text-center text-sm font-semibold text-white disabled:opacity-60"
+          >
+            {adding
+              ? "Přidávám…"
+              : `Přidat do velkoobchodní objednávky (${totalPieces} sad · ${formatCzk(totalPrice)} bez DPH)`}
+          </button>
+          {added ? (
+            <p
+              role={added.ok ? "status" : "alert"}
+              className={`text-sm font-semibold ${added.ok ? "text-[#1e3f35]" : "text-[#b3261e]"}`}
+            >
+              {added.text}
+              {added.ok ? (
+                <>
+                  {" "}
+                  <a href="/kosik" className="underline">
+                    Zobrazit košík
+                  </a>
+                </>
+              ) : null}
+            </p>
+          ) : null}
+        </>
       ) : viewer === "pending" ? (
         <p className="rounded-[8px] bg-[#fdf3e0] px-4 py-3 text-sm text-[#8a5a00]">
           Váš účet čeká na schválení. Objednávat můžete po jeho schválení.

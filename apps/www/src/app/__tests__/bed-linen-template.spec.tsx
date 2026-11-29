@@ -10,6 +10,12 @@ jest.mock("@/lib/product-description", () => ({
 }));
 
 import type { ProductDetail } from "@/lib/products";
+
+jest.mock("../kosik/actions", () => ({
+  addToCartAction: jest.fn(),
+  setCartQuantityAction: jest.fn(),
+  removeFromCartAction: jest.fn(),
+}));
 import { BedLinenTemplate } from "../_product-templates/bed-linen-template";
 
 const product: ProductDetail = {

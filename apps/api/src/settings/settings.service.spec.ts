@@ -1,3 +1,4 @@
+import { DEFAULT_CHECKOUT_SETTINGS } from "../checkout/checkout-settings";
 import { randomBytes } from "node:crypto";
 import type { Pool } from "pg";
 import { DEFAULT_INQUIRY_SETTINGS } from "../inquiries/inquiry-settings";
@@ -29,6 +30,7 @@ describe("SettingsService (Postgres)", () => {
       rules: [],
       productTemplates: DEFAULT_PRODUCT_TEMPLATE_SETTINGS,
       inquiry: DEFAULT_INQUIRY_SETTINGS,
+      checkout: DEFAULT_CHECKOUT_SETTINGS,
     });
   });
 
@@ -54,6 +56,7 @@ describe("SettingsService (Postgres)", () => {
       rules: [],
       productTemplates: DEFAULT_PRODUCT_TEMPLATE_SETTINGS,
       inquiry: DEFAULT_INQUIRY_SETTINGS,
+      checkout: DEFAULT_CHECKOUT_SETTINGS,
     });
 
     const upsert = query.mock.calls.find(([sql]) =>
@@ -66,6 +69,7 @@ describe("SettingsService (Postgres)", () => {
         rules: [],
         productTemplates: DEFAULT_PRODUCT_TEMPLATE_SETTINGS,
         inquiry: DEFAULT_INQUIRY_SETTINGS,
+        checkout: DEFAULT_CHECKOUT_SETTINGS,
       }),
     ]);
   });
@@ -83,6 +87,7 @@ describe("SettingsService (Postgres)", () => {
       rules: [{ field: "stock", op: "gt", value: 0 }],
       productTemplates: DEFAULT_PRODUCT_TEMPLATE_SETTINGS,
       inquiry: DEFAULT_INQUIRY_SETTINGS,
+      checkout: DEFAULT_CHECKOUT_SETTINGS,
     });
   });
 
@@ -94,6 +99,7 @@ describe("SettingsService (Postgres)", () => {
       rules: [],
       productTemplates: DEFAULT_PRODUCT_TEMPLATE_SETTINGS,
       inquiry: DEFAULT_INQUIRY_SETTINGS,
+      checkout: DEFAULT_CHECKOUT_SETTINGS,
     });
   });
 
@@ -107,6 +113,7 @@ describe("SettingsService (Postgres)", () => {
       rules: [],
       productTemplates: DEFAULT_PRODUCT_TEMPLATE_SETTINGS,
       inquiry: DEFAULT_INQUIRY_SETTINGS,
+      checkout: DEFAULT_CHECKOUT_SETTINGS,
     });
   });
 

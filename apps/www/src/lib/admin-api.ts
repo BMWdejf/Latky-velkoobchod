@@ -1,3 +1,4 @@
+import type { CheckoutSettings, FlexibeeForms } from "./checkout-settings";
 import "server-only";
 
 import type { ProductTemplateSettings } from "./product-templates";
@@ -59,6 +60,7 @@ export type AppSettings = {
   rules: ProductRule[];
   productTemplates: ProductTemplateSettings;
   inquiry: InquirySettingsView;
+  checkout: CheckoutSettings;
 };
 
 /** Goods group (`skupZboz`) of the price list with the number of its products. */
@@ -134,11 +136,22 @@ export const saveSettings = (
   rules: ProductRule[],
   productTemplates?: ProductTemplateSettings,
   inquiry?: InquirySettingsUpdate,
+  checkout?: CheckoutSettings,
 ) =>
   adminRequest<AppSettings>("/settings", {
     method: "PUT",
-    body: JSON.stringify({ warehouseId, rules, productTemplates, inquiry }),
+    body: JSON.stringify({
+      warehouseId,
+      rules,
+      productTemplates,
+      inquiry,
+      checkout,
+    }),
   });
+
+/** Forms of transport and payment from Flexibee, to choose what the cart offers. */
+export const fetchFlexibeeForms = () =>
+  adminRequest<FlexibeeForms>("/flexibee-forms");
 
 export const fetchProductGroups = () =>
   adminRequest<ProductGroup[]>("/product-groups");
@@ -190,8 +203,7 @@ export type AdminCustomer = {
   emailSent?: boolean;
 };
 
-export const fetchCustomers = () =>
-  adminRequest<AdminCustomer[]>("/customers");
+export const fetchCustomers = () => adminRequest<AdminCustomer[]>("/customers");
 
 /** `flexibeeId` confirms the link, `createNew` asks for a new Flexibee record instead. */
 export type ApprovalChoice = { flexibeeId?: string; createNew?: boolean };

@@ -1,4 +1,5 @@
 import { Module } from "@nestjs/common";
+import { FlexibeeFormsService } from "../checkout/flexibee-forms.service";
 import { FlexibeeClient } from "../flexibee/flexibee.client";
 import { InquiriesService } from "../inquiries/inquiries.service";
 import { ProductsService } from "../products/products.service";
@@ -12,6 +13,7 @@ import { AdminGuard } from "./admin.guard";
   providers: [
     AdminGuard,
     FlexibeeClient,
+    FlexibeeFormsService,
     SettingsService,
     WarehousesService,
     ProductsService,

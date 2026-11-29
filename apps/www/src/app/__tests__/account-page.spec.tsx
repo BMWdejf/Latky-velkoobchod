@@ -17,6 +17,9 @@ jest.mock("../_auth/actions", () => ({ signOutCustomerAction: jest.fn() }));
 
 import AccountPage from "../ucet/page";
 
+// The header's cart link is an async server component, which jest cannot render.
+jest.mock("../_components/cart-link", () => ({ CartLink: () => null }));
+
 const profile = {
   status: "approved",
   companyName: "Auto Palace Butovice s.r.o.",

@@ -8,6 +8,7 @@ import {
   saveSettings,
 } from "@/lib/admin-api";
 import { getAdminUser } from "@/lib/admin-session";
+import type { CheckoutSettings } from "@/lib/checkout-settings";
 import {
   PRODUCT_TEMPLATES,
   type ProductTemplate,
@@ -151,18 +152,56 @@ export const saveInquirySettingsAction = async (
   );
 };
 
+/**
+ * Saves what the cart offers: deliveries, payments and the free delivery
+ * limit. The form sends them as JSON; the API validates every value.
+ */
+export const saveCheckoutAction = async (
+  _previous: SaveState,
+  formData: FormData,
+): Promise<SaveState> => {
+  if (!(await getAdminUser())) {
+    return notSignedIn();
+  }
+
+  let checkout: CheckoutSettings;
+  try {
+    checkout = JSON.parse(
+      String(formData.get("checkout") ?? ""),
+    ) as CheckoutSettings;
+  } catch {
+    return { status: "error", message: "Nastavení není platné." };
+  }
+
+  const current = await fetchSettings();
+  if (current.status !== "ok") {
+    return unavailable(current.status);
+  }
+
+  return save(
+    current.data.warehouseId,
+    current.data.rules,
+    ["/admin/doprava", "/kosik"],
+    undefined,
+    undefined,
+    checkout,
+  );
+};
+
 const save = async (
   warehouseId: string | null,
   rules: ProductRule[],
   paths: string[],
   productTemplates?: ProductTemplateSettings,
   inquiry?: InquirySettingsUpdate,
+  checkout?: CheckoutSettings,
 ): Promise<SaveState> => {
   const result = await saveSettings(
     warehouseId,
     rules,
     productTemplates,
     inquiry,
+    checkout,
   );
 
   if (result.status === "invalid") {

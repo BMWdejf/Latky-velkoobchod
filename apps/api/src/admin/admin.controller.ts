@@ -16,6 +16,11 @@ import {
   mergeInquirySettings,
   toInquiryView,
 } from "../inquiries/inquiry-settings";
+import { parseCheckoutSettings } from "../checkout/checkout-settings";
+import {
+  type FlexibeeForms,
+  FlexibeeFormsService,
+} from "../checkout/flexibee-forms.service";
 import { parseRules } from "../products/product-rules";
 import { parseProductTemplates } from "../products/product-templates";
 import {
@@ -48,6 +53,7 @@ export type UpdateSettingsBody = {
   rules?: unknown;
   productTemplates?: unknown;
   inquiry?: unknown;
+  checkout?: unknown;
 };
 
 /** Settings as the admin sees them: the inquiry secrets are replaced by "is it set". */
@@ -68,7 +74,14 @@ export class AdminController {
     private readonly warehouses: WarehousesService,
     private readonly products: ProductsService,
     private readonly inquiries: InquiriesService,
+    private readonly forms: FlexibeeFormsService,
   ) {}
+
+  /** Forms of transport and payment from Flexibee, for the checkout settings. */
+  @Get("flexibee-forms")
+  listFlexibeeForms(): Promise<FlexibeeForms> {
+    return this.forms.list();
+  }
 
   @Get("warehouses")
   listWarehouses(): Promise<Warehouse[]> {
@@ -124,6 +137,9 @@ export class AdminController {
       // Only changed when sent, so the other admin forms keep these parts.
       ...(body?.productTemplates !== undefined
         ? { productTemplates: parseProductTemplates(body.productTemplates) }
+        : {}),
+      ...(body?.checkout !== undefined
+        ? { checkout: parseCheckoutSettings(body.checkout) }
         : {}),
       ...(body?.inquiry !== undefined
         ? {
