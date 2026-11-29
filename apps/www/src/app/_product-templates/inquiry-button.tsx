@@ -3,25 +3,6 @@
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { type InquiryKind, submitInquiryAction } from "./inquiry-actions";
 
-type TurnstileApi = {
-  render: (
-    container: HTMLElement,
-    options: {
-      sitekey: string;
-      language: string;
-      callback: (token: string) => void;
-      "error-callback": () => void;
-    },
-  ) => string;
-  remove: (widgetId: string) => void;
-};
-
-declare global {
-  interface Window {
-    turnstile?: TurnstileApi;
-  }
-}
-
 const TURNSTILE_SCRIPT =
   "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
 

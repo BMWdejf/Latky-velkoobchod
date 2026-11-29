@@ -112,3 +112,48 @@ export const getUserForCookie = async (
     return null;
   }
 };
+
+export type SignUpResult =
+  | { status: "ok"; userId: string }
+  | { status: "exists" }
+  | { status: "invalid" }
+  | { status: "unavailable" };
+
+/**
+ * Creates an account with e-mail and password. The session that Neon Auth
+ * may start is thrown away: the customer signs in only after approval.
+ */
+export const signUpWithEmail = async (
+  input: { name: string; email: string; password: string },
+  origin: string,
+): Promise<SignUpResult> => {
+  const base = authBaseUrl();
+  if (!base) {
+    return { status: "unavailable" };
+  }
+
+  try {
+    const response = await fetch(`${base}/sign-up/email`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Origin: origin },
+      body: JSON.stringify(input),
+      cache: "no-store",
+    });
+
+    if (response.status === 422 || response.status === 409) {
+      return { status: "exists" };
+    }
+    if (response.status === 400) {
+      return { status: "invalid" };
+    }
+    if (!response.ok) {
+      return { status: "unavailable" };
+    }
+
+    const body = (await response.json()) as { user?: { id?: string } } | null;
+    const userId = body?.user?.id;
+    return userId ? { status: "ok", userId } : { status: "unavailable" };
+  } catch {
+    return { status: "unavailable" };
+  }
+};
