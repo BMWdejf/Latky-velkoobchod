@@ -23,7 +23,6 @@ const make = (overrides: Partial<Product>): Product => ({
   shortDescription: null,
   minStock: null,
   notice: null,
-  stockType: null,
   slug: "teplakovina",
   ...overrides,
 });

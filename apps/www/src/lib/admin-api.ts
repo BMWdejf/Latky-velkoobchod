@@ -61,8 +61,8 @@ export type AppSettings = {
   inquiry: InquirySettingsView;
 };
 
-/** Stock type of the price list with the number of products that have it. */
-export type StockType = { code: string; count: number };
+/** Goods group (`skupZboz`) of the price list with the number of its products. */
+export type ProductGroup = { code: string; count: number };
 
 export type AdminDataResult<T> =
   | { status: "ok"; data: T }
@@ -135,7 +135,8 @@ export const saveSettings = (
     body: JSON.stringify({ warehouseId, rules, productTemplates, inquiry }),
   });
 
-export const fetchStockTypes = () => adminRequest<StockType[]>("/stock-types");
+export const fetchProductGroups = () =>
+  adminRequest<ProductGroup[]>("/product-groups");
 
 export type AdminOverview = {
   warehouseId: string | null;

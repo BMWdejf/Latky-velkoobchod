@@ -24,7 +24,7 @@ import {
   type AdminProductPage,
   ProductsService,
   type ProductsSummary,
-  type StockTypeOption,
+  type GroupOption,
 } from "../products/products.service";
 import { loadEncryptionKey } from "../settings/secret-box";
 import {
@@ -143,10 +143,10 @@ export class AdminController {
     return this.inquiries.list();
   }
 
-  /** Stock types present in the price list, for the template settings. */
-  @Get("stock-types")
-  listStockTypes(): Promise<StockTypeOption[]> {
-    return this.products.stockTypes();
+  /** Goods groups present in the price list, for the template settings. */
+  @Get("product-groups")
+  listGroups(): Promise<GroupOption[]> {
+    return this.products.groups();
   }
 }
 

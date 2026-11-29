@@ -64,8 +64,8 @@ export const saveRulesAction = async (
 };
 
 /**
- * Saves the template choices. The form sends one `stock:<code>` field per
- * stock type; an empty value means the default template.
+ * Saves the template choices. The form sends one `group:<code>` field per
+ * goods group; an empty value means the default template.
  */
 export const saveTemplatesAction = async (
   _previous: SaveState,
@@ -80,15 +80,15 @@ export const saveTemplatesAction = async (
     return { status: "error", message: "Výchozí šablona není platná." };
   }
 
-  const byStockType: Record<string, ProductTemplate> = {};
+  const byGroup: Record<string, ProductTemplate> = {};
   for (const [name, value] of formData.entries()) {
-    if (!name.startsWith("stock:") || value === "") {
+    if (!name.startsWith("group:") || value === "") {
       continue;
     }
     if (!isTemplate(value)) {
       return { status: "error", message: "Šablona není platná." };
     }
-    byStockType[name.slice("stock:".length)] = value;
+    byGroup[name.slice("group:".length)] = value;
   }
 
   const current = await fetchSettings();
@@ -100,7 +100,7 @@ export const saveTemplatesAction = async (
     current.data.warehouseId,
     current.data.rules,
     ["/admin/sablony"],
-    { defaultTemplate, byStockType },
+    { defaultTemplate, byGroup },
   );
 };
 

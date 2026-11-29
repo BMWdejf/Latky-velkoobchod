@@ -40,7 +40,7 @@ import {
 import { uniqueSlugs } from "./product-slug";
 import {
   type ProductTemplate,
-  templateForStockType,
+  templateForGroup,
 } from "./product-templates";
 import {
   categoryPath,
@@ -107,8 +107,8 @@ export type ProductDetail = PublicProduct & {
   setItems: SetItem[];
 };
 
-/** A stock type code and how many products carry it. */
-export type StockTypeOption = { code: string; count: number };
+/** A goods group code and how many products carry it. */
+export type GroupOption = { code: string; count: number };
 
 export type ProductPage = {
   items: PublicProduct[];
@@ -240,7 +240,7 @@ export class ProductsService {
       turnstileSiteKey:
         effectiveInquiryConfig(inquiry).turnstileSiteKey || null,
       setItems: await this.setItemsFor(product.id, warehouseId, rules),
-      template: templateForStockType(product.stockType, productTemplates),
+      template: templateForGroup(product.group, productTemplates),
     };
   }
 
@@ -372,12 +372,12 @@ export class ProductsService {
     return tree;
   }
 
-  /** Stock types of the whole price list, most products first (admin template settings). */
-  async stockTypes(): Promise<StockTypeOption[]> {
+  /** Goods groups of the whole price list, most products first (admin template settings). */
+  async groups(): Promise<GroupOption[]> {
     const counts = new Map<string, number>();
     for (const product of await this.allProducts(null)) {
-      if (product.stockType !== null) {
-        counts.set(product.stockType, (counts.get(product.stockType) ?? 0) + 1);
+      if (product.group !== null) {
+        counts.set(product.group, (counts.get(product.group) ?? 0) + 1);
       }
     }
 

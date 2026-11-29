@@ -3,7 +3,7 @@ export const dynamic = "force-dynamic";
 import {
   type AdminDataResult,
   fetchSettings,
-  fetchStockTypes,
+  fetchProductGroups,
 } from "@/lib/admin-api";
 import { requireAdminUser } from "@/lib/admin-session";
 import { TemplatesForm } from "./templates-form";
@@ -11,9 +11,9 @@ import { TemplatesForm } from "./templates-form";
 export default async function AdminPage() {
   await requireAdminUser();
 
-  const [settings, stockTypes] = await Promise.all([
+  const [settings, groups] = await Promise.all([
     fetchSettings(),
-    fetchStockTypes(),
+    fetchProductGroups(),
   ]);
 
   return (
@@ -23,14 +23,14 @@ export default async function AdminPage() {
           Šablony detailu produktu
         </h1>
         <p className="mt-1 text-sm text-[#57534e]">
-          Šablona se vybírá podle typu zásoby z Flexibee. Typy bez vlastní
+          Šablona se vybírá podle skupiny zboží z Flexibee. Skupiny bez vlastní
           šablony používají výchozí šablonu.
         </p>
       </header>
 
-      {settings.status === "ok" && stockTypes.status === "ok" ? (
+      {settings.status === "ok" && groups.status === "ok" ? (
         <TemplatesForm
-          stockTypes={stockTypes.data}
+          groups={groups.data}
           settings={settings.data.productTemplates}
         />
       ) : (
@@ -38,7 +38,7 @@ export default async function AdminPage() {
           role="alert"
           className="rounded-[4px] border border-[#e2ddd5] bg-white p-3 text-sm"
         >
-          {describeError(settings, stockTypes)}
+          {describeError(settings, groups)}
         </p>
       )}
     </div>

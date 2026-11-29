@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import type { StockType } from "@/lib/admin-api";
+import type { ProductGroup } from "@/lib/admin-api";
 import {
   PRODUCT_TEMPLATES,
   type ProductTemplateSettings,
@@ -12,21 +12,21 @@ import { type SaveState, saveTemplatesAction } from "../actions";
 const initialState: SaveState = { status: "idle" };
 
 type TemplatesFormProps = {
-  stockTypes: StockType[];
+  groups: ProductGroup[];
   settings: ProductTemplateSettings;
 };
 
-export function TemplatesForm({ stockTypes, settings }: TemplatesFormProps) {
+export function TemplatesForm({ groups, settings }: TemplatesFormProps) {
   const [state, formAction, isPending] = useActionState(
     saveTemplatesAction,
     initialState,
   );
 
-  // Types stored in the settings but missing from the price list stay editable.
+  // Groups stored in the settings but missing from the price list stay editable.
   const codes = [
     ...new Set([
-      ...stockTypes.map((stockType) => stockType.code),
-      ...Object.keys(settings.byStockType),
+      ...groups.map((group) => group.code),
+      ...Object.keys(settings.byGroup),
     ]),
   ];
 
@@ -36,7 +36,7 @@ export function TemplatesForm({ stockTypes, settings }: TemplatesFormProps) {
       className="flex flex-col gap-4 rounded-[4px] border border-[#e2ddd5] bg-white p-4"
     >
       <div className="flex flex-col gap-1 text-sm font-medium">
-        <span>Výchozí šablona (pro typy bez vlastní volby)</span>
+        <span>Výchozí šablona (pro skupiny bez vlastní volby)</span>
         <TemplateSelect
           name="defaultTemplate"
           label="Výchozí šablona"
@@ -46,14 +46,14 @@ export function TemplatesForm({ stockTypes, settings }: TemplatesFormProps) {
       </div>
 
       <fieldset className="flex flex-col gap-3">
-        <legend className="mb-1 text-sm font-medium">Typy zásob</legend>
+        <legend className="mb-1 text-sm font-medium">Skupiny zboží</legend>
         {codes.length === 0 ? (
           <p className="text-sm text-[#57534e]">
-            V Flexibee zatím nejsou žádné produkty s typem zásoby.
+            V Flexibee zatím nejsou žádné produkty se skupinou zboží.
           </p>
         ) : null}
         {codes.map((code) => {
-          const count = stockTypes.find((item) => item.code === code)?.count;
+          const count = groups.find((item) => item.code === code)?.count;
           return (
             <div
               key={code}
@@ -66,9 +66,9 @@ export function TemplatesForm({ stockTypes, settings }: TemplatesFormProps) {
                 ) : null}
               </span>
               <TemplateSelect
-                name={`stock:${code}`}
+                name={`group:${code}`}
                 label={`Šablona pro ${code}`}
-                value={settings.byStockType[code] ?? ""}
+                value={settings.byGroup[code] ?? ""}
                 allowEmpty
                 emptyLabel={`Výchozí (${TEMPLATE_LABELS[settings.defaultTemplate]})`}
               />

@@ -14,5 +14,5 @@ export const TEMPLATE_LABELS: Record<ProductTemplate, string> = {
 
 export type ProductTemplateSettings = {
   defaultTemplate: ProductTemplate;
-  byStockType: Record<string, ProductTemplate>;
+  byGroup: Record<string, ProductTemplate>;
 };
