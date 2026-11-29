@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { Package, SlidersHorizontal, Warehouse } from "lucide-react";
+import { Package, SlidersHorizontal, Users, Warehouse } from "lucide-react";
 
 export type AdminNavItem = {
   label: string;
@@ -29,6 +29,12 @@ export const ADMIN_NAV: AdminNavGroup[] = [
     title: "Produkty",
     icon: Package,
     href: "/admin/produkty",
+    items: [],
+  },
+  {
+    title: "Zákazníci",
+    icon: Users,
+    href: "/admin/zakaznici",
     items: [],
   },
   {

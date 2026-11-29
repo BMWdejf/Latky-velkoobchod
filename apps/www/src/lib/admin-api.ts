@@ -97,7 +97,12 @@ const adminRequest = async <T>(
     if (response.status === 401) {
       return { status: "unauthorized" };
     }
-    if (response.status === 400) {
+    // 400 = invalid input, 409 = already decided, 502 = Flexibee refused: all carry a message.
+    if (
+      response.status === 400 ||
+      response.status === 409 ||
+      response.status === 502
+    ) {
       const body = (await response.json().catch(() => ({}))) as {
         message?: string | string[];
       };
@@ -155,6 +160,40 @@ export type AdminOverview = {
   flexibeeOk: boolean;
   databaseOk: boolean;
 };
+
+/** Mirrors `StoredCustomer` returned by `GET /admin/customers` in apps/api. */
+export type AdminCustomer = {
+  id: string;
+  createdAt: string;
+  status: "pending" | "approved" | "rejected";
+  verification: "verified" | "pending";
+  companyName: string;
+  companyAddress: string;
+  ico: string | null;
+  vatId: string | null;
+  countryCode: string;
+  deliveryAddress: string;
+  contactName: string;
+  position: string;
+  email: string;
+  phone: string;
+  activity: string;
+  annualVolume: string;
+  wantsSamples: boolean;
+  flexibeeId: string | null;
+  flexibeeMatch: "none" | "email_claimed" | "review";
+  hasAccount: boolean;
+  account: { email: string; emailVerified: boolean } | null;
+  approvedAt: string | null;
+};
+
+export const fetchCustomers = () =>
+  adminRequest<AdminCustomer[]>("/customers");
+
+export const decideCustomer = (id: string, decision: "approve" | "reject") =>
+  adminRequest<AdminCustomer>(`/customers/${encodeURIComponent(id)}/${decision}`, {
+    method: "POST",
+  });
 
 export const fetchOverview = () => adminRequest<AdminOverview>("/overview");
 

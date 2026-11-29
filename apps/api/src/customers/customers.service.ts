@@ -1,6 +1,8 @@
 import {
+  ConflictException,
   Inject,
   Injectable,
+  NotFoundException,
   ServiceUnavailableException,
 } from "@nestjs/common";
 import type { Pool } from "pg";
@@ -29,6 +31,107 @@ export type Identity = {
   vatId: string | null;
   email: string | null;
 };
+
+export type CustomerStatus = "pending" | "approved" | "rejected";
+
+/** A registration as the admin sees it. */
+export type StoredCustomer = {
+  id: string;
+  createdAt: string;
+  status: CustomerStatus;
+  verification: Verification;
+  companyName: string;
+  companyAddress: string;
+  ico: string | null;
+  vatId: string | null;
+  countryCode: string;
+  deliveryAddress: string;
+  contactName: string;
+  position: string;
+  email: string;
+  phone: string;
+  activity: string;
+  annualVolume: string;
+  wantsSamples: boolean;
+  /** Address book record in Flexibee the account is (or will be) linked to. */
+  flexibeeId: string | null;
+  flexibeeMatch: FlexibeeMatch["match"];
+  /** The account in Neon Auth exists. */
+  hasAccount: boolean;
+  /** The account as Neon Auth keeps it; null when there is none or it cannot be read. */
+  account: { email: string; emailVerified: boolean } | null;
+  approvedAt: string | null;
+};
+
+type CustomerRow = {
+  id: string;
+  created_at: Date;
+  approved_at: Date | null;
+  status: CustomerStatus;
+  verification: Verification;
+  company_name: string;
+  company_address: string;
+  ico: string | null;
+  vat_id: string | null;
+  country_code: string;
+  delivery_address: string;
+  contact_name: string;
+  position: string;
+  email: string;
+  phone: string;
+  activity: string;
+  annual_volume: string;
+  wants_samples: boolean;
+  flexibee_id: string | null;
+  flexibee_match: FlexibeeMatch["match"];
+  has_account: boolean;
+};
+
+const COLUMNS = `id::text, created_at, approved_at, status, verification, company_name,
+  company_address, ico, vat_id, country_code, delivery_address, contact_name,
+  position, email, phone, activity, annual_volume, wants_samples, flexibee_id,
+  flexibee_match, auth_user_id IS NOT NULL AS has_account`;
+
+const toStored = (
+  row: CustomerRow,
+  account: StoredCustomer["account"] = null,
+): StoredCustomer => ({
+  id: row.id,
+  createdAt: row.created_at.toISOString(),
+  status: row.status,
+  verification: row.verification,
+  companyName: row.company_name,
+  companyAddress: row.company_address,
+  ico: row.ico,
+  vatId: row.vat_id,
+  countryCode: row.country_code,
+  deliveryAddress: row.delivery_address,
+  contactName: row.contact_name,
+  position: row.position,
+  email: row.email,
+  phone: row.phone,
+  activity: row.activity,
+  annualVolume: row.annual_volume,
+  wantsSamples: row.wants_samples,
+  flexibeeId: row.flexibee_id,
+  flexibeeMatch: row.flexibee_match,
+  hasAccount: row.has_account,
+  account,
+  approvedAt: row.approved_at?.toISOString() ?? null,
+});
+
+/** The Flexibee address book record created for a company that is not there yet. */
+export const addressBookRecord = (
+  customer: StoredCustomer,
+): Record<string, unknown> => ({
+  kod: customer.ico ?? `B2B${customer.id}`,
+  nazev: customer.companyName,
+  ...(customer.ico ? { ic: customer.ico } : {}),
+  ...(customer.vatId ? { dic: customer.vatId } : {}),
+  email: customer.email,
+  tel: customer.phone,
+  poznam: `Registrace z B2B portálu. Sídlo: ${customer.companyAddress}. Kontakt: ${customer.contactName}${customer.position ? ` (${customer.position})` : ""}.`,
+});
 
 /** Registered customers (`customers`); status `pending` until the shop approves them. */
 @Injectable()
@@ -134,6 +237,110 @@ export class CustomersService {
     return result.rows[0]?.id ?? "";
   }
 
+  /** Newest first, waiting registrations before the decided ones. */
+  async list(limit = 200): Promise<StoredCustomer[]> {
+    await this.ensureSchema();
+    const result = await this.pool.query<CustomerRow>(
+      `SELECT ${COLUMNS} FROM customers
+        ORDER BY (status = 'pending') DESC, created_at DESC LIMIT $1`,
+      [Math.min(Math.max(limit, 1), 500)],
+    );
+    const accounts = await this.accounts(result.rows);
+    return result.rows.map((row) => toStored(row, accounts.get(row.id) ?? null));
+  }
+
+  /**
+   * Accounts of the given customers from the Neon Auth schema. Best effort:
+   * when the schema cannot be read, the admin still works without them.
+   */
+  private async accounts(
+    rows: CustomerRow[],
+  ): Promise<Map<string, NonNullable<StoredCustomer["account"]>>> {
+    const found = new Map<string, NonNullable<StoredCustomer["account"]>>();
+    const ids = rows.filter((row) => row.has_account).map((row) => row.id);
+    if (ids.length === 0) {
+      return found;
+    }
+    try {
+      const result = await this.pool.query<{
+        customer_id: string;
+        email: string;
+        verified: boolean;
+      }>(
+        `SELECT c.id::text AS customer_id, u.email, u."emailVerified" AS verified
+           FROM customers c
+           JOIN neon_auth."user" u ON u.id::text = c.auth_user_id
+          WHERE c.id = ANY($1::bigint[])`,
+        [ids],
+      );
+      for (const row of result.rows ?? []) {
+        found.set(row.customer_id, {
+          email: row.email,
+          emailVerified: row.verified,
+        });
+      }
+    } catch {
+      // Neon Auth schema missing or not readable: no account details.
+    }
+    return found;
+  }
+
+  private async load(id: string): Promise<StoredCustomer> {
+    await this.ensureSchema();
+    const result = await this.pool.query<CustomerRow>(
+      `SELECT ${COLUMNS} FROM customers WHERE id = $1::bigint`,
+      [id],
+    );
+    const row = result.rows[0];
+    if (!row) {
+      throw new NotFoundException();
+    }
+    const accounts = await this.accounts([row]);
+    return toStored(row, accounts.get(row.id) ?? null);
+  }
+
+  /**
+   * Approves a waiting registration and links it to Flexibee on its own: to
+   * the company found at registration, or to a record created now when the
+   * company is new. If Flexibee refuses, nothing changes and the customer
+   * stays pending.
+   */
+  async approve(id: string): Promise<StoredCustomer> {
+    const customer = await this.load(id);
+    if (customer.status !== "pending") {
+      throw new ConflictException("The registration was already decided");
+    }
+    if (!customer.hasAccount) {
+      throw new ConflictException("The customer has no account yet");
+    }
+
+    const flexibeeId =
+      customer.flexibeeId ??
+      (await this.flexibee.create("adresar", addressBookRecord(customer)));
+
+    const updated = await this.pool.query(
+      `UPDATE customers SET status = 'approved', flexibee_id = $2, approved_at = now()
+        WHERE id = $1::bigint AND status = 'pending'`,
+      [id, flexibeeId],
+    );
+    if ((updated.rowCount ?? 0) === 0) {
+      throw new ConflictException("The registration was already decided");
+    }
+    return this.load(id);
+  }
+
+  async reject(id: string): Promise<StoredCustomer> {
+    const customer = await this.load(id);
+    if (customer.status !== "pending") {
+      throw new ConflictException("The registration was already decided");
+    }
+    await this.pool.query(
+      "UPDATE customers SET status = 'rejected' WHERE id = $1::bigint AND status = 'pending'",
+      [id],
+    );
+    return this.load(id);
+  }
+
   /** The registration of a signed-in account, or null when it has none. */
   async findByAuthUser(
     authUserId: string,
@@ -203,6 +410,8 @@ export class CustomersService {
            ip text
          );
          ALTER TABLE customers ADD COLUMN IF NOT EXISTS flexibee_match text NOT NULL DEFAULT 'none';
+         ALTER TABLE customers ADD COLUMN IF NOT EXISTS approved_at timestamptz;
+         UPDATE customers SET flexibee_match = 'email_claimed' WHERE flexibee_match = 'email_match';
          CREATE UNIQUE INDEX IF NOT EXISTS customers_email_key ON customers (lower(email));
          CREATE INDEX IF NOT EXISTS customers_ico_idx ON customers (ico);
          CREATE INDEX IF NOT EXISTS customers_vat_idx ON customers (vat_id)`,
