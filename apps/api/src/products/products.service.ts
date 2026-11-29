@@ -29,6 +29,7 @@ import {
   type SearchResult,
   searchProducts,
 } from "./product-search";
+import { type SetItem, toSetItems } from "./product-set";
 import { uniqueSlugs } from "./product-slug";
 import {
   type ProductTemplate,
@@ -92,6 +93,8 @@ export type ProductDetail = PublicProduct & {
   details: ProductLabel[];
   /** Category names from the Flexibee price list tree, top category first. */
   categoryPath: string[];
+  /** Items of a set (size variants) with real stock, MOQ and base price; empty for a normal product. */
+  setItems: SetItem[];
 };
 
 /** A stock type code and how many products carry it. */
@@ -223,6 +226,7 @@ export class ProductsService {
         .filter(isDetailLabel)
         .map((code) => toProductLabel(code, definitions)),
       categoryPath: await this.categoryPathFor(product.id),
+      setItems: await this.setItemsFor(product.id, warehouseId),
       template: templateForStockType(product.stockType, productTemplates),
     };
   }
@@ -244,6 +248,58 @@ export class ProductsService {
     const definitions = toLabelDefinitions(rows);
     writeCache(this.labelCache, "all", definitions);
     return definitions;
+  }
+
+  /**
+   * Items of a set (`sady-a-komplety`). Name, unit and base price come from the
+   * price list. Stock is the real stock like on the product list: the selected
+   * warehouse, or the total stock without one. A read error gives [].
+   */
+  private async setItemsFor(
+    productId: string,
+    warehouseId: string | null,
+  ): Promise<SetItem[]> {
+    if (!/^\d{1,18}$/.test(productId)) {
+      return [];
+    }
+    try {
+      const rows = await this.flexibee.list(
+        `${PRODUCTS_ENTITY}/(id=${productId})`,
+        {
+          detail: "full",
+        },
+      );
+      const set = rows[0]?.["sady-a-komplety"];
+      if (!Array.isArray(set) || set.length === 0) {
+        return [];
+      }
+
+      const catalog = new Map(
+        (await this.allProducts(null)).map((product) => [product.id, product]),
+      );
+      const stocked = warehouseId
+        ? new Map(
+            (await this.allProducts(warehouseId)).map((product) => [
+              product.id,
+              product,
+            ]),
+          )
+        : catalog;
+
+      return toSetItems(set, (id) => {
+        const product = catalog.get(id);
+        return product
+          ? {
+              name: product.name,
+              unit: product.unit,
+              stock: stocked.get(id)?.stock ?? 0,
+              unitPrice: product.unitPrice,
+            }
+          : undefined;
+      });
+    } catch {
+      return [];
+    }
   }
 
   /**
