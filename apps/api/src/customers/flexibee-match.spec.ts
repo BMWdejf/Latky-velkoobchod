@@ -17,7 +17,7 @@ describe("matchFlexibee", () => {
         companies: [{ id: "12", email: "Info@firma.cz, a@firma.cz" }],
         email: "A@firma.cz",
       }),
-    ).toEqual({ flexibeeId: "12", match: "email_match" });
+    ).toEqual({ flexibeeId: "12", match: "email_claimed" });
   });
 
   it("matches an e-mail of a contact of the same company", () => {
@@ -28,7 +28,7 @@ describe("matchFlexibee", () => {
         contacts: [{ id: "5", "firma@ref": "/c/x/adresar/12.json" }],
         email: "a@firma.cz",
       }),
-    ).toEqual({ flexibeeId: "12", match: "email_match" });
+    ).toEqual({ flexibeeId: "12", match: "email_claimed" });
   });
 
   it("sends a known company with a foreign e-mail to a manual check", () => {

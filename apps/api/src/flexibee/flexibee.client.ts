@@ -58,6 +58,55 @@ export class FlexibeeClient {
     return Array.isArray(rows) ? (rows as FlexibeeRow[]) : [];
   }
 
+  /**
+   * Creates one record (`PUT /c/{company}/{entity}.json`) and returns its id.
+   * Fails with 502 when Flexibee refuses it, so the caller can stop and
+   * leave its own state untouched.
+   * @see https://www.flexibee.eu/api/dokumentace/ref/zapis/
+   */
+  async create(
+    entity: string,
+    record: Record<string, unknown>,
+    config: FlexibeeConfig = loadFlexibeeConfig(),
+  ): Promise<string> {
+    const url = this.buildUrl(entity, {}, config);
+    const credentials = Buffer.from(
+      `${config.user}:${config.password}`,
+    ).toString("base64");
+
+    let response: Response;
+    try {
+      response = await fetch(url, {
+        method: "PUT",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+          Authorization: `Basic ${credentials}`,
+          "User-Agent": USER_AGENT,
+        },
+        body: JSON.stringify({
+          winstrom: { "@version": "1.0", [entity]: [record] },
+        }),
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      });
+    } catch (error) {
+      this.logger.error(`Flexibee unreachable: ${String(error)}`);
+      throw new BadGatewayException("Flexibee is unreachable");
+    }
+
+    const body = (await response.json().catch(() => null)) as {
+      winstrom?: { success?: string; results?: Array<{ id?: unknown }> };
+    } | null;
+    const id = body?.winstrom?.results?.[0]?.id;
+    if (!response.ok || body?.winstrom?.success !== "true" || !id) {
+      this.logger.error(
+        `Flexibee refused the record (HTTP ${response.status})`,
+      );
+      throw new BadGatewayException("Flexibee did not accept the record");
+    }
+    return String(id);
+  }
+
   private buildUrl(
     entity: string,
     query: Record<string, string>,
