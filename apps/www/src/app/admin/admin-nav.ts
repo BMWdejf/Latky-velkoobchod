@@ -38,6 +38,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
       { label: "Zdroj skladu", href: "/admin/zdroj-skladu" },
       { label: "Pravidla zobrazení", href: "/admin/pravidla" },
       { label: "Šablony detailu", href: "/admin/sablony" },
+      { label: "Poptávkový formulář", href: "/admin/poptavky" },
     ],
   },
 ];

@@ -1,7 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { fetchSettings, type ProductRule, saveSettings } from "@/lib/admin-api";
+import {
+  fetchSettings,
+  type InquirySettingsUpdate,
+  type ProductRule,
+  saveSettings,
+} from "@/lib/admin-api";
 import { getAdminUser } from "@/lib/admin-session";
 import {
   PRODUCT_TEMPLATES,
@@ -103,13 +108,62 @@ const isTemplate = (value: unknown): value is ProductTemplate =>
   typeof value === "string" &&
   (PRODUCT_TEMPLATES as readonly string[]).includes(value);
 
+/**
+ * Saves the inquiry form settings (captcha and e-mail). A secret field left
+ * empty keeps the stored value; the "remove" checkboxes delete it.
+ */
+export const saveInquirySettingsAction = async (
+  _previous: SaveState,
+  formData: FormData,
+): Promise<SaveState> => {
+  if (!(await getAdminUser())) {
+    return notSignedIn();
+  }
+
+  const text = (name: string): string => {
+    const value = formData.get(name);
+    return typeof value === "string" ? value.trim() : "";
+  };
+  const clearSecrets = (["turnstileSecretKey", "resendApiKey"] as const).filter(
+    (name) => formData.get(`clear:${name}`) === "on",
+  );
+
+  const inquiry: InquirySettingsUpdate = {
+    turnstileSiteKey: text("turnstileSiteKey"),
+    emailFrom: text("emailFrom"),
+    emailTo: text("emailTo"),
+    turnstileSecretKey: text("turnstileSecretKey"),
+    resendApiKey: text("resendApiKey"),
+    clearSecrets,
+  };
+
+  const current = await fetchSettings();
+  if (current.status !== "ok") {
+    return unavailable(current.status);
+  }
+
+  return save(
+    current.data.warehouseId,
+    current.data.rules,
+    ["/admin/poptavky"],
+    undefined,
+    inquiry,
+  );
+};
+
 const save = async (
   warehouseId: string | null,
   rules: ProductRule[],
   paths: string[],
   productTemplates?: ProductTemplateSettings,
+  inquiry?: InquirySettingsUpdate,
 ): Promise<SaveState> => {
-  const result = await saveSettings(warehouseId, rules, productTemplates);
+  const result = await saveSettings(
+    warehouseId,
+    rules,
+    productTemplates,
+    inquiry,
+  );
 
   if (result.status === "invalid") {
     return { status: "error", message: result.message };

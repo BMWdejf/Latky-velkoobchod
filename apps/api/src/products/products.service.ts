@@ -1,5 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { FlexibeeClient } from "../flexibee/flexibee.client";
+import { effectiveInquiryConfig } from "../inquiries/inquiry-settings";
 import { SettingsService } from "../settings/settings.service";
 import {
   FLEXIBEE_PRODUCT_DETAIL,
@@ -100,6 +101,8 @@ export type ProductDetail = PublicProduct & {
   details: ProductLabel[];
   /** Category names from the Flexibee price list tree, top category first. */
   categoryPath: string[];
+  /** Public Cloudflare Turnstile site key for the inquiry form; null = no captcha. */
+  turnstileSiteKey: string | null;
   /** Items of a set (size variants) with real stock, MOQ and base price; empty for a normal product. */
   setItems: SetItem[];
 };
@@ -208,7 +211,8 @@ export class ProductsService {
    * missing or hidden by the admin rules.
    */
   async detail(slug: string): Promise<ProductDetail | null> {
-    const { warehouseId, rules, productTemplates } = await this.settings.get();
+    const { warehouseId, rules, productTemplates, inquiry } =
+      await this.settings.get();
     const visible = await this.withSlugs(
       await this.visibleProducts(warehouseId, rules),
     );
@@ -233,6 +237,8 @@ export class ProductsService {
         .filter(isDetailLabel)
         .map((code) => toProductLabel(code, definitions)),
       categoryPath: await this.categoryPathFor(product.id),
+      turnstileSiteKey:
+        effectiveInquiryConfig(inquiry).turnstileSiteKey || null,
       setItems: await this.setItemsFor(product.id, warehouseId, rules),
       template: templateForStockType(product.stockType, productTemplates),
     };

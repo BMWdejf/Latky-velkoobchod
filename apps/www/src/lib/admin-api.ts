@@ -33,10 +33,32 @@ export type ProductRule = {
   text?: string;
 };
 
+/** Inquiry form settings as the admin sees them: the secrets are only "is it set". */
+export type InquirySettingsView = {
+  turnstileSiteKey: string;
+  emailFrom: string;
+  emailTo: string;
+  turnstileSecretKeySet: boolean;
+  resendApiKeySet: boolean;
+  /** False when SETTINGS_ENCRYPTION_KEY is missing in the API: secret keys cannot be saved. */
+  encryptionConfigured: boolean;
+};
+
+/** What the admin sends. An empty or missing secret keeps the stored one. */
+export type InquirySettingsUpdate = {
+  turnstileSiteKey: string;
+  emailFrom: string;
+  emailTo: string;
+  turnstileSecretKey?: string;
+  resendApiKey?: string;
+  clearSecrets?: Array<"turnstileSecretKey" | "resendApiKey">;
+};
+
 export type AppSettings = {
   warehouseId: string | null;
   rules: ProductRule[];
   productTemplates: ProductTemplateSettings;
+  inquiry: InquirySettingsView;
 };
 
 /** Stock type of the price list with the number of products that have it. */
@@ -106,10 +128,11 @@ export const saveSettings = (
   warehouseId: string | null,
   rules: ProductRule[],
   productTemplates?: ProductTemplateSettings,
+  inquiry?: InquirySettingsUpdate,
 ) =>
   adminRequest<AppSettings>("/settings", {
     method: "PUT",
-    body: JSON.stringify({ warehouseId, rules, productTemplates }),
+    body: JSON.stringify({ warehouseId, rules, productTemplates, inquiry }),
   });
 
 export const fetchStockTypes = () => adminRequest<StockType[]>("/stock-types");

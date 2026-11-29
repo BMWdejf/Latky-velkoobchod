@@ -40,6 +40,8 @@ export type ProductDetail = Product & {
   details: ProductLabel[];
   /** Category names from the Flexibee price list tree, top category first. */
   categoryPath: string[];
+  /** Public Cloudflare Turnstile site key for the inquiry form; null = no captcha. */
+  turnstileSiteKey: string | null;
   /** Items of a set (size variants) with real stock, MOQ and base price. */
   setItems: SetItem[];
 };
@@ -212,6 +214,7 @@ export const fetchProductDetail = async (
       usps: [],
       details: [],
       categoryPath: [],
+      turnstileSiteKey: null,
       setItems: [],
       ...body,
     } as ProductDetail;

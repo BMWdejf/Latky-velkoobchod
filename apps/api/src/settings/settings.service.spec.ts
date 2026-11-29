@@ -1,4 +1,6 @@
+import { randomBytes } from "node:crypto";
 import type { Pool } from "pg";
+import { DEFAULT_INQUIRY_SETTINGS } from "../inquiries/inquiry-settings";
 import { DEFAULT_PRODUCT_TEMPLATE_SETTINGS } from "../products/product-templates";
 import { SettingsService } from "./settings.service";
 
@@ -26,6 +28,7 @@ describe("SettingsService (Postgres)", () => {
       warehouseId: null,
       rules: [],
       productTemplates: DEFAULT_PRODUCT_TEMPLATE_SETTINGS,
+      inquiry: DEFAULT_INQUIRY_SETTINGS,
     });
   });
 
@@ -50,6 +53,7 @@ describe("SettingsService (Postgres)", () => {
       warehouseId: "9",
       rules: [],
       productTemplates: DEFAULT_PRODUCT_TEMPLATE_SETTINGS,
+      inquiry: DEFAULT_INQUIRY_SETTINGS,
     });
 
     const upsert = query.mock.calls.find(([sql]) =>
@@ -61,6 +65,7 @@ describe("SettingsService (Postgres)", () => {
         warehouseId: "9",
         rules: [],
         productTemplates: DEFAULT_PRODUCT_TEMPLATE_SETTINGS,
+        inquiry: DEFAULT_INQUIRY_SETTINGS,
       }),
     ]);
   });
@@ -77,6 +82,7 @@ describe("SettingsService (Postgres)", () => {
       warehouseId: null,
       rules: [{ field: "stock", op: "gt", value: 0 }],
       productTemplates: DEFAULT_PRODUCT_TEMPLATE_SETTINGS,
+      inquiry: DEFAULT_INQUIRY_SETTINGS,
     });
   });
 
@@ -87,6 +93,7 @@ describe("SettingsService (Postgres)", () => {
       warehouseId: null,
       rules: [],
       productTemplates: DEFAULT_PRODUCT_TEMPLATE_SETTINGS,
+      inquiry: DEFAULT_INQUIRY_SETTINGS,
     });
   });
 
@@ -99,6 +106,7 @@ describe("SettingsService (Postgres)", () => {
       warehouseId: null,
       rules: [],
       productTemplates: DEFAULT_PRODUCT_TEMPLATE_SETTINGS,
+      inquiry: DEFAULT_INQUIRY_SETTINGS,
     });
   });
 
@@ -107,5 +115,86 @@ describe("SettingsService (Postgres)", () => {
 
     await expect(service.get()).rejects.toThrow("Database is not configured");
     expect(query).not.toHaveBeenCalled();
+  });
+});
+
+describe("SettingsService inquiry secrets", () => {
+  const key = randomBytes(32);
+  const originalUrl = process.env.DATABASE_URL;
+  const originalKey = process.env.SETTINGS_ENCRYPTION_KEY;
+  let stored: unknown;
+  let service: SettingsService;
+
+  const inquiry = {
+    turnstileSiteKey: "site",
+    turnstileSecretKey: "turnstile-secret",
+    resendApiKey: "re_secret",
+    emailFrom: "a@b.cz",
+    emailTo: "c@d.cz",
+  };
+
+  beforeEach(() => {
+    process.env.DATABASE_URL = "postgresql://test";
+    process.env.SETTINGS_ENCRYPTION_KEY = key.toString("base64");
+    stored = undefined;
+    const query = jest.fn(async (sql: string, params?: unknown[]) => {
+      if (sql.startsWith("INSERT")) {
+        stored = JSON.parse(params?.[1] as string);
+        return { rows: [] };
+      }
+      return {
+        rows: sql.startsWith("SELECT") && stored ? [{ value: stored }] : [],
+      };
+    });
+    service = new SettingsService({ query } as unknown as Pool);
+  });
+
+  afterEach(() => {
+    process.env.DATABASE_URL = originalUrl;
+    if (originalKey === undefined) {
+      delete process.env.SETTINGS_ENCRYPTION_KEY;
+    } else {
+      process.env.SETTINGS_ENCRYPTION_KEY = originalKey;
+    }
+  });
+
+  it("stores the secrets encrypted and reads them back in plain text", async () => {
+    await service.update({ inquiry });
+
+    const text = JSON.stringify(stored);
+    expect(text).not.toContain("turnstile-secret");
+    expect(text).not.toContain("re_secret");
+    expect((await service.get()).inquiry).toEqual(inquiry);
+  });
+
+  it("keeps the encrypted secrets when another setting is saved", async () => {
+    await service.update({ inquiry });
+    const before = JSON.stringify((stored as { inquiry: unknown }).inquiry);
+
+    await service.update({ warehouseId: "9" });
+
+    expect(JSON.stringify((stored as { inquiry: unknown }).inquiry)).toBe(
+      before,
+    );
+    expect((await service.get()).inquiry.resendApiKey).toBe("re_secret");
+  });
+
+  it("refuses to save a new secret without a master key", async () => {
+    delete process.env.SETTINGS_ENCRYPTION_KEY;
+    await expect(service.update({ inquiry })).rejects.toThrow(
+      /SETTINGS_ENCRYPTION_KEY/,
+    );
+  });
+
+  it("does not lose stored secrets when another setting is saved without the key", async () => {
+    await service.update({ inquiry });
+    const before = JSON.stringify((stored as { inquiry: unknown }).inquiry);
+    delete process.env.SETTINGS_ENCRYPTION_KEY;
+
+    await service.update({ warehouseId: "9" });
+
+    expect(JSON.stringify((stored as { inquiry: unknown }).inquiry)).toBe(
+      before,
+    );
   });
 });
