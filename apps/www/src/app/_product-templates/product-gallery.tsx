@@ -10,6 +10,8 @@ type ProductGalleryProps = {
   mainClassName: string;
   /** Layout of the thumbnail row, per template. */
   thumbsClassName: string;
+  /** Size of one thumbnail. Default: 96px high, full row height from lg. */
+  thumbClassName?: string;
   /** Badges shown on top of the main photo. */
   overlay?: ReactNode;
 };
@@ -20,6 +22,7 @@ export function ProductGallery({
   imageUrls,
   mainClassName,
   thumbsClassName,
+  thumbClassName = "h-24 lg:h-full",
   overlay,
 }: ProductGalleryProps) {
   const [active, setActive] = useState(0);
@@ -53,7 +56,7 @@ export function ProductGallery({
               aria-label={`Fotografie ${index + 1} z ${imageUrls.length}`}
               aria-pressed={index === active}
               onClick={() => setActive(index)}
-              className={`relative h-24 overflow-hidden rounded-[8px] bg-[#f4ece8] lg:h-full ${
+              className={`relative overflow-hidden rounded-[8px] bg-[#f4ece8] ${thumbClassName} ${
                 index === active ? "ring-2 ring-[#1e3f35]" : ""
               }`}
             >

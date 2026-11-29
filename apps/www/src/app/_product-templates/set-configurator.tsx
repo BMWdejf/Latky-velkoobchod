@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { formatCzk } from "@/lib/format";
 import type { SetItem } from "@/lib/products";
+import { InquiryButton } from "./inquiry-button";
 
 /** Price per unit for a quantity: the tier with the highest limit reached, else the base price. */
 export const priceFor = (item: SetItem, quantity: number): number =>
@@ -21,7 +22,17 @@ const discountPercent = (item: SetItem, price: number): number =>
  * number cannot be typed. There is no upper limit: most goods are pre-orders,
  * so a row can be ordered with stock 0 or with stock below the MOQ.
  */
-export function SetConfigurator({ items }: { items: SetItem[] }) {
+export function SetConfigurator({
+  items,
+  productSlug,
+  productName,
+  turnstileSiteKey,
+}: {
+  items: SetItem[];
+  productSlug: string;
+  productName: string;
+  turnstileSiteKey: string | null;
+}) {
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const quantityOf = (item: SetItem) => quantities[item.id] ?? 0;
 
@@ -41,7 +52,7 @@ export function SetConfigurator({ items }: { items: SetItem[] }) {
 
   return (
     <section className="flex flex-col gap-3 rounded-[16px] bg-white p-5">
-      <div className="flex items-baseline justify-between gap-3">
+      <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
         <h2 className="text-[11px] font-semibold uppercase tracking-[0.55px] text-[#052920]">
           Konfigurace rozměrů a kusů
         </h2>
@@ -68,7 +79,7 @@ export function SetConfigurator({ items }: { items: SetItem[] }) {
                   Skladem: {item.stock} sad · MOQ: {item.moq} ks
                 </p>
               </div>
-              <div className="flex items-center gap-3">
+              <div className="flex w-full items-center justify-between gap-3 sm:ml-auto sm:w-auto">
                 <span className="flex flex-col items-end">
                   <span className="text-sm font-semibold text-[#052920]">
                     {formatCzk(price)}
@@ -117,9 +128,12 @@ export function SetConfigurator({ items }: { items: SetItem[] }) {
       </button>
 
       <div className="grid grid-cols-2 gap-3">
-        <span className="rounded-[8px] bg-[#f4ece8] px-3 py-2 text-center text-sm text-[#052920]">
-          Technický &amp; prací list (PDF)
-        </span>
+        <InquiryButton
+          productSlug={productSlug}
+          productName={productName}
+          siteKey={turnstileSiteKey}
+          kind={items.some((item) => item.stock > 0) ? "dotaz" : "poptavka"}
+        />
         <span className="rounded-[8px] bg-[#f4ece8] px-3 py-2 text-center text-sm text-[#052920]">
           Poptat vzorový set na testování
         </span>

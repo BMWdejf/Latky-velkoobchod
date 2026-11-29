@@ -1,4 +1,9 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+
+jest.mock("../_product-templates/inquiry-actions", () => ({
+  submitInquiryAction: jest.fn(),
+}));
+
 import { SetConfigurator } from "../_product-templates/set-configurator";
 
 const items = [
@@ -37,7 +42,14 @@ const items = [
 
 describe("SetConfigurator", () => {
   it("starts every row at 0", () => {
-    render(<SetConfigurator items={items} />);
+    render(
+      <SetConfigurator
+        items={items}
+        productSlug="povleceni"
+        productName="Povlečení"
+        turnstileSiteKey={null}
+      />,
+    );
     for (const quantity of screen.getAllByRole("status")) {
       expect(quantity.textContent).toBe("0");
     }
@@ -45,7 +57,14 @@ describe("SetConfigurator", () => {
   });
 
   it("jumps to the MOQ from 0, then changes by one MOQ without an upper limit", () => {
-    render(<SetConfigurator items={items} />);
+    render(
+      <SetConfigurator
+        items={items}
+        productSlug="povleceni"
+        productName="Povlečení"
+        turnstileSiteKey={null}
+      />,
+    );
     const quantity = () => screen.getAllByRole("status")[0];
 
     fireEvent.click(screen.getByLabelText("Přidat Standard"));
@@ -62,14 +81,28 @@ describe("SetConfigurator", () => {
   });
 
   it("goes back to 0 from the MOQ", () => {
-    render(<SetConfigurator items={items} />);
+    render(
+      <SetConfigurator
+        items={items}
+        productSlug="povleceni"
+        productName="Povlečení"
+        turnstileSiteKey={null}
+      />,
+    );
     fireEvent.click(screen.getByLabelText("Přidat Standard"));
     fireEvent.click(screen.getByLabelText("Ubrat Standard"));
     expect(screen.getAllByRole("status")[0]?.textContent).toBe("0");
   });
 
   it("can order an item with stock below the MOQ or with no stock", () => {
-    render(<SetConfigurator items={items} />);
+    render(
+      <SetConfigurator
+        items={items}
+        productSlug="povleceni"
+        productName="Povlečení"
+        turnstileSiteKey={null}
+      />,
+    );
     expect(screen.getByLabelText("Přidat Prodloužená")).toBeEnabled();
     fireEvent.click(screen.getByLabelText("Přidat Prodloužená"));
     expect(screen.getAllByRole("status")[1]?.textContent).toBe("5");
@@ -78,7 +111,14 @@ describe("SetConfigurator", () => {
   });
 
   it("lowers the price once a quantity tier is reached", () => {
-    render(<SetConfigurator items={items} />);
+    render(
+      <SetConfigurator
+        items={items}
+        productSlug="povleceni"
+        productName="Povlečení"
+        turnstileSiteKey={null}
+      />,
+    );
     const add = () => screen.getByLabelText("Přidat Standard");
 
     // 10 ks is below the first tier (from 11 ks): base price.
@@ -91,5 +131,31 @@ describe("SetConfigurator", () => {
     // 30 ks reaches the tier from 21 ks: 450 Kč, 10 % less.
     fireEvent.click(add());
     expect(screen.getByText(/−10 %/)).toBeTruthy();
+  });
+
+  it('offers an inquiry: "Poslat dotaz" with stock, "Nezávazně poptat" without', () => {
+    const { unmount } = render(
+      <SetConfigurator
+        items={items}
+        productSlug="povleceni"
+        productName="Povlečení"
+        turnstileSiteKey={null}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Poslat dotaz" })).toBeTruthy();
+    unmount();
+
+    const outOfStock = items.map((item) => ({ ...item, stock: 0 }));
+    render(
+      <SetConfigurator
+        items={outOfStock}
+        productSlug="povleceni"
+        productName="Povlečení"
+        turnstileSiteKey={null}
+      />,
+    );
+    expect(
+      screen.getByRole("button", { name: "Nezávazně poptat" }),
+    ).toBeTruthy();
   });
 });

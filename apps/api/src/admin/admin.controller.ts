@@ -7,6 +7,15 @@ import {
   Query,
   UseGuards,
 } from "@nestjs/common";
+import {
+  InquiriesService,
+  type StoredInquiry,
+} from "../inquiries/inquiries.service";
+import {
+  type InquirySettingsView,
+  mergeInquirySettings,
+  toInquiryView,
+} from "../inquiries/inquiry-settings";
 import { parseRules } from "../products/product-rules";
 import { parseProductTemplates } from "../products/product-templates";
 import {
@@ -17,6 +26,7 @@ import {
   type ProductsSummary,
   type StockTypeOption,
 } from "../products/products.service";
+import { loadEncryptionKey } from "../settings/secret-box";
 import {
   type AppSettings,
   SettingsService,
@@ -37,7 +47,18 @@ export type UpdateSettingsBody = {
   warehouseId: string | null;
   rules?: unknown;
   productTemplates?: unknown;
+  inquiry?: unknown;
 };
+
+/** Settings as the admin sees them: the inquiry secrets are replaced by "is it set". */
+export type AdminSettings = Omit<AppSettings, "inquiry"> & {
+  inquiry: InquirySettingsView;
+};
+
+const toAdminSettings = (settings: AppSettings): AdminSettings => ({
+  ...settings,
+  inquiry: toInquiryView(settings.inquiry, loadEncryptionKey() !== null),
+});
 
 @Controller("admin")
 @UseGuards(AdminGuard)
@@ -46,6 +67,7 @@ export class AdminController {
     private readonly settings: SettingsService,
     private readonly warehouses: WarehousesService,
     private readonly products: ProductsService,
+    private readonly inquiries: InquiriesService,
   ) {}
 
   @Get("warehouses")
@@ -88,20 +110,37 @@ export class AdminController {
   }
 
   @Get("settings")
-  getSettings(): Promise<AppSettings> {
-    return this.settings.get();
+  async getSettings(): Promise<AdminSettings> {
+    return toAdminSettings(await this.settings.get());
   }
 
   @Put("settings")
-  updateSettings(@Body() body: UpdateSettingsBody): Promise<AppSettings> {
-    return this.settings.update({
+  async updateSettings(
+    @Body() body: UpdateSettingsBody,
+  ): Promise<AdminSettings> {
+    const updated = await this.settings.update({
       warehouseId: parseWarehouseId(body),
       rules: parseRules(body?.rules),
-      // Only changed when sent, so the other admin forms keep the templates.
+      // Only changed when sent, so the other admin forms keep these parts.
       ...(body?.productTemplates !== undefined
         ? { productTemplates: parseProductTemplates(body.productTemplates) }
         : {}),
+      ...(body?.inquiry !== undefined
+        ? {
+            inquiry: mergeInquirySettings(
+              (await this.settings.get()).inquiry,
+              body.inquiry,
+            ),
+          }
+        : {}),
     });
+    return toAdminSettings(updated);
+  }
+
+  /** Customer inquiries from the product detail, newest first. */
+  @Get("inquiries")
+  listInquiries(): Promise<StoredInquiry[]> {
+    return this.inquiries.list();
   }
 
   /** Stock types present in the price list, for the template settings. */

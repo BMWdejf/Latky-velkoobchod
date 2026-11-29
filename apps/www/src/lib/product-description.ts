@@ -27,7 +27,9 @@ export const sanitizeDescription = (html: string): string =>
     ],
     allowedAttributes: { a: ["href", "title"] },
     allowedSchemes: ["https", "mailto"],
+    // The page already has one h1 (the product name), so a description h1 becomes an h2.
     transformTags: {
+      h1: "h2",
       a: sanitizeHtml.simpleTransform("a", { rel: "noopener noreferrer" }),
     },
   });

@@ -1,4 +1,3 @@
-import { formatCzk } from "@/lib/format";
 import type { ProductDetail, ProductLabel } from "@/lib/products";
 import {
   Breadcrumb,
@@ -17,7 +16,6 @@ import { SetConfigurator } from "./set-configurator";
  * data source yet (pricing tiers, configurator, dezény) are plain HTML.
  */
 export function BedLinenTemplate({ product }: { product: ProductDetail }) {
-  const unit = product.unit ?? "ks";
   const badges = product.labels.filter((label) => label.defined);
   const usps = product.usps.length > 0 ? product.usps : FALLBACK_USPS;
 
@@ -37,9 +35,10 @@ export function BedLinenTemplate({ product }: { product: ProductDetail }) {
               imageUrls={product.imageUrls}
               mainClassName="aspect-[568/426] lg:h-[426px] lg:aspect-auto"
               thumbsClassName="grid grid-cols-4 gap-[10px]"
+              thumbClassName="aspect-square"
               overlay={
                 <PhotoBadges
-                  stock={stockText(product)}
+                  stock={availabilityText(product)}
                   stockCount={product.stock}
                   labels={badges}
                 />
@@ -86,8 +85,6 @@ export function BedLinenTemplate({ product }: { product: ProductDetail }) {
                     <span>EAN: {product.ean}</span>
                   </>
                 ) : null}
-                <span>•</span>
-                <span>Původ: Portugalsko / česká dílna</span>
               </p>
               <h1 className="font-[family-name:var(--font-newsreader)] text-[32px] leading-10 text-[#052920]">
                 {product.name}
@@ -121,29 +118,34 @@ export function BedLinenTemplate({ product }: { product: ProductDetail }) {
             />
 
             {product.setItems.length > 0 ? (
-              <SetConfigurator items={product.setItems} />
+              <SetConfigurator
+                items={product.setItems}
+                productSlug={product.slug}
+                productName={product.name}
+                turnstileSiteKey={product.turnstileSiteKey}
+              />
             ) : (
               <StaticHtml
                 html={CONFIGURATOR_HTML}
                 className="flex flex-col gap-3 rounded-[16px] bg-white p-5"
               />
             )}
-
-            <p className="text-sm text-[#414845]">
-              {formatCzk(product.unitPrice)} / {unit} bez DPH ·{" "}
-              {stockText(product)}
-              {product.minOrder
-                ? ` · Minimální odběr: ${product.minOrder} ${unit}`
-                : ""}
-            </p>
           </div>
         </div>
 
-        <Description html={product.description} />
+        {product.description ? (
+          <div className="rounded-[16px] bg-white p-5">
+            <Description html={product.description} />
+          </div>
+        ) : null}
       </div>
     </div>
   );
 }
+
+/** Sold-out goods are pre-orders, so the page invites an enquiry instead of saying "Vyprodáno". */
+const availabilityText = (product: ProductDetail): string =>
+  product.stockStatus === "out_of_stock" ? "Na dotaz" : stockText(product);
 
 const PhotoBadges = ({
   stock,
