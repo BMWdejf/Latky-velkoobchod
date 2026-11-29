@@ -36,11 +36,14 @@ export const toDirectImageUrl = (value: unknown): string | null => {
   return text;
 };
 
-/** Product id -> photo URL. Main attachments take precedence over the others. */
-export const toImageByProductId = (
+/**
+ * Product id -> all photo URLs. The main attachment comes first, then the rest
+ * in the order Flexibee returns them. Duplicate URLs are dropped.
+ */
+export const toImagesByProductId = (
   rows: Record<string, unknown>[],
-): Map<string, string> => {
-  const images = new Map<string, { url: string; main: boolean }>();
+): Map<string, string[]> => {
+  const images = new Map<string, { url: string; main: boolean }[]>();
 
   for (const row of rows) {
     const productId = productIdFromRef(row[FLEXIBEE_ATTACHMENT.productRef]);
@@ -50,11 +53,19 @@ export const toImageByProductId = (
     }
 
     const main = row[FLEXIBEE_ATTACHMENT.mainAttachment] === "true";
-    const current = images.get(productId);
-    if (!current || (main && !current.main)) {
-      images.set(productId, { url, main });
+    const list = images.get(productId) ?? [];
+    if (!list.some((image) => image.url === url)) {
+      list.push({ url, main });
     }
+    images.set(productId, list);
   }
 
-  return new Map([...images].map(([id, image]) => [id, image.url]));
+  return new Map(
+    [...images].map(([id, list]) => [
+      id,
+      [...list]
+        .sort((a, b) => Number(b.main) - Number(a.main))
+        .map((image) => image.url),
+    ]),
+  );
 };

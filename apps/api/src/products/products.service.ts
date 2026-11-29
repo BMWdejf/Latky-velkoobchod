@@ -3,15 +3,17 @@ import { FlexibeeClient } from "../flexibee/flexibee.client";
 import { SettingsService } from "../settings/settings.service";
 import {
   FLEXIBEE_PRODUCT_DETAIL,
+  GSM_LABEL,
   LOW_STOCK_THRESHOLD,
   mapFlexibeeProduct,
   type Product,
   toStockStatus,
+  WIDTH_LABEL,
 } from "./product.mapper";
 import {
   FLEXIBEE_ATTACHMENT,
   FLEXIBEE_ATTACHMENT_DETAIL,
-  toImageByProductId,
+  toImagesByProductId,
 } from "./product-images";
 import { matchesAllRules, noticeFor, type ProductRule } from "./product-rules";
 import {
@@ -52,10 +54,19 @@ export type ListProductsOptions = {
  * Flexibee labels are left out. Facets are computed on the server, so the
  * client does not need the labels.
  */
-export type PublicProduct = Omit<Product, "minStock" | "labels">;
+export type PublicProduct = Omit<
+  Product,
+  "minStock" | "labels" | "description" | "imageUrls"
+>;
 
 /** Product detail: the public fields plus the template chosen for its stock type. */
-export type ProductDetail = PublicProduct & { template: ProductTemplate };
+export type ProductDetail = PublicProduct & {
+  template: ProductTemplate;
+  description: string | null;
+  imageUrls: string[];
+  /** Labels (štítky) for the detail page; internal size labels are left out. */
+  labels: string[];
+};
 
 /** A stock type code and how many products carry it. */
 export type StockTypeOption = { code: string; count: number };
@@ -103,7 +114,10 @@ export class ProductsService {
     string,
     Cached<Map<string, StockEntry>>
   >();
-  private readonly imageCache = new Map<string, Cached<Map<string, string>>>();
+  private readonly imageCache = new Map<
+    string,
+    Cached<Map<string, string[]>>
+  >();
   private readonly listCache = new Map<string, Cached<Product[]>>();
 
   constructor(
@@ -159,6 +173,9 @@ export class ProductsService {
     }
     return {
       ...toPublic(product, rules),
+      description: product.description,
+      imageUrls: product.imageUrls,
+      labels: product.labels.filter(isDisplayLabel),
       template: templateForStockType(product.stockType, productTemplates),
     };
   }
@@ -348,14 +365,14 @@ export class ProductsService {
   /** Adds the photo URL from the product attachments. */
   private async withImages(products: Product[]): Promise<Product[]> {
     const images = await this.productImages();
-    return products.map((product) => ({
-      ...product,
-      imageUrl: images.get(product.id) ?? null,
-    }));
+    return products.map((product) => {
+      const imageUrls = images.get(product.id) ?? [];
+      return { ...product, imageUrl: imageUrls[0] ?? null, imageUrls };
+    });
   }
 
   /** Product id -> photo URL, from all attachments, cached like the other lists. */
-  private async productImages(): Promise<Map<string, string>> {
+  private async productImages(): Promise<Map<string, string[]>> {
     const cached = readCache(this.imageCache, "all");
     if (cached) {
       return cached;
@@ -365,7 +382,7 @@ export class ProductsService {
       detail: FLEXIBEE_ATTACHMENT_DETAIL,
       limit: "0",
     });
-    const images = toImageByProductId(rows);
+    const images = toImagesByProductId(rows);
     writeCache(this.imageCache, "all", images);
 
     return images;
@@ -421,6 +438,10 @@ export class ProductsService {
     return entries;
   }
 }
+
+/** Size and gramáž labels are shown in the specs, so they are not repeated as tags. */
+const isDisplayLabel = (label: string): boolean =>
+  !GSM_LABEL.test(label) && !WIDTH_LABEL.test(label);
 
 const readCache = <T>(cache: Map<string, Cached<T>>, key: string): T | null => {
   const entry = cache.get(key);

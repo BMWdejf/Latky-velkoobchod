@@ -26,6 +26,14 @@ export type Product = {
 export type ProductDetail = Product & {
   ean: string | null;
   template: ProductTemplate;
+  /** Long description as HTML. Sanitize before rendering. */
+  description: string | null;
+  /** Short description as plain text. */
+  shortDescription: string | null;
+  /** All photos, main photo first. */
+  imageUrls: string[];
+  /** Labels (štítky) for display. */
+  labels: string[];
 };
 
 /** Detail template keys. Keep in sync with apps/api `PRODUCT_TEMPLATES`. */
@@ -158,7 +166,15 @@ export const fetchProductDetail = async (
       return { status: "unavailable" };
     }
 
-    const product = (await response.json()) as ProductDetail;
+    const body = (await response.json()) as Partial<ProductDetail>;
+    // Defaults keep the page working while an older API is still running.
+    const product: ProductDetail = {
+      description: null,
+      shortDescription: null,
+      imageUrls: body.imageUrl ? [body.imageUrl] : [],
+      labels: [],
+      ...body,
+    } as ProductDetail;
     return { status: "ok", product };
   } catch {
     return { status: "unavailable" };
