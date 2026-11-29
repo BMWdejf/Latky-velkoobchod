@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { formatCzk, formatQuantity } from "@/lib/format";
 import type { Product, StockStatus } from "@/lib/products";
-import { AddToCart } from "./add-to-cart";
+import { AddOneToCart } from "./add-one-to-cart";
 
 /** Stock text; the caller checks that the visitor may see the stock. */
 const stockLabel = (
@@ -40,7 +40,6 @@ export function ProductCard({
   canOrder?: boolean;
 }) {
   const unit = product.unit ?? "ks";
-  const minOrder = product.minOrder ?? 1;
   // An anonymous visitor gets neither price nor stock from the API.
   const { stock, stockStatus, unitPrice } = product;
 
@@ -120,9 +119,21 @@ export function ProductCard({
               .
             </p>
           ) : (
-            <>
-              <div className="flex items-baseline justify-between gap-2">
-                <p className="text-xs text-ink-muted">Velkoobchodní cena</p>
+            <div className="flex items-baseline justify-between gap-2">
+              <p className="text-xs text-ink-muted">Velkoobchodní cena</p>
+              {product.hasVariants && product.fromPrice !== null ? (
+                // A set: always the lowest price of its variants, never the price of the set itself.
+                <p className="font-bold text-foreground">
+                  <span className="text-xs font-normal text-ink-muted">
+                    od{" "}
+                  </span>
+                  {formatCzk(product.fromPrice)}
+                  <span className="text-xs font-normal text-ink-muted">
+                    {" "}
+                    / ks bez DPH
+                  </span>
+                </p>
+              ) : (
                 <p className="font-bold text-foreground">
                   {formatCzk(unitPrice)}
                   <span className="text-xs font-normal text-ink-muted">
@@ -130,22 +141,25 @@ export function ProductCard({
                     / {unit} bez DPH
                   </span>
                 </p>
-              </div>
-
-              {canOrder ? (
-                <AddToCart
-                  productId={product.id}
-                  productName={product.name}
-                  unit={product.unit}
-                  step={minOrder}
-                />
-              ) : (
-                <p className="rounded-sm bg-[#fdf3e0] px-3 py-2.5 text-center text-xs text-[#8a5a00]">
-                  Objednávat můžete po schválení účtu.
-                </p>
               )}
-            </>
+            </div>
           )}
+
+          {product.hasVariants ? (
+            // A set (e.g. bed linen): the variant is chosen on the detail page.
+            <Link
+              href={productHref(product)}
+              className="flex h-10 items-center justify-center rounded-sm bg-brand px-3 text-sm font-semibold text-primary-foreground"
+            >
+              Vybrat variantu
+            </Link>
+          ) : canOrder ? (
+            <AddOneToCart productId={product.id} />
+          ) : unitPrice !== null ? (
+            <p className="rounded-sm bg-[#fdf3e0] px-3 py-2.5 text-center text-xs text-[#8a5a00]">
+              Objednávat můžete po schválení účtu.
+            </p>
+          ) : null}
         </div>
       </div>
     </article>

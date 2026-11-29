@@ -70,7 +70,17 @@ describe("what each viewer may see", () => {
       stockStatus: null,
       notice: null,
     });
-    expect(productForViewer(product, "pending")).toEqual(product);
+    expect(productForViewer(product, "pending")).toEqual({
+      ...product,
+      fromPrice: null,
+    });
+  });
+
+  it("hides the lowest variant price ('od …') from anonymous visitors like any other price", () => {
+    const set = { ...product, fromPrice: 500 };
+    expect(productForViewer(set, "anonymous").fromPrice).toBeNull();
+    expect(productForViewer(set, "pending").fromPrice).toBe(500);
+    expect(productForViewer(set, "approved").fromPrice).toBe(500);
   });
 
   it("hides set prices, stock and tiers from anonymous, tiers from pending", () => {

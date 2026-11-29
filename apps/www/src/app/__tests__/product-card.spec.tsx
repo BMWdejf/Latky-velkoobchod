@@ -1,8 +1,9 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { Product } from "@/lib/products";
 
+const addToCartAction = jest.fn();
 jest.mock("../kosik/actions", () => ({
-  addToCartAction: jest.fn(),
+  addToCartAction: (...args: unknown[]) => addToCartAction(...args),
   setCartQuantityAction: jest.fn(),
   removeFromCartAction: jest.fn(),
 }));
@@ -24,6 +25,8 @@ const product: Product = {
   imageUrl: null,
   notice: null,
   slug: "teplakovina-horcicova",
+  hasVariants: false,
+  fromPrice: null,
 };
 
 describe("ProductCard", () => {
@@ -65,31 +68,117 @@ describe("ProductCard", () => {
       />,
     );
 
-    expect(screen.getByRole("button", { name: "Do objednávky" })).toBeEnabled();
+    expect(
+      screen.getByRole("button", { name: "Přidat do objednávky" }),
+    ).toBeEnabled();
   });
 
   it("tells a customer who cannot order yet why", () => {
     render(<ProductCard product={product} />);
 
     expect(screen.getByText(/po schválení účtu/)).toBeVisible();
-    expect(screen.queryByRole("button", { name: "Do objednávky" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Přidat do objednávky" }),
+    ).toBeNull();
   });
 
-  it("changes the quantity by the minimum order and never goes below it", () => {
+  it("has no quantity stepper on the card", () => {
     render(<ProductCard product={product} canOrder />);
 
-    const quantity = screen.getByRole("status");
-    const decrease = screen.getByRole("button", { name: /Snížit množství/ });
+    expect(screen.queryByRole("button", { name: /Zvýšit množství/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Snížit množství/ })).toBeNull();
+  });
 
-    expect(quantity.textContent).toBe("10 m");
-    expect(decrease).toBeDisabled();
+  it("adds one piece of a product without variants to the cart", async () => {
+    addToCartAction.mockResolvedValue({ status: "ok" });
+    render(<ProductCard product={product} canOrder />);
 
-    fireEvent.click(screen.getByRole("button", { name: /Zvýšit množství/ }));
-    expect(quantity.textContent).toBe("20 m");
+    fireEvent.click(screen.getByRole("button", { name: "Přidat do objednávky" }));
 
-    fireEvent.click(decrease);
-    expect(quantity.textContent).toBe("10 m");
-    expect(decrease).toBeDisabled();
+    await waitFor(() => expect(addToCartAction).toHaveBeenCalled());
+    expect(addToCartAction).toHaveBeenCalledWith([
+      { productId: "10", quantity: 1, step: 1 },
+    ]);
+    expect(await screen.findByText(/Přidáno do košíku/)).toBeVisible();
+    expect(screen.getByRole("link", { name: "Zobrazit košík" })).toBeVisible();
+  });
+
+  it("shows why the product could not be added", async () => {
+    addToCartAction.mockResolvedValue({
+      status: "error",
+      message: "Tento produkt už není v nabídce.",
+    });
+    render(<ProductCard product={product} canOrder />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Přidat do objednávky" }));
+
+    expect(
+      await screen.findByText("Tento produkt už není v nabídce."),
+    ).toBeVisible();
+  });
+});
+
+describe("ProductCard with variants", () => {
+  const set = { ...product, hasVariants: true };
+
+  it("offers to choose a variant on the detail page instead of adding", () => {
+    render(<ProductCard product={set} canOrder />);
+
+    const link = screen.getByRole("link", { name: "Vybrat variantu" });
+    expect(link.getAttribute("href")).toBe("/teplakovina-horcicova");
+    expect(
+      screen.queryByRole("button", { name: "Přidat do objednávky" }),
+    ).toBeNull();
+  });
+
+  it("offers it to everybody, also to a visitor who is not signed in", () => {
+    render(
+      <ProductCard
+        product={{ ...set, unitPrice: null, stock: null, stockStatus: null }}
+      />,
+    );
+
+    expect(screen.getByRole("link", { name: "Vybrat variantu" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "přihlášení" })).toBeVisible();
+  });
+
+  it("shows the lowest price of the variants as 'od … Kč / ks bez DPH'", () => {
+    const { container } = render(
+      <ProductCard product={{ ...set, unitPrice: 900, fromPrice: 450 }} canOrder />,
+    );
+
+    expect(container.textContent).toMatch(/od\s450\sKč\s\/\sks bez DPH/);
+    // Never the price of the set itself.
+    expect(container.textContent).not.toMatch(/900/);
+  });
+
+  it("shows the price of a normal product as it is, without 'od'", () => {
+    const { container } = render(<ProductCard product={product} canOrder />);
+
+    expect(container.textContent).toMatch(/185\sKč\s\/\sm bez DPH/);
+    expect(container.textContent).not.toMatch(/\bod\s/);
+  });
+
+  it("shows no price to a visitor who is not signed in, also not the lowest one", () => {
+    const { container } = render(
+      <ProductCard
+        product={{
+          ...set,
+          unitPrice: null,
+          stock: null,
+          stockStatus: null,
+          fromPrice: null,
+        }}
+      />,
+    );
+
+    expect(container.textContent).not.toMatch(/Kč|\bod\s\d/);
+  });
+
+  it("does not add the set itself to the cart", () => {
+    render(<ProductCard product={set} canOrder />);
+
+    expect(addToCartAction).not.toHaveBeenCalled();
   });
 });
 

@@ -30,6 +30,8 @@ const product: Product = {
   imageUrl: null,
   notice: null,
   slug: "povleceni-luzni-kvety",
+  hasVariants: false,
+  fromPrice: null,
 };
 
 const hidden: Product = {

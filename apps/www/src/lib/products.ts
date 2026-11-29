@@ -25,6 +25,10 @@ export type Product = {
   notice: string | null;
   /** URL slug of the detail page (`/<slug>`). */
   slug: string;
+  /** The product is a set (e.g. bed linen): the variant is chosen on the detail page. */
+  hasVariants: boolean;
+  /** Lowest price of the variants of a set (without VAT) for "od … Kč"; null for other products and for visitors who are not signed in. */
+  fromPrice: number | null;
 };
 
 /** Mirrors `GET /products/:id` in apps/api: the public product plus its template. */

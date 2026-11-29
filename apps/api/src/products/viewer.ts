@@ -45,12 +45,14 @@ export const viewerTier = (
 /** Fields the viewer may not see are `null`. */
 export type ForViewer<T> = Omit<
   T,
-  "unitPrice" | "stock" | "stockStatus" | "notice"
+  "unitPrice" | "stock" | "stockStatus" | "notice" | "fromPrice"
 > & {
   unitPrice: number | null;
   stock: number | null;
   stockStatus: StockStatus | null;
   notice: string | null;
+  /** Lowest price of the variants of a set ("od …"); a price, so hidden like `unitPrice`. */
+  fromPrice: number | null;
 };
 
 type Priced = {
@@ -72,8 +74,12 @@ export const productForViewer = <T extends Priced>(
         stock: null,
         stockStatus: null,
         notice: null,
+        fromPrice: null,
       }
-    : product;
+    : {
+        ...product,
+        fromPrice: (product as { fromPrice?: number | null }).fromPrice ?? null,
+      };
 
 export type SetItemForViewer = Omit<
   SetItem,

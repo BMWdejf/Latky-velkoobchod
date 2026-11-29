@@ -86,7 +86,16 @@ export type ListProductsOptions = {
 export type PublicProduct = Omit<
   Product,
   "minStock" | "labels" | "description" | "imageUrls"
->;
+> & {
+  /** The product is a set (e.g. bed linen): the customer picks a variant on the detail page. */
+  hasVariants: boolean;
+  /**
+   * Lowest base price (without VAT) among the visible variants of a set, for
+   * "od … Kč"; null for a product that is not a set. Price, so it is hidden
+   * from visitors who are not signed in like `unitPrice`.
+   */
+  fromPrice: number | null;
+};
 
 /** Product detail: the public fields plus the template chosen for its stock type. */
 export type ProductDetail = PublicProduct & {
@@ -135,13 +144,22 @@ export type PublicSearchResult = Omit<SearchResult, "items"> & {
 };
 
 /** Strips admin-only fields and labels, and adds the stock text chosen by the admin rules. */
-const toPublic = (product: Product, rules: ProductRule[]): PublicProduct => {
+const toPublic = (
+  product: Product,
+  rules: ProductRule[],
+  fromPrice: number | null | undefined,
+): PublicProduct => {
   const {
     minStock: _adminOnly,
     labels: _internalLabels,
     ...publicFields
   } = product;
-  return { ...publicFields, notice: noticeFor(product, rules) };
+  return {
+    ...publicFields,
+    notice: noticeFor(product, rules),
+    hasVariants: fromPrice !== undefined,
+    fromPrice: fromPrice ?? null,
+  };
 };
 
 type PriceListTree = {
@@ -178,6 +196,7 @@ export class ProductsService {
   >();
   private readonly listCache = new Map<string, Cached<Product[]>>();
   private readonly treeCache = new Map<string, Cached<PriceListTree>>();
+  private readonly setCache = new Map<string, Cached<Map<string, string[]>>>();
   private readonly labelCache = new Map<
     string,
     Cached<Map<string, LabelDefinition>>
@@ -196,11 +215,12 @@ export class ProductsService {
     const visible = await this.withSlugs(
       await this.visibleProducts(warehouseId, rules),
     );
+    const variants = await this.productsWithVariants(visible);
 
     return {
       items: visible
         .slice(start, start + limit)
-        .map((product) => toPublic(product, rules)),
+        .map((product) => toPublic(product, rules, variants.get(product.id))),
       limit,
       start,
     };
@@ -246,10 +266,13 @@ export class ProductsService {
       await this.visibleProducts(warehouseId, rules),
     );
     const result = searchProducts(visible, query);
+    const variants = await this.productsWithVariants(visible);
 
     return {
       ...result,
-      items: result.items.map((product) => toPublic(product, rules)),
+      items: result.items.map((product) =>
+        toPublic(product, rules, variants.get(product.id)),
+      ),
     };
   }
 
@@ -268,10 +291,11 @@ export class ProductsService {
     if (!product) {
       return null;
     }
+    const variants = await this.productsWithVariants(visible);
     const definitions = await this.labelDefinitions();
     const codes = product.labels.filter(isDisplayLabel);
     return {
-      ...toPublic(product, rules),
+      ...toPublic(product, rules, variants.get(product.id)),
       description: product.description,
       imageUrls: product.imageUrls,
       labels: codes
@@ -289,6 +313,63 @@ export class ProductsService {
       setItems: await this.setItemsFor(product.id, warehouseId, rules),
       template: templateForGroup(product.group, productTemplates),
     };
+  }
+
+  /**
+   * Which sets exist and what they consist of, from the whole evidence
+   * `sady-a-komplety` in one request: set product id -> component ids. Cached
+   * like the other lists. A read error gives an empty map (no product is
+   * then a set, which only affects the label of the card button).
+   */
+  private async setComponents(): Promise<Map<string, string[]>> {
+    const cached = readCache(this.setCache, "all");
+    if (cached) {
+      return cached;
+    }
+    const components = new Map<string, string[]>();
+    try {
+      const rows = await this.flexibee.list("sady-a-komplety", {
+        detail: "custom:id,cenik,cenikSada",
+        limit: "0",
+      });
+      for (const row of rows) {
+        const parent = idFromRef(row["cenikSada@ref"]);
+        const component = idFromRef(row["cenik@ref"]);
+        if (parent && component) {
+          components.set(parent, [...(components.get(parent) ?? []), component]);
+        }
+      }
+    } catch {
+      return components;
+    }
+    writeCache(this.setCache, "all", components);
+    return components;
+  }
+
+  /**
+   * The given visible products that are sets with at least one visible
+   * component, with the lowest base price of those components (null when none
+   * has a price). A product that is not in the map is not a set.
+   */
+  private async productsWithVariants(
+    visible: Product[],
+  ): Promise<Map<string, number | null>> {
+    const byId = new Map(visible.map((product) => [product.id, product]));
+    const result = new Map<string, number | null>();
+    for (const [parent, components] of await this.setComponents()) {
+      if (!byId.has(parent)) {
+        continue;
+      }
+      const prices = components
+        .map((id) => byId.get(id))
+        .filter((product): product is Product => product !== undefined)
+        .map((product) => product.unitPrice)
+        .filter((price) => price > 0);
+      if (components.some((id) => byId.has(id))) {
+        result.set(parent, prices.length > 0 ? Math.min(...prices) : null);
+      }
+    }
+    return result;
   }
 
   /**
