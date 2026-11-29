@@ -6,24 +6,21 @@ import type { SetItem } from "@/lib/products";
 
 /**
  * "Konfigurace rozměrů a kusů": one row per item of the set with real stock,
- * MOQ and base price (without VAT). From 0 the stepper jumps to the MOQ, and
- * back to 0 below it; the quantity never exceeds the stock.
+ * MOQ and base price (without VAT). A row starts at its MOQ, and + / − add or
+ * remove one MOQ (multiples only). The number cannot be typed. There is no
+ * upper limit: most goods are pre-orders, so a row can be ordered with stock 0
+ * or with stock below the MOQ. The quantity never goes below the MOQ.
  */
 export function SetConfigurator({ items }: { items: SetItem[] }) {
   const [quantities, setQuantities] = useState<Record<string, number>>({});
-  const quantityOf = (item: SetItem) => quantities[item.id] ?? 0;
+  const quantityOf = (item: SetItem) => quantities[item.id] ?? item.moq;
 
   const change = (item: SetItem, next: number) =>
     setQuantities((current) => ({ ...current, [item.id]: next }));
 
-  const increase = (item: SetItem) => {
-    const current = quantityOf(item);
-    change(item, Math.min(current === 0 ? item.moq : current + 1, item.stock));
-  };
-  const decrease = (item: SetItem) => {
-    const current = quantityOf(item);
-    change(item, current <= item.moq ? 0 : current - 1);
-  };
+  const increase = (item: SetItem) => change(item, quantityOf(item) + item.moq);
+  const decrease = (item: SetItem) =>
+    change(item, Math.max(quantityOf(item) - item.moq, item.moq));
 
   const totalPieces = items.reduce((sum, item) => sum + quantityOf(item), 0);
   const totalPrice = items.reduce(
@@ -46,7 +43,6 @@ export function SetConfigurator({ items }: { items: SetItem[] }) {
       <ul className="flex flex-col gap-2">
         {items.map((item) => {
           const quantity = quantityOf(item);
-          const soldOut = item.stock === 0;
           return (
             <li
               key={item.id}
@@ -68,7 +64,7 @@ export function SetConfigurator({ items }: { items: SetItem[] }) {
                   <button
                     type="button"
                     aria-label={`Ubrat ${item.name}`}
-                    disabled={quantity === 0}
+                    disabled={quantity <= item.moq}
                     onClick={() => decrease(item)}
                     className="px-3 py-1 disabled:opacity-40"
                   >
@@ -80,7 +76,6 @@ export function SetConfigurator({ items }: { items: SetItem[] }) {
                   <button
                     type="button"
                     aria-label={`Přidat ${item.name}`}
-                    disabled={soldOut || quantity >= item.stock}
                     onClick={() => increase(item)}
                     className="px-3 py-1 disabled:opacity-40"
                   >
