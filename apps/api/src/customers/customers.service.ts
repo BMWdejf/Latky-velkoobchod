@@ -7,6 +7,7 @@ import type { Pool } from "pg";
 import { DATABASE_POOL } from "../database/database.module";
 import { FlexibeeClient } from "../flexibee/flexibee.client";
 import { EMAIL_PATTERN, type RegistrationInput } from "./customer";
+import { type FlexibeeMatch, matchFlexibee } from "./flexibee-match";
 
 /** `verified` = confirmed in ARES/VIES, `pending` = the company details were typed in and a person checks them. */
 export type Verification = "verified" | "pending";
@@ -18,6 +19,7 @@ export type NewCustomer = {
   ico: string | null;
   vatId: string | null;
   verification: Verification;
+  flexibee: FlexibeeMatch;
   ip: string | null;
 };
 
@@ -38,13 +40,10 @@ export class CustomersService {
     private readonly flexibee: FlexibeeClient,
   ) {}
 
-  /**
-   * True when the IČO, the VAT number or the e-mail is already known: in
-   * our customers or in the Flexibee address book / contacts.
-   */
-  async exists(identity: Identity): Promise<boolean> {
+  /** True when a registration with this IČO, VAT number or e-mail is already stored. */
+  async registered(identity: Identity): Promise<boolean> {
     await this.ensureSchema();
-    const local = await this.pool.query(
+    const result = await this.pool.query(
       `SELECT 1 FROM customers
         WHERE ($1::text IS NOT NULL AND lower(email) = lower($1))
            OR ($2::text IS NOT NULL AND ico = $2)
@@ -52,10 +51,15 @@ export class CustomersService {
         LIMIT 1`,
       [identity.email, identity.ico, identity.vatId],
     );
-    if ((local.rowCount ?? 0) > 0) {
-      return true;
-    }
+    return (result.rowCount ?? 0) > 0;
+  }
 
+  /**
+   * Looks the company (IČO, DIČ) and the e-mail up in the Flexibee address
+   * book and contacts. A known company does not block the registration: it
+   * is stored with the Flexibee id so a person can link the account to it.
+   */
+  async matchInFlexibee(identity: Identity): Promise<FlexibeeMatch> {
     // Only plain values go into the filter: a value with any other character
     // (quote, space, slash, ...) is not looked up instead of being escaped.
     const safe = (value: string | null, pattern: RegExp): string | null =>
@@ -67,26 +71,30 @@ export class CustomersService {
     const company = [
       ico ? `ic = '${ico}'` : null,
       vatId ? `dic = '${vatId}'` : null,
-      email ? `email = '${email}'` : null,
-    ]
-      .filter((part): part is string => part !== null)
-      .join(" or ");
-    if (company === "") {
-      return false;
-    }
-    const [companies, contacts] = await Promise.all([
-      this.flexibee.list(`adresar/(${company})`, {
-        detail: "custom:id",
-        limit: "1",
-      }),
+    ].filter((part): part is string => part !== null);
+
+    const none: Promise<Array<Record<string, unknown>>> = Promise.resolve([]);
+    const [companies, contacts, byEmail] = await Promise.all([
+      company.length > 0
+        ? this.flexibee.list(`adresar/(${company.join(" or ")})`, {
+            detail: "custom:id,email",
+            limit: "1",
+          })
+        : none,
       email
         ? this.flexibee.list(`kontakt/(email = '${email}')`, {
+            detail: "custom:id,firma",
+            limit: "5",
+          })
+        : none,
+      email
+        ? this.flexibee.list(`adresar/(email = '${email}')`, {
             detail: "custom:id",
             limit: "1",
           })
-        : Promise.resolve([]),
+        : none,
     ]);
-    return companies.length > 0 || contacts.length > 0;
+    return matchFlexibee({ companies, contacts, byEmail, email });
   }
 
   async create(customer: NewCustomer): Promise<string> {
@@ -96,9 +104,10 @@ export class CustomersService {
       `INSERT INTO customers
          (status, verification, mode, company_name, company_address, ico, vat_id,
           country_code, delivery_address, contact_name, position, email, phone,
-          activity, annual_volume, wants_samples, marketing_consent, ip)
+          activity, annual_volume, wants_samples, marketing_consent, ip,
+          flexibee_id, flexibee_match)
        VALUES ('pending', $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12,
-               $13, $14, $15, $16, $17)
+               $13, $14, $15, $16, $17, $18, $19)
        RETURNING id::text`,
       [
         customer.verification,
@@ -118,9 +127,26 @@ export class CustomersService {
         r.wantsSamples,
         r.marketingConsent,
         customer.ip,
+        customer.flexibee.flexibeeId,
+        customer.flexibee.match,
       ],
     );
     return result.rows[0]?.id ?? "";
+  }
+
+  /** The registration of a signed-in account, or null when it has none. */
+  async findByAuthUser(
+    authUserId: string,
+  ): Promise<{ status: string; companyName: string } | null> {
+    await this.ensureSchema();
+    const result = await this.pool.query<{
+      status: string;
+      company_name: string;
+    }>("SELECT status, company_name FROM customers WHERE auth_user_id = $1", [
+      authUserId,
+    ]);
+    const row = result.rows[0];
+    return row ? { status: row.status, companyName: row.company_name } : null;
   }
 
   /** Connects the stored customer with the account in Neon Auth. */
@@ -173,8 +199,10 @@ export class CustomersService {
            wants_samples boolean NOT NULL DEFAULT false,
            marketing_consent boolean NOT NULL DEFAULT false,
            flexibee_id text,
+           flexibee_match text NOT NULL DEFAULT 'none',
            ip text
          );
+         ALTER TABLE customers ADD COLUMN IF NOT EXISTS flexibee_match text NOT NULL DEFAULT 'none';
          CREATE UNIQUE INDEX IF NOT EXISTS customers_email_key ON customers (lower(email));
          CREATE INDEX IF NOT EXISTS customers_ico_idx ON customers (ico);
          CREATE INDEX IF NOT EXISTS customers_vat_idx ON customers (vat_id)`,

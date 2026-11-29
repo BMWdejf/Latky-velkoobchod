@@ -11,6 +11,11 @@ export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
   "health",
   "api",
   "produkt",
+  "registrace",
+  "prihlaseni",
+  "zapomenute-heslo",
+  "obnova-hesla",
+  "ucet",
 ]);
 
 export const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
