@@ -7,6 +7,11 @@ import {
 import type { Pool } from "pg";
 import { DATABASE_POOL } from "../database/database.module";
 import {
+  type CheckoutSettings,
+  DEFAULT_CHECKOUT_SETTINGS,
+  storedCheckoutSettings,
+} from "../checkout/checkout-settings";
+import {
   DEFAULT_INQUIRY_SETTINGS,
   type InquirySettings,
   storedInquirySettings,
@@ -33,6 +38,8 @@ export type AppSettings = {
   productTemplates: ProductTemplateSettings;
   /** Inquiry form: captcha and e-mail. Contains secrets, never send it to the admin as is. */
   inquiry: InquirySettings;
+  /** Deliveries and payments the cart offers, and the free delivery limit. */
+  checkout: CheckoutSettings;
 };
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -40,6 +47,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   rules: [],
   productTemplates: DEFAULT_PRODUCT_TEMPLATE_SETTINGS,
   inquiry: DEFAULT_INQUIRY_SETTINGS,
+  checkout: DEFAULT_CHECKOUT_SETTINGS,
 };
 
 const SETTINGS_KEY = "app";
@@ -187,6 +195,7 @@ const normalize = (value: unknown, key: Buffer | null): AppSettings => {
     rules: storedRules(source.rules),
     productTemplates: storedProductTemplates(source.productTemplates),
     inquiry: decryptInquiry(storedInquirySettings(source.inquiry), key),
+    checkout: storedCheckoutSettings(source.checkout),
   };
 };
 

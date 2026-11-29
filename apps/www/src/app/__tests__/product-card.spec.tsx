@@ -1,5 +1,11 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import type { Product } from "@/lib/products";
+
+jest.mock("../kosik/actions", () => ({
+  addToCartAction: jest.fn(),
+  setCartQuantityAction: jest.fn(),
+  removeFromCartAction: jest.fn(),
+}));
 import { ProductCard } from "../_components/product-card";
 
 const product: Product = {
@@ -49,30 +55,41 @@ describe("ProductCard", () => {
     );
 
     expect(screen.getByText("Vyprodáno")).toBeVisible();
-    expect(
-      screen.getByRole("button", { name: "Upozornit na naskladnění" }),
-    ).toBeDisabled();
   });
 
-  it("keeps the quantity stepper at or above the minimum order", () => {
+  it("lets an approved customer order even sold-out goods (pre-order)", () => {
+    render(
+      <ProductCard
+        product={{ ...product, stock: 0, stockStatus: "out_of_stock" }}
+        canOrder
+      />,
+    );
+
+    expect(screen.getByRole("button", { name: "Do objednávky" })).toBeEnabled();
+  });
+
+  it("tells a customer who cannot order yet why", () => {
     render(<ProductCard product={product} />);
 
-    const quantity = screen.getByRole("spinbutton", {
-      name: /Množství v m/,
-    });
-    const decrease = screen.getByRole("button", {
-      name: /Snížit množství/,
-    });
+    expect(screen.getByText(/po schválení účtu/)).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Do objednávky" })).toBeNull();
+  });
 
-    expect(quantity).toHaveValue(10);
+  it("changes the quantity by the minimum order and never goes below it", () => {
+    render(<ProductCard product={product} canOrder />);
+
+    const quantity = screen.getByRole("status");
+    const decrease = screen.getByRole("button", { name: /Snížit množství/ });
+
+    expect(quantity.textContent).toBe("10 m");
     expect(decrease).toBeDisabled();
 
     fireEvent.click(screen.getByRole("button", { name: /Zvýšit množství/ }));
-    expect(quantity).toHaveValue(11);
+    expect(quantity.textContent).toBe("20 m");
 
     fireEvent.click(decrease);
-    fireEvent.click(decrease);
-    expect(quantity).toHaveValue(10);
+    expect(quantity.textContent).toBe("10 m");
+    expect(decrease).toBeDisabled();
   });
 });
 

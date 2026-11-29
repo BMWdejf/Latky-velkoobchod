@@ -1,5 +1,6 @@
 import { AlertCircle } from "lucide-react";
 import { fetchProducts } from "@/lib/products";
+import { getViewerTier } from "@/lib/viewer";
 import { ProductCard } from "./product-card";
 
 const PAGE_SIZE = 6;
@@ -9,6 +10,7 @@ const categories = ["Všechny materiály", "Teplákovina", "Úplety", "Povlečen
 /** Server component: loads the catalog from apps/api and renders it. */
 export async function ProductCatalog() {
   const result = await fetchProducts(PAGE_SIZE);
+  const canOrder = (await getViewerTier()) === "approved";
 
   return (
     <section
@@ -57,7 +59,7 @@ export async function ProductCatalog() {
         <ul className="mt-8 grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-3 lg:gap-6">
           {result.page.items.map((product) => (
             <li key={product.id}>
-              <ProductCard product={product} />
+              <ProductCard product={product} canOrder={canOrder} />
             </li>
           ))}
         </ul>

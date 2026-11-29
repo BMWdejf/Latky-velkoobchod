@@ -5,6 +5,12 @@ jest.mock("../_product-templates/inquiry-actions", () => ({
 }));
 
 import type { Product, SetItem } from "@/lib/products";
+
+jest.mock("../kosik/actions", () => ({
+  addToCartAction: jest.fn(),
+  setCartQuantityAction: jest.fn(),
+  removeFromCartAction: jest.fn(),
+}));
 import { ProductCard } from "../_components/product-card";
 import { SetConfigurator } from "../_product-templates/set-configurator";
 

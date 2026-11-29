@@ -91,12 +91,18 @@ export function SearchEmpty({ state }: { state: SearchState }) {
   );
 }
 
-export function SearchGrid({ items }: { items: Product[] }) {
+export function SearchGrid({
+  items,
+  canOrder,
+}: {
+  items: Product[];
+  canOrder: boolean;
+}) {
   return (
     <ul className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-3 lg:gap-6">
       {items.map((product) => (
         <li key={product.id}>
-          <ProductCard product={product} />
+          <ProductCard product={product} canOrder={canOrder} />
         </li>
       ))}
     </ul>

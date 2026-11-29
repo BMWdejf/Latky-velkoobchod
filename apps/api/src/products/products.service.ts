@@ -107,6 +107,20 @@ export type ProductDetail = PublicProduct & {
   setItems: SetItem[];
 };
 
+/** A product as the cart prices it. */
+export type CartProduct = {
+  id: string;
+  slug: string;
+  sku: string;
+  name: string;
+  unit: string | null;
+  imageUrl: string | null;
+  /** Base price without VAT. */
+  unitPrice: number;
+  /** Cheaper prices from a higher quantity, lowest quantity first. */
+  tiers: PriceTier[];
+};
+
 /** A goods group code and how many products carry it. */
 export type GroupOption = { code: string; count: number };
 
@@ -190,6 +204,39 @@ export class ProductsService {
       limit,
       start,
     };
+  }
+
+  /**
+   * What the cart needs of the given products: only those that are visible on
+   * the web (exported to the e-shop, not hidden by the rules), with their
+   * quantity price tiers. Others are missing from the map.
+   */
+  async cartProducts(ids: string[]): Promise<Map<string, CartProduct>> {
+    const wanted = new Set(ids);
+    if (wanted.size === 0) {
+      return new Map();
+    }
+    const { warehouseId, rules } = await this.settings.get();
+    const found = (
+      await this.withSlugs(await this.visibleProducts(warehouseId, rules))
+    ).filter((product) => wanted.has(product.id));
+    const tiers = await this.priceTiers(found.map((product) => product.id));
+
+    return new Map(
+      found.map((product) => [
+        product.id,
+        {
+          id: product.id,
+          slug: product.slug,
+          sku: product.sku,
+          name: product.name,
+          unit: product.unit,
+          imageUrl: product.imageUrl,
+          unitPrice: product.unitPrice,
+          tiers: tiers.get(product.id) ?? [],
+        },
+      ]),
+    );
   }
 
   /** Public search over the visible products: filters, facet counts and paging. */

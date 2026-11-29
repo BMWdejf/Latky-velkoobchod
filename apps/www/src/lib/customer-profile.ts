@@ -4,6 +4,7 @@ import { apiBaseUrl, internalHeaders } from "./internal-api";
 
 /** Mirrors `CustomerProfile` of `GET /customers/by-auth-user/:id` in apps/api. */
 export type CustomerProfile = {
+  id: string;
   status: string;
   companyName: string;
   companyAddress: string;

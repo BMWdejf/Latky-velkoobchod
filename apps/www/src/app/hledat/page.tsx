@@ -38,7 +38,9 @@ export default async function SearchPage({ searchParams }: PageProps) {
   const state: SearchState = readSearchState(await searchParams);
   const result = await searchProducts(toApiParams(state));
   // Price and stock filters and sorts only make sense for a signed-in customer.
-  const showPrices = (await getViewerTier()) !== "anonymous";
+  const tier = await getViewerTier();
+  const showPrices = tier !== "anonymous";
+  const canOrder = tier === "approved";
 
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
@@ -51,6 +53,7 @@ export default async function SearchPage({ searchParams }: PageProps) {
             state={state}
             result={result.result}
             showPrices={showPrices}
+            canOrder={canOrder}
           />
         ) : (
           <p
@@ -102,10 +105,12 @@ function Results({
   state,
   result,
   showPrices,
+  canOrder,
 }: {
   state: SearchState;
   result: Result;
   showPrices: boolean;
+  canOrder: boolean;
 }) {
   const categoryCount = result.categories.filter(
     (category) => category.key !== "all" && category.count > 0,
@@ -173,7 +178,7 @@ function Results({
             showPrices={showPrices}
           />
           {result.items.length > 0 ? (
-            <SearchGrid items={result.items} />
+            <SearchGrid items={result.items} canOrder={canOrder} />
           ) : (
             <SearchEmpty state={state} />
           )}

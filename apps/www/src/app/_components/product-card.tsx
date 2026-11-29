@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { formatCzk, formatQuantity } from "@/lib/format";
 import type { Product, StockStatus } from "@/lib/products";
-import { QuantityStepper } from "./quantity-stepper";
+import { AddToCart } from "./add-to-cart";
 
 /** Stock text; the caller checks that the visitor may see the stock. */
 const stockLabel = (
@@ -31,10 +31,16 @@ const stockClasses: Record<StockStatus, string> = {
 export const productHref = (product: Product): string =>
   `/${encodeURIComponent(product.slug)}`;
 
-export function ProductCard({ product }: { product: Product }) {
+export function ProductCard({
+  product,
+  canOrder = false,
+}: {
+  product: Product;
+  /** An approved customer can put the product in the cart. */
+  canOrder?: boolean;
+}) {
   const unit = product.unit ?? "ks";
   const minOrder = product.minOrder ?? 1;
-  const isAvailable = product.stockStatus !== "out_of_stock";
   // An anonymous visitor gets neither price nor stock from the API.
   const { stock, stockStatus, unitPrice } = product;
 
@@ -126,22 +132,18 @@ export function ProductCard({ product }: { product: Product }) {
                 </p>
               </div>
 
-              <div className="flex items-center gap-2">
-                <QuantityStepper
+              {canOrder ? (
+                <AddToCart
+                  productId={product.id}
                   productName={product.name}
-                  min={minOrder}
                   unit={product.unit}
+                  step={minOrder}
                 />
-                <button
-                  type="button"
-                  disabled
-                  className="h-10 flex-1 rounded-sm bg-brand px-3 text-sm font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  {isAvailable
-                    ? "Do objednávky (brzy)"
-                    : "Upozornit na naskladnění"}
-                </button>
-              </div>
+              ) : (
+                <p className="rounded-sm bg-[#fdf3e0] px-3 py-2.5 text-center text-xs text-[#8a5a00]">
+                  Objednávat můžete po schválení účtu.
+                </p>
+              )}
             </>
           )}
         </div>

@@ -1,4 +1,4 @@
-import { QuantityStepper } from "@/app/_components/quantity-stepper";
+import { AddToCart } from "@/app/_components/add-to-cart";
 import { formatCzk } from "@/lib/format";
 import type { ProductDetail } from "@/lib/products";
 import {
@@ -96,23 +96,17 @@ export function FabricTemplate({ product }: { product: ProductDetail }) {
               <Description html={product.description} />
             </div>
 
-            {product.unitPrice !== null ? (
-              <div className="flex flex-wrap items-center gap-3 lg:h-[52px] lg:flex-nowrap">
-                <QuantityStepper
-                  productName={product.name}
-                  min={product.minOrder ?? 1}
-                  unit={product.unit}
-                />
-                <button
-                  type="button"
-                  disabled
-                  className="h-10 flex-1 rounded-sm bg-brand px-3 text-sm font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  {product.stockStatus !== "out_of_stock"
-                    ? "Do objednávky (brzy)"
-                    : "Upozornit na naskladnění"}
-                </button>
-              </div>
+            {product.viewer === "approved" ? (
+              <AddToCart
+                productId={product.id}
+                productName={product.name}
+                unit={product.unit}
+                step={product.minOrder ?? 1}
+              />
+            ) : product.viewer === "pending" ? (
+              <p className="rounded-sm bg-[#fdf3e0] px-3 py-2.5 text-sm text-[#8a5a00]">
+                Objednávat můžete po schválení účtu.
+              </p>
             ) : null}
           </div>
         </div>
