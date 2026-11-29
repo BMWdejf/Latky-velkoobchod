@@ -199,6 +199,13 @@ export function RegistrationForm({ siteKey }: RegistrationFormProps) {
           Údaje zkontrolujeme a váš B2B účet aktivujeme do 30 minut v pracovní
           době. Poté se můžete přihlásit e-mailem a heslem, které jste zadali.
         </p>
+        <p className="text-sm text-[#414845]">
+          Na váš e-mail jsme poslali ověřovací kód.{" "}
+          <a href="/overeni-emailu" className="font-semibold text-[#1e3f35] underline">
+            Zadejte ho zde
+          </a>
+          .
+        </p>
         <a href="/" className="self-start text-sm font-semibold text-[#1e3f35] underline">
           Zpět na katalog
         </a>

@@ -14,12 +14,12 @@ export const metadata: Metadata = {
 export default async function SignInPage({
   searchParams,
 }: {
-  searchParams: Promise<{ obnoveno?: string }>;
+  searchParams: Promise<{ obnoveno?: string; overeno?: string }>;
 }) {
   if (await getCustomerUser()) {
     redirect("/ucet");
   }
-  const { obnoveno } = await searchParams;
+  const { obnoveno, overeno } = await searchParams;
 
   return (
     <AuthShell
@@ -27,7 +27,9 @@ export default async function SignInPage({
       intro={
         obnoveno
           ? "Heslo je změněno. Přihlaste se novým heslem."
-          : "Zadejte e-mail a heslo, které jste uvedli při registraci."
+          : overeno
+            ? "E-mail je ověřen. Nyní se můžete přihlásit."
+            : "Zadejte e-mail a heslo, které jste uvedli při registraci."
       }
     >
       <LoginForm />

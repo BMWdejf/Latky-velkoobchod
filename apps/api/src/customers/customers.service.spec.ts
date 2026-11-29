@@ -32,13 +32,23 @@ const row = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-const setup = (customer: Record<string, unknown>, updatedRows = 1) => {
+const setup = (
+  customer: Record<string, unknown>,
+  updatedRows = 1,
+  account: { email: string; verified: boolean } | null = null,
+) => {
   const updates: unknown[][] = [];
   const pool = {
     query: jest.fn(async (sql: string, params?: unknown[]) => {
       if (sql.startsWith("UPDATE customers SET status")) {
         updates.push(params ?? []);
         return { rows: [], rowCount: updatedRows };
+      }
+      if (sql.includes("neon_auth")) {
+        return {
+          rows: account ? [{ customer_id: "1", ...account }] : [],
+          rowCount: account ? 1 : 0,
+        };
       }
       if (sql.includes("FROM customers WHERE id")) {
         return { rows: [customer], rowCount: 1 };
@@ -59,13 +69,60 @@ beforeAll(() => {
 });
 
 describe("CustomersService.approve", () => {
-  it("links to the Flexibee company found at registration without creating anything", async () => {
-    const { service, create, updates } = setup(
-      row({ flexibee_id: "13494", flexibee_match: "email_claimed" }),
-    );
+  const found = { flexibee_id: "13494", flexibee_match: "email_claimed" };
+  const verified = { email: "nakup@firma.cz", verified: true };
+
+  it("links on its own only when the match is safe: verified account e-mail equal to the typed one", async () => {
+    const { service, create, updates } = setup(row(found), 1, verified);
     await service.approve("1");
     expect(create).not.toHaveBeenCalled();
     expect(updates[0]).toEqual(["1", "13494"]);
+  });
+
+  it("asks for a confirmation when the account e-mail is not verified", async () => {
+    const { service, create, updates } = setup(row(found), 1, {
+      ...verified,
+      verified: false,
+    });
+    await expect(service.approve("1")).rejects.toBeInstanceOf(ConflictException);
+    expect(create).not.toHaveBeenCalled();
+    expect(updates).toHaveLength(0);
+  });
+
+  it("asks for a confirmation when the account e-mail differs from the typed one", async () => {
+    const { service } = setup(row(found), 1, { ...verified, email: "jiny@firma.cz" });
+    await expect(service.approve("1")).rejects.toBeInstanceOf(ConflictException);
+  });
+
+  it("never links a company found by e-mail only (review) without a confirmation", async () => {
+    const { service, updates } = setup(
+      row({ flexibee_id: "99", flexibee_match: "review" }),
+      1,
+      verified,
+    );
+    await expect(service.approve("1")).rejects.toBeInstanceOf(ConflictException);
+    expect(updates).toHaveLength(0);
+  });
+
+  it("links after the admin confirms exactly that Flexibee id", async () => {
+    const { service, updates } = setup(row({ flexibee_id: "99", flexibee_match: "review" }));
+    await service.approve("1", { flexibeeId: "99" });
+    expect(updates[0]).toEqual(["1", "99"]);
+  });
+
+  it("refuses a confirmation of a different Flexibee id", async () => {
+    const { service, updates } = setup(row({ flexibee_id: "99", flexibee_match: "review" }));
+    await expect(service.approve("1", { flexibeeId: "5" })).rejects.toBeInstanceOf(
+      ConflictException,
+    );
+    expect(updates).toHaveLength(0);
+  });
+
+  it("creates a new record when the admin asks for it, even if a company was found", async () => {
+    const { service, create, updates } = setup(row({ flexibee_id: "99", flexibee_match: "review" }));
+    create.mockResolvedValue("800");
+    await service.approve("1", { createNew: true });
+    expect(updates[0]).toEqual(["1", "800"]);
   });
 
   it("creates the company in Flexibee when it is new and links to it", async () => {
@@ -108,7 +165,7 @@ describe("CustomersService.approve", () => {
   });
 
   it("loses a race with another admin without a second change", async () => {
-    const { service } = setup(row({ flexibee_id: "5" }), 0);
+    const { service } = setup(row(), 0);
     await expect(service.approve("1")).rejects.toBeInstanceOf(
       ConflictException,
     );

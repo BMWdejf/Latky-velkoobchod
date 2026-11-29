@@ -4,8 +4,10 @@ import { useActionState } from "react";
 import {
   type AuthState,
   requestResetAction,
+  resendCodeAction,
   resetPasswordAction,
   signInCustomerAction,
+  verifyEmailAction,
 } from "./actions";
 
 const initial: AuthState = { status: "idle" };
@@ -85,5 +87,36 @@ export function ResetPasswordForm({ token }: { token: string }) {
         {pending ? "Ukládám…" : "Nastavit nové heslo"}
       </button>
     </form>
+  );
+}
+
+export function VerifyEmailForm() {
+  const [state, action, pending] = useActionState(verifyEmailAction, initial);
+  const [resent, resend, resending] = useActionState(resendCodeAction, initial);
+  return (
+    <div className="flex flex-col gap-4">
+      <form action={action} className="flex flex-col gap-4">
+        <label className={label}>
+          E-mail
+          <input name="email" type="email" required autoComplete="email" maxLength={254} className={field} />
+        </label>
+        <label className={label}>
+          Ověřovací kód z e-mailu
+          <input name="code" inputMode="numeric" autoComplete="one-time-code" required maxLength={10} pattern="\d{4,10}" className={field} />
+        </label>
+        <Message state={state} />
+        <button type="submit" disabled={pending} className={submit}>
+          {pending ? "Ověřuji…" : "Ověřit e-mail"}
+        </button>
+      </form>
+      <form action={resend} className="flex flex-col gap-2 border-t border-[#e2ddd5] pt-4">
+        <p className="text-xs text-[#414845]">Kód nepřišel? Zadejte e-mail výše a pošleme nový.</p>
+        <input name="email" type="email" required placeholder="E-mail" maxLength={254} className={field} />
+        <Message state={resent} />
+        <button type="submit" disabled={resending} className="self-start text-sm font-semibold text-[#1e3f35] underline disabled:opacity-60">
+          Poslat kód znovu
+        </button>
+      </form>
+    </div>
   );
 }

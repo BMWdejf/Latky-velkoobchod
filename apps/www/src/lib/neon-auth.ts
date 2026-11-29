@@ -18,6 +18,8 @@ export type AuthUser = {
 export type SignInResult =
   | { status: "ok"; cookie: string; user: AuthUser }
   | { status: "invalid" }
+  /** The password is right but the e-mail address is not verified yet. */
+  | { status: "unverified" }
   | { status: "unavailable" };
 
 const toAuthUser = (user: AuthUser): AuthUser => ({
@@ -54,7 +56,15 @@ export const signInWithEmail = async (
       cache: "no-store",
     });
 
-    if (response.status === 401 || response.status === 403) {
+    if (response.status === 403) {
+      const body = (await response.json().catch(() => null)) as {
+        code?: string;
+      } | null;
+      return body?.code === "EMAIL_NOT_VERIFIED"
+        ? { status: "unverified" }
+        : { status: "invalid" };
+    }
+    if (response.status === 401) {
       return { status: "invalid" };
     }
     if (!response.ok) {
@@ -257,5 +267,65 @@ export const signOutSession = async (
     });
   } catch {
     // the local cookie is removed anyway
+  }
+};
+
+export type EmailCodeResult =
+  | { status: "ok" }
+  /** Wrong, used or expired code (codes last 15 minutes). */
+  | { status: "invalid" }
+  | { status: "unavailable" };
+
+/** Confirms the e-mail address with the code Neon Auth sent. */
+export const verifyEmailCode = async (
+  email: string,
+  otp: string,
+  origin: string,
+): Promise<EmailCodeResult> => {
+  const base = authBaseUrl();
+  if (!base) {
+    return { status: "unavailable" };
+  }
+
+  try {
+    const response = await fetch(`${base}/email-otp/verify-email`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Origin: origin },
+      body: JSON.stringify({ email, otp }),
+      cache: "no-store",
+    });
+    if (response.ok) {
+      return { status: "ok" };
+    }
+    return response.status === 400 ||
+      response.status === 401 ||
+      response.status === 403
+      ? { status: "invalid" }
+      : { status: "unavailable" };
+  } catch {
+    return { status: "unavailable" };
+  }
+};
+
+/** Sends a new verification code. The answer is the same for unknown e-mails. */
+export const sendVerificationCode = async (
+  email: string,
+  origin: string,
+): Promise<{ status: "sent" | "unavailable" }> => {
+  const base = authBaseUrl();
+  if (!base) {
+    return { status: "unavailable" };
+  }
+
+  try {
+    const response = await fetch(`${base}/email-otp/send-verification-otp`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Origin: origin },
+      body: JSON.stringify({ email, type: "email-verification" }),
+      cache: "no-store",
+    });
+    return { status: response.ok ? "sent" : "unavailable" };
+  } catch {
+    return { status: "unavailable" };
   }
 };
