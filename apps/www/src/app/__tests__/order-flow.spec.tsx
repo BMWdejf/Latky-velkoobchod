@@ -116,7 +116,28 @@ describe("OrderPage", () => {
     phone: "+420",
     deliveryAddress: "Bucharova 1186/16, Praha 5",
     items: [
-      { productId: "168", sku: "TEP-010", name: "Teplákovina", unit: "m", quantity: 20, unitPrice: 185, lineTotal: 3700 },
+      {
+        productId: "168",
+        slug: "teplakovina",
+        imageUrl: "https://lh3.googleusercontent.com/d/abc=w200",
+        sku: "TEP-010",
+        name: "Teplákovina",
+        unit: "m",
+        quantity: 20,
+        unitPrice: 185,
+        lineTotal: 3700,
+      },
+      {
+        productId: "999",
+        slug: null,
+        imageUrl: null,
+        sku: "STARY",
+        name: "Produkt, který už není na webu",
+        unit: "ks",
+        quantity: 1,
+        unitPrice: 100,
+        lineTotal: 100,
+      },
     ],
   };
   const params = { params: Promise.resolve({ number: "VO-2026-0007" }) };
@@ -131,6 +152,31 @@ describe("OrderPage", () => {
     expect(container.textContent).toMatch(/4\s477\sKč/);
     expect(container.textContent).toMatch(/nakup@firma\.cz/);
     expect(screen.getByText("Zavolat")).toBeTruthy();
+  });
+
+  it("shows the photo of each product and links its name to the product detail", async () => {
+    order = stored;
+    render(await OrderPage(params));
+    const main = screen.getByRole("main");
+
+    const photo = screen.getByRole("img", { name: "Teplákovina" });
+    expect(photo.getAttribute("src")).toContain("lh3.googleusercontent.com/d/abc");
+
+    const link = Array.from(main.querySelectorAll("a")).find(
+      (a) => a.textContent === "Teplákovina",
+    );
+    expect(link?.getAttribute("href")).toBe("/teplakovina");
+  });
+
+  it("keeps the name of a product that is gone from the web, without a link or a photo", async () => {
+    order = stored;
+    render(await OrderPage(params));
+    const main = screen.getByRole("main");
+
+    expect(main.textContent).toMatch(/Produkt, který už není na webu/);
+    const links = Array.from(main.querySelectorAll("a")).map((a) => a.textContent);
+    expect(links).not.toContain("Produkt, který už není na webu");
+    expect(screen.queryByRole("img", { name: "Produkt, který už není na webu" })).toBeNull();
   });
 
   it("tells nothing about an order that is not the customer's", async () => {

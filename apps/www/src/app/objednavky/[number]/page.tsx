@@ -1,6 +1,7 @@
 export const dynamic = "force-dynamic";
 
 import type { Metadata } from "next";
+import Image from "next/image";
 import { notFound, redirect } from "next/navigation";
 import { formatCzk, formatQuantity } from "@/lib/format";
 import { fetchOrder } from "@/lib/orders";
@@ -51,10 +52,33 @@ export default async function OrderPage({
             {order.items.map((item) => (
               <li
                 key={`${item.productId}-${item.name}`}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.05)]"
+                className="flex items-center gap-4 rounded-[8px] bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.05)]"
               >
-                <div>
-                  <p className="font-semibold text-[#052920]">{item.name}</p>
+                <div className="relative size-20 shrink-0 overflow-hidden rounded-[4px] bg-[#f4ece8]">
+                  {item.imageUrl ? (
+                    <Image
+                      src={item.imageUrl}
+                      alt={item.name}
+                      fill
+                      sizes="80px"
+                      unoptimized
+                      className="object-cover"
+                    />
+                  ) : null}
+                </div>
+                <div className="flex-1">
+                  <p className="font-semibold text-[#052920]">
+                    {item.slug ? (
+                      <a
+                        href={`/${item.slug}`}
+                        className="underline decoration-[#c1c8c4] underline-offset-2 hover:decoration-[#052920]"
+                      >
+                        {item.name}
+                      </a>
+                    ) : (
+                      item.name
+                    )}
+                  </p>
                   <p className="text-xs text-[#414845]">
                     {item.sku ? `SKU: ${item.sku} · ` : ""}
                     {formatQuantity(item.quantity)} {item.unit ?? "ks"} ×{" "}

@@ -31,9 +31,16 @@ export const signInAction = async (
   if (result.status === "unavailable") {
     return { status: "error", message: "Přihlašovací služba není dostupná." };
   }
+  if (result.status === "unverified") {
+    // Neon Auth only says this for a correct password, so nothing is given away.
+    return {
+      status: "error",
+      message:
+        "E-mail účtu ještě není ověřen. Poslali jsme vám ověřovací kód, zadejte ho na stránce /overeni-emailu a pak se přihlaste.",
+    };
+  }
   if (
     result.status === "invalid" ||
-    result.status === "unverified" ||
     !isAdminRole(result.user) ||
     !isAllowedAdmin(result.user.email)
   ) {

@@ -6,6 +6,10 @@ import { apiBaseUrl, internalHeaders } from "./internal-api";
 /** Mirrors `CustomerOrder` of apps/api: an order without anything about Flexibee. */
 export type OrderItem = {
   productId: string;
+  /** Link to the product detail; null when the product is no longer offered. */
+  slug: string | null;
+  /** Photo of the product; null without one or when it is no longer offered. */
+  imageUrl: string | null;
   sku: string | null;
   name: string;
   unit: string | null;
