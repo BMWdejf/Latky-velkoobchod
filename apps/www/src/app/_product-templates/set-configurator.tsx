@@ -67,16 +67,6 @@ export function SetConfigurator({ items }: { items: SetItem[] }) {
                 <p className="text-xs text-[#414845]">
                   Skladem: {item.stock} sad · MOQ: {item.moq} ks
                 </p>
-                {item.tiers.length > 0 ? (
-                  <p className="text-xs text-[#414845]">
-                    {item.tiers
-                      .map(
-                        (tier) =>
-                          `od ${tier.from} ks: ${formatCzk(tier.price)}`,
-                      )
-                      .join(" · ")}
-                  </p>
-                ) : null}
               </div>
               <div className="flex items-center gap-3">
                 <span className="flex flex-col items-end">
