@@ -29,7 +29,13 @@ import {
   type SearchResult,
   searchProducts,
 } from "./product-search";
-import { type SetItem, toSetItems } from "./product-set";
+import {
+  PRICE_TIER_DETAIL,
+  type PriceTier,
+  type SetItem,
+  toPriceTiers,
+  toSetItems,
+} from "./product-set";
 import { uniqueSlugs } from "./product-slug";
 import {
   type ProductTemplate,
@@ -38,6 +44,7 @@ import {
 import {
   categoryPath,
   FLEXIBEE_TREE,
+  idFromRef,
   TREE_ASSIGNMENT_DETAIL,
   TREE_NODE_DETAIL,
   type TreeNode,
@@ -281,6 +288,11 @@ export class ProductsService {
         ]),
       );
 
+      const itemIds = set
+        .map((row) => idFromRef((row as Record<string, unknown>)["cenik@ref"]))
+        .filter((id): id is string => id !== null && visible.has(id));
+      const tiers = await this.priceTiers(itemIds);
+
       return toSetItems(set, (id) => {
         const product = visible.get(id);
         return product
@@ -289,12 +301,32 @@ export class ProductsService {
               unit: product.unit,
               stock: product.stock,
               unitPrice: product.unitPrice,
+              tiers: tiers.get(id) ?? [],
             }
           : undefined;
       });
     } catch {
       return [];
     }
+  }
+
+  /** Quantity price tiers of the given price list ids, read in one request. */
+  private async priceTiers(ids: string[]): Promise<Map<string, PriceTier[]>> {
+    const tiers = new Map<string, PriceTier[]>();
+    const safeIds = ids.filter((id) => /^\d{1,18}$/.test(id));
+    if (safeIds.length === 0) {
+      return tiers;
+    }
+
+    const filter = safeIds.map((id) => `id=${id}`).join(" or ");
+    const rows = await this.flexibee.list(`${PRODUCTS_ENTITY}/(${filter})`, {
+      detail: PRICE_TIER_DETAIL,
+      limit: "0",
+    });
+    for (const row of rows) {
+      tiers.set(String(row.id ?? ""), toPriceTiers(row));
+    }
+    return tiers;
   }
 
   /**
