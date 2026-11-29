@@ -32,7 +32,11 @@ import {
   parseRegistrationRequest,
   type RegistrationInput,
 } from "./customer";
-import { CustomersService, type Verification } from "./customers.service";
+import {
+  type CustomerProfile,
+  CustomersService,
+  type Verification,
+} from "./customers.service";
 
 /** Company checks call public registers, so they are limited per IP address. */
 const lookupLimiter = new RateLimiter(30, 10 * 60 * 1000);
@@ -182,7 +186,7 @@ export class CustomersController {
   @Get("by-auth-user/:authUserId")
   async byAuthUser(
     @Param("authUserId") authUserId: string,
-  ): Promise<{ status: string; companyName: string }> {
+  ): Promise<CustomerProfile> {
     const customer =
       authUserId.length <= 200
         ? await this.customers.findByAuthUser(authUserId)

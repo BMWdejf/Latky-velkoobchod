@@ -34,6 +34,19 @@ export type Identity = {
 
 export type CustomerStatus = "pending" | "approved" | "rejected";
 
+/** What a signed-in customer sees about their own company (profile page). */
+export type CustomerProfile = {
+  status: string;
+  companyName: string;
+  companyAddress: string;
+  ico: string | null;
+  vatId: string | null;
+  contactName: string;
+  position: string;
+  email: string;
+  phone: string;
+};
+
 /** A registration as the admin sees it. */
 export type StoredCustomer = {
   id: string;
@@ -377,18 +390,38 @@ export class CustomersService {
   }
 
   /** The registration of a signed-in account, or null when it has none. */
-  async findByAuthUser(
-    authUserId: string,
-  ): Promise<{ status: string; companyName: string } | null> {
+  async findByAuthUser(authUserId: string): Promise<CustomerProfile | null> {
     await this.ensureSchema();
     const result = await this.pool.query<{
       status: string;
       company_name: string;
-    }>("SELECT status, company_name FROM customers WHERE auth_user_id = $1", [
-      authUserId,
-    ]);
+      company_address: string;
+      ico: string | null;
+      vat_id: string | null;
+      contact_name: string;
+      position: string;
+      email: string;
+      phone: string;
+    }>(
+      `SELECT status, company_name, company_address, ico, vat_id, contact_name,
+              position, email, phone
+         FROM customers WHERE auth_user_id = $1`,
+      [authUserId],
+    );
     const row = result.rows[0];
-    return row ? { status: row.status, companyName: row.company_name } : null;
+    return row
+      ? {
+          status: row.status,
+          companyName: row.company_name,
+          companyAddress: row.company_address,
+          ico: row.ico,
+          vatId: row.vat_id,
+          contactName: row.contact_name,
+          position: row.position,
+          email: row.email,
+          phone: row.phone,
+        }
+      : null;
   }
 
   /** Connects the stored customer with the account in Neon Auth. */
