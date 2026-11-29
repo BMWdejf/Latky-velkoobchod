@@ -8,6 +8,7 @@ import {
   stockText,
 } from "./detail-parts";
 import { ProductGallery } from "./product-gallery";
+import { SetConfigurator } from "./set-configurator";
 
 /**
  * Bed linen detail template, 1:1 with the design (Figma export and the
@@ -119,10 +120,14 @@ export function BedLinenTemplate({ product }: { product: ProductDetail }) {
               className="flex flex-col gap-3"
             />
 
-            <StaticHtml
-              html={CONFIGURATOR_HTML}
-              className="flex flex-col gap-3 rounded-[16px] bg-white p-5"
-            />
+            {product.setItems.length > 0 ? (
+              <SetConfigurator items={product.setItems} />
+            ) : (
+              <StaticHtml
+                html={CONFIGURATOR_HTML}
+                className="flex flex-col gap-3 rounded-[16px] bg-white p-5"
+              />
+            )}
 
             <p className="text-sm text-[#414845]">
               {formatCzk(product.unitPrice)} / {unit} bez DPH ·{" "}

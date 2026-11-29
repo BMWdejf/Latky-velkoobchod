@@ -40,6 +40,21 @@ export type ProductDetail = Product & {
   details: ProductLabel[];
   /** Category names from the Flexibee price list tree, top category first. */
   categoryPath: string[];
+  /** Items of a set (size variants) with real stock, MOQ and base price. */
+  setItems: SetItem[];
+};
+
+/** One item of a set, e.g. a size variant. Mirrors `SetItem` in apps/api. */
+export type SetItem = {
+  id: string;
+  name: string;
+  unit: string | null;
+  /** Whole units on hand. */
+  stock: number;
+  /** Minimum order quantity (whole number). */
+  moq: number;
+  /** Base price without VAT. */
+  unitPrice: number;
 };
 
 /** A label as the API returns it: text and icon from the Flexibee dictionary. */
@@ -192,6 +207,7 @@ export const fetchProductDetail = async (
       usps: [],
       details: [],
       categoryPath: [],
+      setItems: [],
       ...body,
     } as ProductDetail;
     return { status: "ok", product };
