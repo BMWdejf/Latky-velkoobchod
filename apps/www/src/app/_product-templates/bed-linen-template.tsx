@@ -13,7 +13,7 @@ import { SetConfigurator } from "./set-configurator";
  * Bed linen detail template, 1:1 with the design (Figma export and the
  * approved screenshot). Texts that the export contains are used as they are.
  * Product data replaces them where the API has the value. Blocks without a
- * data source yet (pricing tiers, configurator, dezény) are plain HTML.
+ * data source yet (configurator) are plain HTML.
  */
 export function BedLinenTemplate({ product }: { product: ProductDetail }) {
   const badges = product.labels.filter((label) => label.defined);
@@ -44,16 +44,6 @@ export function BedLinenTemplate({ product }: { product: ProductDetail }) {
                 />
               }
             />
-
-            <div className="flex flex-col gap-3">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.55px] text-[#414845]">
-                Dostupné dezény a vzory metráže
-              </p>
-              <StaticHtml
-                html={PATTERN_VARIANTS_HTML}
-                className="grid grid-cols-3 gap-3"
-              />
-            </div>
 
             <ul className="grid grid-cols-1 gap-3 rounded-[8px] bg-[#faf2ee] p-4 shadow-[0_1px_2px_0_rgba(0,0,0,0.05)] sm:grid-cols-3">
               {usps.map((usp) => (
@@ -111,11 +101,6 @@ export function BedLinenTemplate({ product }: { product: ProductDetail }) {
                 </div>
               ))}
             </dl>
-
-            <StaticHtml
-              html={PRICE_TIERS_HTML}
-              className="flex flex-col gap-3"
-            />
 
             {product.setItems.length > 0 ? (
               <SetConfigurator
@@ -217,46 +202,6 @@ const SPEC_BOXES: SpecBox[] = [
 ];
 
 /** Static HTML from the design. Replace with data when the source exists. */
-const PATTERN_VARIANTS_HTML = `
-<a href="#" class="flex flex-col gap-2 rounded-[8px] border-2 border-[#052920] bg-white p-2">
-  <span class="h-[120px] rounded-[4px] bg-[#f4ece8]"></span>
-  <span class="text-sm font-semibold text-[#052920]">Luční květy</span>
-  <span class="text-xs text-[#414845]">Skladem: 340 sad</span>
-</a>
-<a href="#" class="flex flex-col gap-2 rounded-[8px] bg-white p-2">
-  <span class="h-[120px] rounded-[4px] bg-[#f4ece8]"></span>
-  <span class="text-sm font-semibold text-[#052920]">Šedý proužek</span>
-  <span class="text-xs text-[#414845]">Skladem: 195 sad</span>
-</a>
-<a href="#" class="flex flex-col gap-2 rounded-[8px] bg-white p-2">
-  <span class="h-[120px] rounded-[4px] bg-[#f4ece8]"></span>
-  <span class="text-sm font-semibold text-[#052920]">Modrá klasika</span>
-  <span class="text-xs text-[#414845]">Skladem: 220 sad</span>
-</a>`;
-
-const PRICE_TIERS_HTML = `
-<div class="flex items-baseline justify-between">
-  <p class="text-[11px] font-semibold uppercase tracking-[0.55px] text-[#052920]">Velkoobchodní cenové hladiny</p>
-  <p class="text-xs text-[#414845]">Bez DPH / za soupravu</p>
-</div>
-<div class="grid grid-cols-3 gap-3">
-  <div class="rounded-[8px] bg-white p-4 shadow-[0_1px_2px_0_rgba(0,0,0,0.05)]">
-    <p class="text-xs text-[#414845]">5–19 sad</p>
-    <p class="text-base font-semibold text-[#052920]">690 Kč</p>
-    <p class="text-xs text-[#414845]">Základní velkoobchod</p>
-  </div>
-  <div class="rounded-[8px] bg-white p-4 shadow-[0_1px_2px_0_rgba(0,0,0,0.05)]">
-    <p class="text-xs text-[#414845]">20–49 sad</p>
-    <p class="text-base font-semibold text-[#052920]">625 Kč</p>
-    <p class="text-xs text-[#414845]">Úspora 9 %</p>
-  </div>
-  <div class="rounded-[8px] bg-[#d6f0e4] p-4">
-    <p class="flex items-center justify-between text-xs text-[#414845]">50+ sad <span class="rounded-sm bg-[#052920] px-1.5 py-0.5 text-[10px] font-bold text-white">NET 60</span></p>
-    <p class="text-base font-semibold text-[#052920]">565 Kč</p>
-    <p class="text-xs text-[#414845]">Úspora 18 %</p>
-  </div>
-</div>`;
-
 const CONFIGURATOR_HTML = `
 <div class="flex items-baseline justify-between">
   <p class="text-[11px] font-semibold uppercase tracking-[0.55px] text-[#052920]">Konfigurace rozměrů a kusů</p>
