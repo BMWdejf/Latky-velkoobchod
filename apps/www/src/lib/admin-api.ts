@@ -184,16 +184,27 @@ export type AdminCustomer = {
   flexibeeMatch: "none" | "email_claimed" | "review";
   hasAccount: boolean;
   account: { email: string; emailVerified: boolean } | null;
+  autoLinkSafe: boolean;
   approvedAt: string | null;
+  /** Only on the answer to an approval: the customer was told by e-mail. */
+  emailSent?: boolean;
 };
 
 export const fetchCustomers = () =>
   adminRequest<AdminCustomer[]>("/customers");
 
-export const decideCustomer = (id: string, decision: "approve" | "reject") =>
-  adminRequest<AdminCustomer>(`/customers/${encodeURIComponent(id)}/${decision}`, {
-    method: "POST",
-  });
+/** `flexibeeId` confirms the link, `createNew` asks for a new Flexibee record instead. */
+export type ApprovalChoice = { flexibeeId?: string; createNew?: boolean };
+
+export const decideCustomer = (
+  id: string,
+  decision: "approve" | "reject",
+  choice: ApprovalChoice = {},
+) =>
+  adminRequest<AdminCustomer>(
+    `/customers/${encodeURIComponent(id)}/${decision}`,
+    { method: "POST", body: JSON.stringify(choice) },
+  );
 
 export const fetchOverview = () => adminRequest<AdminOverview>("/overview");
 

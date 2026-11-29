@@ -29,13 +29,14 @@ const customer: AdminCustomer = {
   flexibeeMatch: "email_claimed",
   hasAccount: true,
   account: { email: "nakup@firma.cz", emailVerified: false },
+  autoLinkSafe: false,
   approvedAt: null,
 };
 
 describe("CustomerRow", () => {
   it("offers both decisions for a waiting registration and shows the Flexibee id", () => {
     render(<ul><CustomerRow customer={customer} /></ul>);
-    expect(screen.getByRole("button", { name: /Schválit/ })).toBeEnabled();
+    expect(screen.getByRole("button", { name: /Potvrdit propojení s Flexibee ID 13494/ })).toBeEnabled();
     expect(screen.getByRole("button", { name: "Zamítnout" })).toBeTruthy();
     expect(screen.getByText(/Flexibee ID: 13494/)).toBeTruthy();
     expect(screen.getByText(/nápovědu/)).toBeTruthy();
@@ -64,14 +65,25 @@ describe("CustomerRow", () => {
     expect(screen.getByText(/Zkontrolujte ručně/)).toBeTruthy();
   });
 
+  it("approves in one click only when the link is safe", () => {
+    render(<ul><CustomerRow customer={{ ...customer, autoLinkSafe: true }} /></ul>);
+    expect(screen.getByRole("button", { name: "Schválit a propojit s Flexibee" })).toBeEnabled();
+    expect(screen.queryByRole("button", { name: /Potvrdit propojení/ })).toBeNull();
+  });
+
+  it("offers a new Flexibee record next to the confirmation", () => {
+    render(<ul><CustomerRow customer={customer} /></ul>);
+    expect(screen.getByRole("button", { name: "Schválit a založit nový záznam" })).toBeEnabled();
+  });
+
   it("cannot approve a customer without an account", () => {
     render(<ul><CustomerRow customer={{ ...customer, hasAccount: false }} /></ul>);
-    expect(screen.getByRole("button", { name: /Schválit/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /Potvrdit propojení/ })).toBeDisabled();
   });
 
   it("has no buttons once decided", () => {
     render(<ul><CustomerRow customer={{ ...customer, status: "approved" }} /></ul>);
-    expect(screen.queryByRole("button", { name: /Schválit/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Schválit|Potvrdit/ })).toBeNull();
     expect(screen.getByText("Schváleno")).toBeTruthy();
   });
 });

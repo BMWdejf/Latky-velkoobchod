@@ -10,8 +10,10 @@ import {
 import {
   requestPasswordReset,
   resetPassword,
+  sendVerificationCode,
   signInWithEmail,
   signOutSession,
+  verifyEmailCode,
 } from "@/lib/neon-auth";
 
 export type AuthState = {
@@ -38,12 +40,15 @@ export const signInCustomerAction = async (
   if (result.status === "unavailable") {
     return { status: "error", message: "Přihlašovací služba není dostupná." };
   }
-  if (result.status === "invalid") {
+  if (result.status === "unverified") {
     return {
       status: "error",
       message:
-        "Neplatné přihlašovací údaje, nebo e-mail ještě nebyl ověřen.",
+        "E-mail ještě není ověřen. Poslali jsme vám nový kód, zadejte ho na stránce Ověření e-mailu.",
     };
+  }
+  if (result.status === "invalid") {
+    return { status: "error", message: "Neplatné přihlašovací údaje." };
   }
 
   await storeCustomerSession(result.cookie);
@@ -118,6 +123,59 @@ export const resetPasswordAction = async (
     };
   }
   redirect("/prihlaseni?obnoveno=1");
+};
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+/** Confirms the e-mail with the code from the message, then goes to the sign-in. */
+export const verifyEmailAction = async (
+  _previous: AuthState,
+  formData: FormData,
+): Promise<AuthState> => {
+  const email = value(formData, "email");
+  const code = value(formData, "code");
+  if (!EMAIL.test(email) || email.length > 254 || !/^\d{4,10}$/.test(code)) {
+    return {
+      status: "error",
+      message: "Zadejte e-mail a kód z e-mailu (jen číslice).",
+    };
+  }
+
+  const result = await verifyEmailCode(email, code, await currentOrigin());
+  if (result.status === "invalid") {
+    return {
+      status: "error",
+      message: "Kód není správný, nebo mu vypršela platnost (platí 15 minut).",
+    };
+  }
+  if (result.status === "unavailable") {
+    return {
+      status: "error",
+      message: "Ověření se nepodařilo. Zkuste to prosím později.",
+    };
+  }
+  redirect("/prihlaseni?overeno=1");
+};
+
+/** The same answer for every e-mail, so nobody can find out who has an account. */
+export const resendCodeAction = async (
+  _previous: AuthState,
+  formData: FormData,
+): Promise<AuthState> => {
+  const email = value(formData, "email");
+  if (!EMAIL.test(email) || email.length > 254) {
+    return { status: "error", message: "Zadejte platný e-mail." };
+  }
+  const result = await sendVerificationCode(email, await currentOrigin());
+  return result.status === "sent"
+    ? {
+        status: "sent",
+        message: "Pokud účet existuje a čeká na ověření, poslali jsme nový kód.",
+      }
+    : {
+        status: "error",
+        message: "Odeslání se nepodařilo. Zkuste to prosím později.",
+      };
 };
 
 export const signOutCustomerAction = async (): Promise<void> => {

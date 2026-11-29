@@ -60,6 +60,12 @@ export type StoredCustomer = {
   hasAccount: boolean;
   /** The account as Neon Auth keeps it; null when there is none or it cannot be read. */
   account: { email: string; emailVerified: boolean } | null;
+  /**
+   * True when approving may link to `flexibeeId` without a decision of the
+   * admin: the company matched and the e-mail of the account is verified and
+   * the one typed at registration. Everything else needs an explicit choice.
+   */
+  autoLinkSafe: boolean;
   approvedAt: string | null;
 };
 
@@ -117,8 +123,21 @@ const toStored = (
   flexibeeMatch: row.flexibee_match,
   hasAccount: row.has_account,
   account,
+  autoLinkSafe:
+    row.flexibee_match === "email_claimed" &&
+    account !== null &&
+    account.emailVerified &&
+    account.email.toLowerCase() === row.email.toLowerCase(),
   approvedAt: row.approved_at?.toISOString() ?? null,
 });
+
+/** What the admin decided when the automatic link is not safe. */
+export type ApprovalChoice = {
+  /** Confirms linking to exactly this Flexibee id. */
+  flexibeeId?: string;
+  /** Creates a new record instead of linking to the one found. */
+  createNew?: boolean;
+};
 
 /** The Flexibee address book record created for a company that is not there yet. */
 export const addressBookRecord = (
@@ -300,12 +319,17 @@ export class CustomersService {
   }
 
   /**
-   * Approves a waiting registration and links it to Flexibee on its own: to
-   * the company found at registration, or to a record created now when the
-   * company is new. If Flexibee refuses, nothing changes and the customer
-   * stays pending.
+   * Approves a waiting registration and links it to Flexibee. It links on its
+   * own only when that is safe (`autoLinkSafe`) or when the company is new
+   * (a record is created). A company found by e-mail only, or with an e-mail
+   * nobody verified, needs the admin to confirm that very Flexibee id or to
+   * ask for a new record. If Flexibee refuses, nothing changes and the
+   * customer stays pending.
    */
-  async approve(id: string): Promise<StoredCustomer> {
+  async approve(
+    id: string,
+    choice: ApprovalChoice = {},
+  ): Promise<StoredCustomer> {
     const customer = await this.load(id);
     if (customer.status !== "pending") {
       throw new ConflictException("The registration was already decided");
@@ -314,9 +338,20 @@ export class CustomersService {
       throw new ConflictException("The customer has no account yet");
     }
 
-    const flexibeeId =
-      customer.flexibeeId ??
-      (await this.flexibee.create("adresar", addressBookRecord(customer)));
+    let flexibeeId: string;
+    if (customer.flexibeeId && !choice.createNew) {
+      if (!customer.autoLinkSafe && choice.flexibeeId !== customer.flexibeeId) {
+        throw new ConflictException(
+          "The link to the Flexibee company must be confirmed",
+        );
+      }
+      flexibeeId = customer.flexibeeId;
+    } else {
+      flexibeeId = await this.flexibee.create(
+        "adresar",
+        addressBookRecord(customer),
+      );
+    }
 
     const updated = await this.pool.query(
       `UPDATE customers SET status = 'approved', flexibee_id = $2, approved_at = now()

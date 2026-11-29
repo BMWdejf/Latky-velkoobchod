@@ -33,6 +33,7 @@ export const signInAction = async (
   }
   if (
     result.status === "invalid" ||
+    result.status === "unverified" ||
     !isAdminRole(result.user) ||
     !isAllowedAdmin(result.user.email)
   ) {

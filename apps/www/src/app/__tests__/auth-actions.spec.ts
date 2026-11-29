@@ -16,17 +16,23 @@ jest.mock("@/lib/customer-session", () => ({
 const signInWithEmail = jest.fn();
 const requestPasswordReset = jest.fn();
 const resetPassword = jest.fn();
+const verifyEmailCode = jest.fn();
+const sendVerificationCode = jest.fn();
 jest.mock("@/lib/neon-auth", () => ({
   signInWithEmail: (...args: unknown[]) => signInWithEmail(...args),
   requestPasswordReset: (...args: unknown[]) => requestPasswordReset(...args),
   resetPassword: (...args: unknown[]) => resetPassword(...args),
+  verifyEmailCode: (...args: unknown[]) => verifyEmailCode(...args),
+  sendVerificationCode: (...args: unknown[]) => sendVerificationCode(...args),
   signOutSession: jest.fn(),
 }));
 
 import {
   requestResetAction,
+  resendCodeAction,
   resetPasswordAction,
   signInCustomerAction,
+  verifyEmailAction,
 } from "../_auth/actions";
 
 const form = (values: Record<string, string>): FormData => {
@@ -57,6 +63,59 @@ describe("signInCustomerAction", () => {
     );
     expect(result.status).toBe("error");
     expect(storeCustomerSession).not.toHaveBeenCalled();
+  });
+});
+
+describe("sign-in with an unverified e-mail", () => {
+  it("points to the verification page and stores no session", async () => {
+    signInWithEmail.mockResolvedValue({ status: "unverified" });
+    const result = await signInCustomerAction(
+      idle,
+      form({ email: "a@firma.cz", password: "x" }),
+    );
+    expect(result).toMatchObject({ status: "error" });
+    expect(result.message).toMatch(/Ověření e-mailu/);
+    expect(storeCustomerSession).not.toHaveBeenCalled();
+  });
+});
+
+describe("verifyEmailAction", () => {
+  it("confirms the code and goes to the sign-in page", async () => {
+    verifyEmailCode.mockResolvedValue({ status: "ok" });
+    await expect(
+      verifyEmailAction(idle, form({ email: "a@firma.cz", code: "123456" })),
+    ).rejects.toThrow("REDIRECT /prihlaseni?overeno=1");
+    expect(verifyEmailCode).toHaveBeenCalledWith(
+      "a@firma.cz",
+      "123456",
+      "http://localhost:3001",
+    );
+  });
+
+  it("rejects a code that is not made of digits before calling Neon", async () => {
+    const result = await verifyEmailAction(
+      idle,
+      form({ email: "a@firma.cz", code: "abc" }),
+    );
+    expect(result.status).toBe("error");
+    expect(verifyEmailCode).not.toHaveBeenCalled();
+  });
+
+  it("says when the code is wrong or expired", async () => {
+    verifyEmailCode.mockResolvedValue({ status: "invalid" });
+    const result = await verifyEmailAction(
+      idle,
+      form({ email: "a@firma.cz", code: "000000" }),
+    );
+    expect(result).toMatchObject({ status: "error" });
+  });
+});
+
+describe("resendCodeAction", () => {
+  it("gives the same answer for every e-mail", async () => {
+    sendVerificationCode.mockResolvedValue({ status: "sent" });
+    const result = await resendCodeAction(idle, form({ email: "a@firma.cz" }));
+    expect(result.status).toBe("sent");
   });
 });
 

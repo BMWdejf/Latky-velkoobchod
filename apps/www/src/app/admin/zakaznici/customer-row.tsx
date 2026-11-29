@@ -23,6 +23,8 @@ const STATUS: Record<AdminCustomer["status"], [string, string]> = {
 export function CustomerRow({ customer }: { customer: AdminCustomer }) {
   const [state, action, pending] = useActionState(decideCustomerAction, initial);
   const [statusText, statusClass] = STATUS[customer.status];
+  // A link that is not safe on its own must be confirmed by the admin.
+  const needsConfirm = customer.flexibeeId !== null && !customer.autoLinkSafe;
   const needsCheck = customer.flexibeeMatch === "review" || customer.verification === "pending";
 
   return (
@@ -64,15 +66,39 @@ export function CustomerRow({ customer }: { customer: AdminCustomer }) {
       {customer.status === "pending" ? (
         <form action={action} className="flex flex-wrap items-center gap-2">
           <input type="hidden" name="id" value={customer.id} />
-          <button
-            type="submit"
-            name="decision"
-            value="approve"
-            disabled={pending || !customer.hasAccount}
-            className="rounded-[4px] bg-[#1e3f35] px-3 py-2 text-sm font-medium text-white disabled:opacity-50"
-          >
-            Schválit a propojit s Flexibee
-          </button>
+          {needsConfirm ? (
+            <>
+              <input type="hidden" name="flexibeeId" value={customer.flexibeeId ?? ""} />
+              <button
+                type="submit"
+                name="decision"
+                value="approve_confirm"
+                disabled={pending || !customer.hasAccount}
+                className="rounded-[4px] bg-[#1e3f35] px-3 py-2 text-sm font-medium text-white disabled:opacity-50"
+              >
+                Potvrdit propojení s Flexibee ID {customer.flexibeeId} a schválit
+              </button>
+              <button
+                type="submit"
+                name="decision"
+                value="approve_new"
+                disabled={pending || !customer.hasAccount}
+                className="rounded-[4px] border border-[#1e3f35] px-3 py-2 text-sm font-medium text-[#1e3f35] disabled:opacity-50"
+              >
+                Schválit a založit nový záznam
+              </button>
+            </>
+          ) : (
+            <button
+              type="submit"
+              name="decision"
+              value="approve"
+              disabled={pending || !customer.hasAccount}
+              className="rounded-[4px] bg-[#1e3f35] px-3 py-2 text-sm font-medium text-white disabled:opacity-50"
+            >
+              Schválit a propojit s Flexibee
+            </button>
+          )}
           <button
             type="submit"
             name="decision"
@@ -88,6 +114,11 @@ export function CustomerRow({ customer }: { customer: AdminCustomer }) {
             </p>
           ) : null}
         </form>
+      ) : null}
+      {state.status === "done" ? (
+        <output className="text-sm font-semibold text-[#1e3f35]">
+          {state.message}
+        </output>
       ) : null}
     </li>
   );
