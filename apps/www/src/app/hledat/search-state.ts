@@ -14,6 +14,8 @@ export const SORT_OPTIONS = [
 /** Everything the results page reads from the URL. Lists are repeated parameters. */
 export type SearchState = {
   q: string;
+  /** Variant sizes (`140×200`); with one chosen the results are the variants of that size. */
+  size: string[];
   availability: string[];
   fabricType: string[];
   gsm: string[];
@@ -27,6 +29,7 @@ export type SearchState = {
 };
 
 export type ListKey =
+  | "size"
   | "availability"
   | "fabricType"
   | "gsm"
@@ -48,6 +51,7 @@ export const readSearchState = (params: SearchParamValues): SearchState => {
 
   return {
     q: first(params.q),
+    size: list(params.size),
     availability: list(params.availability),
     fabricType: list(params.fabricType),
     gsm: list(params.gsm),
@@ -64,6 +68,7 @@ export const readSearchState = (params: SearchParamValues): SearchState => {
 /** Parameters for the API call: the page number becomes `start`. */
 export const toApiParams = (state: SearchState): SearchParamValues => ({
   q: state.q,
+  size: state.size,
   availability: state.availability,
   fabricType: state.fabricType,
   gsm: state.gsm,
@@ -93,6 +98,7 @@ export const buildHref = (state: SearchState): string => {
     }
   }
   const lists: ListKey[] = [
+    "size",
     "availability",
     "fabricType",
     "gsm",
@@ -126,6 +132,7 @@ export const toggleValue = (
 
 /** Whether any filter (not the query, sort or page) is set. */
 export const hasFilters = (state: SearchState): boolean =>
+  state.size.length > 0 ||
   state.availability.length > 0 ||
   state.fabricType.length > 0 ||
   state.gsm.length > 0 ||

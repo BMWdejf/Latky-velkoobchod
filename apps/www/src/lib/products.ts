@@ -121,6 +121,8 @@ export type SearchResult = {
     gsm: SearchFacetValue<number>[];
     widthCm: SearchFacetValue<number>[];
     certification: SearchLabelFacet[];
+    /** Sizes of the variants (`140×200`) with the number of products of that size. */
+    size: SearchFacetValue<string>[];
     price: { min: number; max: number } | null;
   };
 };

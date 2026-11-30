@@ -47,7 +47,12 @@ export function Gallery({ product }: { product: ProductDetail }) {
 /** Shown instead of price and stock to a visitor who is not signed in. */
 export function PriceHidden({ className }: { className?: string }) {
   return (
-    <p className={className ?? "text-sm text-[#414845]"}>
+    <p
+      className={
+        className ??
+        "rounded-[8px] bg-[#052920] px-4 py-3 text-center text-sm text-white"
+      }
+    >
       Ceny a skladovou dostupnost uvidíte po{" "}
       <a href="/prihlaseni" className="font-semibold underline">
         přihlášení

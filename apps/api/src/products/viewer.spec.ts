@@ -125,6 +125,7 @@ describe("what each viewer may see", () => {
       gsm: [],
       widthCm: [],
       certification: [],
+      size: [],
       price: { min: 1, max: 2 },
     };
     expect(facetsForViewer(facets, "anonymous")).toMatchObject({

@@ -72,6 +72,7 @@ export function SearchEmpty({ state }: { state: SearchState }) {
         <Link
           href={buildHref({
             ...state,
+            size: [],
             availability: [],
             fabricType: [],
             gsm: [],

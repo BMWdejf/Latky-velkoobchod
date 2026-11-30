@@ -55,8 +55,22 @@ export const AVAILABILITY_VALUES: readonly StockStatus[] = [
   "out_of_stock",
 ];
 
+/**
+ * Size of a variant from its name, e.g. `Standard 140×200 + 70×90 cm` ->
+ * `140×200` (the first size in the name; `x` counts as `×`). Null when the
+ * name has none.
+ */
+export const sizeOfName = (name: string): string | null => {
+  const match = /(\d{2,3})\s*[×xX]\s*(\d{2,3})/.exec(name);
+  return match ? `${match[1]}×${match[2]}` : null;
+};
+
+const SIZE_PATTERN = /^\d{2,3}×\d{2,3}$/;
+
 export type SearchQuery = {
   q: string;
+  /** Variant sizes (`140×200`). With a size chosen the results are the variants of that size. */
+  size: string[];
   availability: StockStatus[];
   fabricType: string[];
   gsm: number[];
@@ -126,6 +140,9 @@ export const parseSearchQuery = (params: SearchParams): SearchQuery => {
 
   return {
     q: firstText(params.q),
+    size: listParam(params.size)
+      .map((value) => value.replace(/\s+/g, "").replace(/[xX]/, "×"))
+      .filter((value) => SIZE_PATTERN.test(value)),
     availability: oneOf(AVAILABILITY_VALUES, params.availability),
     fabricType: prefixedList(FABRIC_TYPE_PREFIX, params.fabricType),
     gsm: numberList(params.gsm),
@@ -189,7 +206,8 @@ type FacetKey =
   | "widthCm"
   | "certification"
   | "price"
-  | "category";
+  | "category"
+  | "size";
 
 /** Whether the product passes every filter except the ones in `skip`. */
 const matches = (
@@ -238,6 +256,13 @@ const matches = (
     return false;
   }
   if (
+    on("size") &&
+    query.size.length > 0 &&
+    !query.size.includes(sizeOfName(product.name) ?? "")
+  ) {
+    return false;
+  }
+  if (
     on("price") &&
     ((query.priceMin !== null && product.unitPrice < query.priceMin) ||
       (query.priceMax !== null && product.unitPrice > query.priceMax))
@@ -273,6 +298,8 @@ export type SearchResult = {
     widthCm: FacetValue<number>[];
     certification: LabelFacet[];
     price: { min: number; max: number } | null;
+    /** Sizes of the variants (`140×200`) with the number of products of that size. */
+    size: FacetValue<string>[];
   };
 };
 
@@ -367,6 +394,24 @@ const sortProducts = (products: Product[], query: SearchQuery): Product[] => {
   }
 };
 
+/** Sizes found in the names of the products, smallest first, with their counts. */
+const sizeFacet = (products: Product[]): FacetValue<string>[] => {
+  const counts = new Map<string, number>();
+  for (const product of products) {
+    const size = sizeOfName(product.name);
+    if (size) {
+      counts.set(size, (counts.get(size) ?? 0) + 1);
+    }
+  }
+  return [...counts.entries()]
+    .map(([value, count]) => ({ value, count }))
+    .sort((a, b) => {
+      const [aw = 0, ah = 0] = a.value.split("×").map(Number);
+      const [bw = 0, bh = 0] = b.value.split("×").map(Number);
+      return aw - bw || ah - bh;
+    });
+};
+
 /**
  * Filters, counts facets and sorts. Each facet is counted with its own filter
  * left out, so the user can still see what the other choices would give.
@@ -421,6 +466,7 @@ export const searchProducts = (
         candidates("certification"),
         CERTIFICATION_PREFIX,
       ),
+      size: sizeFacet(candidates("size")),
       price:
         prices.length === 0
           ? null

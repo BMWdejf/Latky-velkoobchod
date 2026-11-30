@@ -145,8 +145,9 @@ export function ProductCard({
             </div>
           )}
 
-          {product.hasVariants ? (
+          {product.hasVariants && unitPrice !== null ? (
             // A set (e.g. bed linen): the variant is chosen on the detail page.
+            // Only for a signed-in visitor; an anonymous one gets just the notice above.
             <Link
               href={productHref(product)}
               className="flex h-10 items-center justify-center rounded-sm bg-brand px-3 text-sm font-semibold text-primary-foreground"

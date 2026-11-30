@@ -1,5 +1,5 @@
 import type { Product } from "./product.mapper";
-import { parseSearchQuery, searchProducts } from "./product-search";
+import { parseSearchQuery, searchProducts, sizeOfName } from "./product-search";
 
 const make = (overrides: Partial<Product>): Product => ({
   id: "1",
@@ -209,5 +209,17 @@ describe("searchProducts", () => {
       label: "Všechny výsledky",
       count: 3,
     });
+  });
+});
+
+describe("sizeOfName", () => {
+  it("reads the first size of a variant name", () => {
+    expect(sizeOfName("Standard 140×200 + 70×90 cm")).toBe("140×200");
+    expect(sizeOfName("Francouzské 200 x 220 + 2× 70×90 cm")).toBe("200×220");
+    expect(sizeOfName("Polštář navíc 50x70")).toBe("50×70");
+  });
+
+  it("is null without a size", () => {
+    expect(sizeOfName("Teplákovina Hořčicová")).toBeNull();
   });
 });

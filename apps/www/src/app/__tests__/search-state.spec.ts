@@ -1,5 +1,6 @@
 import {
   buildHref,
+  hasFilters,
   readSearchState,
   toApiParams,
   toggleValue,
@@ -40,5 +41,27 @@ describe("search state", () => {
 
     expect(params.start).toBe("12");
     expect(params.limit).toBe("6");
+  });
+
+  it("keeps the chosen size in the URL and sends it to the API", () => {
+    const state = readSearchState({ q: "povlečení", size: "140×200" });
+
+    expect(state.size).toEqual(["140×200"]);
+    expect(toApiParams(state).size).toEqual(["140×200"]);
+    expect(buildHref(state)).toBe(
+      `/hledat?q=${encodeURIComponent("povlečení")}&size=${encodeURIComponent("140×200")}`,
+    );
+  });
+
+  it("toggles a size, resets the page and counts it as a filter", () => {
+    const state = { ...readSearchState({ q: "pov" }), page: 3 };
+    expect(hasFilters(state)).toBe(false);
+
+    const chosen = toggleValue(state, "size", "140×200");
+    expect(chosen.size).toEqual(["140×200"]);
+    expect(chosen.page).toBe(1);
+    expect(hasFilters(chosen)).toBe(true);
+
+    expect(toggleValue(chosen, "size", "140×200").size).toEqual([]);
   });
 });
