@@ -20,6 +20,7 @@ type Option = { value: string; label: string; count: number };
 
 const clearedState = (state: SearchState): SearchState => ({
   ...state,
+  size: [],
   availability: [],
   fabricType: [],
   gsm: [],
@@ -114,6 +115,7 @@ export function SearchFilters({
   /** False for an anonymous visitor: the availability and price filters are left out. */
   showPrices: boolean;
 }) {
+  const size = options(facets.size ?? [], state.size, (v) => `${v} cm`);
   const availability = options(
     facets.availability,
     state.availability,
@@ -145,6 +147,7 @@ export function SearchFilters({
         ) : null}
       </div>
 
+      <FilterGroup title="Rozměr" listKey="size" state={state} items={size} />
       {showPrices ? (
         <FilterGroup
           title="Dostupnost"

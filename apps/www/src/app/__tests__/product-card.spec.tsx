@@ -131,15 +131,47 @@ describe("ProductCard with variants", () => {
     ).toBeNull();
   });
 
-  it("offers it to everybody, also to a visitor who is not signed in", () => {
+  it("shows a visitor who is not signed in only the notice, no button", () => {
     render(
       <ProductCard
-        product={{ ...set, unitPrice: null, stock: null, stockStatus: null }}
+        product={{
+          ...set,
+          unitPrice: null,
+          stock: null,
+          stockStatus: null,
+          fromPrice: null,
+        }}
       />,
     );
 
-    expect(screen.getByRole("link", { name: "Vybrat variantu" })).toBeVisible();
     expect(screen.getByRole("link", { name: "přihlášení" })).toBeVisible();
+    expect(screen.queryByRole("link", { name: "Vybrat variantu" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Přidat do objednávky" }),
+    ).toBeNull();
+  });
+
+  it("still offers to choose a variant to a customer waiting for approval", () => {
+    render(<ProductCard product={{ ...set, fromPrice: 450 }} />);
+
+    expect(screen.getByRole("link", { name: "Vybrat variantu" })).toBeVisible();
+  });
+
+  it("keeps the product reachable for a visitor who is not signed in through its name", () => {
+    render(
+      <ProductCard
+        product={{
+          ...set,
+          unitPrice: null,
+          stock: null,
+          stockStatus: null,
+          fromPrice: null,
+        }}
+      />,
+    );
+
+    const link = screen.getByRole("link", { name: product.name });
+    expect(link.getAttribute("href")).toBe("/teplakovina-horcicova");
   });
 
   it("shows the lowest price of the variants as 'od … Kč / ks bez DPH'", () => {

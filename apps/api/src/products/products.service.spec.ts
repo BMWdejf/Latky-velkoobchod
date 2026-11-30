@@ -2,6 +2,7 @@ import { Test, TestingModule } from "@nestjs/testing";
 import { FlexibeeClient } from "../flexibee/flexibee.client";
 import { SettingsService } from "../settings/settings.service";
 import { FLEXIBEE_PRODUCT_DETAIL } from "./product.mapper";
+import { parseSearchQuery } from "./product-search";
 import {
   DEFAULT_PAGE_SIZE,
   MAX_PAGE_SIZE,
@@ -129,9 +130,9 @@ describe("ProductsService variants (sets)", () => {
   it("flags a product that is a set with a visible component", async () => {
     const service = await build(answer(sets));
     const page = await service.list();
+    // The component (2) is a variant of the set and is not listed on its own.
     expect(page.items.map((item) => [item.id, item.hasVariants])).toEqual([
       ["1", true],
-      ["2", false],
     ]);
   });
 
@@ -146,13 +147,17 @@ describe("ProductsService variants (sets)", () => {
       "cenikSada@ref": "/c/firma/cenik/1.json",
       "cenik@ref": `/c/firma/cenik/${id}.json`,
     }));
-    const service = await build(answer(rows, products));
+    const withStandalone = [
+      ...products,
+      { ...catalogue[0], id: 5, nazev: "Samostatný produkt", cenaZakl: 80 },
+    ];
+    const service = await build(answer(rows, withStandalone));
     const page = await service.list({ limit: 10 });
     const set = page.items.find((item) => item.id === "1");
     expect(set).toMatchObject({ hasVariants: true, fromPrice: 450 });
     // The price of the set itself is not the price to start from.
     expect(set?.unitPrice).toBe(900);
-    expect(page.items.find((item) => item.id === "2")).toMatchObject({
+    expect(page.items.find((item) => item.id === "5")).toMatchObject({
       hasVariants: false,
       fromPrice: null,
     });
@@ -192,5 +197,152 @@ describe("ProductsService variants (sets)", () => {
     await service.list();
     await service.list();
     expect(setReads).toBe(1);
+  });
+});
+
+describe("ProductsService search of sets and their variants", () => {
+  const row = (id: number, nazev: string, kod: string) => ({
+    id,
+    kod,
+    nazev,
+    sumStavMj: 10,
+    cenaZakl: 500,
+    skupZboz: "code:B",
+    exportNaEshop: true,
+  });
+  const products = [
+    row(1, "Bavlněné povlečení", "POV-001"),
+    row(2, "Standard 140×200 + 70×90 cm", "POV-S-140"),
+    row(3, "Prodloužená 140×220 + 70×90 cm", "POV-P-140"),
+    row(4, "Francouzské 200×220 + 70×90 cm", "POV-F-200"),
+    row(5, "Povlečení dětské", "POV-005"),
+  ];
+  const moqs: Record<number, string> = { 2: "5.0", 3: "5.0", 4: "2.0" };
+  const sets = [2, 3, 4].map((id) => ({
+    "cenikSada@ref": "/c/firma/cenik/1.json",
+    "cenik@ref": `/c/firma/cenik/${id}.json`,
+    mnozMj: moqs[id],
+  }));
+
+  const build = async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        ProductsService,
+        {
+          provide: FlexibeeClient,
+          useValue: {
+            list: async (entity: string) =>
+              entity === "sady-a-komplety" ? sets : products,
+          },
+        },
+        {
+          provide: SettingsService,
+          useValue: {
+            get: jest.fn().mockResolvedValue({
+              warehouseId: null,
+              rules: [],
+              productTemplates: { defaultTemplate: "bed-linen", byGroup: {} },
+              inquiry: {
+                turnstileSiteKey: "",
+                turnstileSecretKey: "",
+                resendApiKey: "",
+                emailFrom: "",
+                emailTo: "",
+              },
+            }),
+          },
+        },
+      ],
+    }).compile();
+    return module.get(ProductsService);
+  };
+  const query = (params: Record<string, string> = {}) =>
+    parseSearchQuery({ limit: "50", ...params });
+  const ids = (items: Array<{ id: string }>) => items.map((item) => item.id);
+
+  it("finds only the main products, not the variants of a set", async () => {
+    const service = await build();
+    const result = await service.search(query({ q: "pov" }));
+    expect(ids(result.items)).toEqual(["1", "5"]);
+    expect(result.total).toBe(2);
+  });
+
+  it("finds only the variants of the chosen size when a size is chosen", async () => {
+    const service = await build();
+    const result = await service.search(query({ q: "pov", size: "140×200" }));
+    expect(ids(result.items)).toEqual(["2"]);
+    expect(result.items[0]?.name).toBe("Standard 140×200 + 70×90 cm");
+  });
+
+  it("accepts the size typed with an x", async () => {
+    const service = await build();
+    const result = await service.search(query({ size: "140x200" }));
+    expect(ids(result.items)).toEqual(["2"]);
+  });
+
+  it("offers the sizes of the variants, smallest first, also while the main products are shown", async () => {
+    const service = await build();
+    const result = await service.search(query({ q: "pov" }));
+    expect(result.facets.size).toEqual([
+      { value: "140×200", count: 1 },
+      { value: "140×220", count: 1 },
+      { value: "200×220", count: 1 },
+    ]);
+  });
+
+  it("keeps the sizes on offer after one is chosen, so the choice can be changed", async () => {
+    const service = await build();
+    const result = await service.search(query({ size: "140×200" }));
+    expect(result.facets.size.map((facet) => facet.value)).toEqual([
+      "140×200",
+      "140×220",
+      "200×220",
+    ]);
+  });
+
+  it("does not list the variants of a set on the home page either", async () => {
+    const service = await build();
+    const page = await service.list({ limit: 50 });
+    expect(ids(page.items)).toEqual(["1", "5"]);
+  });
+
+  it("still lets a variant be opened by its address", async () => {
+    const service = await build();
+    const detail = await service.detail("standard-140-200-70-90-cm");
+    expect(detail?.id).toBe("2");
+  });
+
+  it("ignores a size that is not a size", async () => {
+    const service = await build();
+    const result = await service.search(query({ size: "velký; DROP" }));
+    expect(ids(result.items)).toEqual(["1", "5"]);
+  });
+
+  it("gives the detail of a variant its own configurator row with the minimum order of the set", async () => {
+    const service = await build();
+    const detail = await service.detail("prodlouzena-140-220-70-90-cm");
+    expect(detail?.setItems).toEqual([
+      {
+        id: "3",
+        name: "Prodloužená 140×220 + 70×90 cm",
+        unit: null,
+        stock: 10,
+        moq: 5,
+        unitPrice: 500,
+        tiers: [],
+      },
+    ]);
+  });
+
+  it("takes the minimum order of each variant from its own set row", async () => {
+    const service = await build();
+    const detail = await service.detail("francouzske-200-220-70-90-cm");
+    expect(detail?.setItems[0]?.moq).toBe(2);
+  });
+
+  it("gives a product that is neither a set nor a variant no configurator row", async () => {
+    const service = await build();
+    const detail = await service.detail("povleceni-detske");
+    expect(detail?.setItems).toEqual([]);
   });
 });

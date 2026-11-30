@@ -7,6 +7,7 @@ type Props = {
 };
 
 const LIST_KEYS: ListKey[] = [
+  "size",
   "availability",
   "fabricType",
   "gsm",

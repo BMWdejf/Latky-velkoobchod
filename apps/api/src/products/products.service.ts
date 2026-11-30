@@ -197,6 +197,8 @@ export class ProductsService {
   private readonly listCache = new Map<string, Cached<Product[]>>();
   private readonly treeCache = new Map<string, Cached<PriceListTree>>();
   private readonly setCache = new Map<string, Cached<Map<string, string[]>>>();
+  /** Minimum order quantity of each variant (`mnozMj` of its set row), cached with the sets. */
+  private readonly moqCache = new Map<string, Cached<Map<string, number>>>();
   private readonly labelCache = new Map<
     string,
     Cached<Map<string, LabelDefinition>>
@@ -212,10 +214,13 @@ export class ProductsService {
     const start = Math.max(0, options.start ?? 0);
     const { warehouseId, rules } = await this.settings.get();
 
-    const visible = await this.withSlugs(
+    const allVisible = await this.withSlugs(
       await this.visibleProducts(warehouseId, rules),
     );
-    const variants = await this.productsWithVariants(visible);
+    // The variants of a set are not listed on their own, only the main product.
+    const variantIds = await this.variantIds(allVisible);
+    const visible = allVisible.filter((product) => !variantIds.has(product.id));
+    const variants = await this.productsWithVariants(allVisible);
 
     return {
       items: visible
@@ -259,13 +264,35 @@ export class ProductsService {
     );
   }
 
-  /** Public search over the visible products: filters, facet counts and paging. */
+  /**
+   * Public search over the visible products: filters, facet counts and paging.
+   * The variants of a set (e.g. "Standard 140×200 + 70×90 cm") are not results
+   * of their own: the search finds the main products. Only when a size is
+   * chosen are the results the variants of that size.
+   */
   async search(query: SearchQuery): Promise<PublicSearchResult> {
     const { warehouseId, rules } = await this.settings.get();
     const visible = await this.withSlugs(
       await this.visibleProducts(warehouseId, rules),
     );
-    const result = searchProducts(visible, query);
+    const variantIds = await this.variantIds(visible);
+    const variantProducts = visible.filter((product) =>
+      variantIds.has(product.id),
+    );
+    const mainProducts = visible.filter((product) => !variantIds.has(product.id));
+
+    const found = searchProducts(
+      query.size.length > 0 ? variantProducts : mainProducts,
+      query,
+    );
+    // The sizes on offer are those of the variants that pass the other filters.
+    const sizes = searchProducts(variantProducts, {
+      ...query,
+      size: [],
+      limit: 1,
+      start: 0,
+    }).facets.size;
+    const result = { ...found, facets: { ...found.facets, size: sizes } };
     const variants = await this.productsWithVariants(visible);
 
     return {
@@ -292,6 +319,7 @@ export class ProductsService {
       return null;
     }
     const variants = await this.productsWithVariants(visible);
+    const variantIds = await this.variantIds(visible);
     const definitions = await this.labelDefinitions();
     const codes = product.labels.filter(isDisplayLabel);
     return {
@@ -310,7 +338,7 @@ export class ProductsService {
       categoryPath: await this.categoryPathFor(product.id),
       turnstileSiteKey:
         effectiveInquiryConfig(inquiry).turnstileSiteKey || null,
-      setItems: await this.setItemsFor(product.id, warehouseId, rules),
+      setItems: await this.setItemsOf(product, variantIds, warehouseId, rules),
       template: templateForGroup(product.group, productTemplates),
     };
   }
@@ -327,9 +355,10 @@ export class ProductsService {
       return cached;
     }
     const components = new Map<string, string[]>();
+    const moqs = new Map<string, number>();
     try {
       const rows = await this.flexibee.list("sady-a-komplety", {
-        detail: "custom:id,cenik,cenikSada",
+        detail: "custom:id,cenik,cenikSada,mnozMj",
         limit: "0",
       });
       for (const row of rows) {
@@ -337,13 +366,74 @@ export class ProductsService {
         const component = idFromRef(row["cenik@ref"]);
         if (parent && component) {
           components.set(parent, [...(components.get(parent) ?? []), component]);
+          // A variant in several sets keeps the quantity of the first one.
+          if (!moqs.has(component)) {
+            moqs.set(
+              component,
+              Math.max(1, Math.round(Number(row.mnozMj) || 1)),
+            );
+          }
         }
       }
     } catch {
       return components;
     }
     writeCache(this.setCache, "all", components);
+    writeCache(this.moqCache, "all", moqs);
     return components;
+  }
+
+  /** The items of a set, or for a variant just the variant itself; empty for any other product. */
+  private async setItemsOf(
+    product: Product,
+    variantIds: Set<string>,
+    warehouseId: string | null,
+    rules: ProductRule[],
+  ): Promise<SetItem[]> {
+    const own = await this.setItemsFor(product.id, warehouseId, rules);
+    if (own.length > 0 || !variantIds.has(product.id)) {
+      return own;
+    }
+    return this.variantItemFor(product);
+  }
+
+  /**
+   * The detail of a variant (e.g. "Prodloužená 140×220 + 70×90 cm") offers the
+   * variant itself the way the set offers its items: one row with the minimum
+   * order quantity, price, quantity tiers and stock.
+   */
+  private async variantItemFor(product: Product): Promise<SetItem[]> {
+    await this.setComponents();
+    const moq = readCache(this.moqCache, "all")?.get(product.id) ?? 1;
+    const tiers = await this.priceTiers([product.id]);
+    return toSetItems([{ "cenik@ref": product.id, mnozMj: moq }], (id) =>
+      id === product.id
+        ? {
+            name: product.name,
+            unit: product.unit,
+            stock: product.stock,
+            unitPrice: product.unitPrice,
+            tiers: tiers.get(product.id) ?? [],
+          }
+        : undefined,
+    );
+  }
+
+  /** Ids of the visible products that are a variant (component) of a set whose product is visible too. */
+  private async variantIds(visible: Product[]): Promise<Set<string>> {
+    const visibleIds = new Set(visible.map((product) => product.id));
+    const ids = new Set<string>();
+    for (const [parent, components] of await this.setComponents()) {
+      if (!visibleIds.has(parent)) {
+        continue;
+      }
+      for (const id of components) {
+        if (visibleIds.has(id)) {
+          ids.add(id);
+        }
+      }
+    }
+    return ids;
   }
 
   /**
