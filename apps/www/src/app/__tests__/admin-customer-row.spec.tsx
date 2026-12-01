@@ -35,55 +35,106 @@ const customer: AdminCustomer = {
 
 describe("CustomerRow", () => {
   it("offers both decisions for a waiting registration and shows the Flexibee id", () => {
-    render(<ul><CustomerRow customer={customer} /></ul>);
-    expect(screen.getByRole("button", { name: /Potvrdit propojení s Flexibee ID 13494/ })).toBeEnabled();
+    render(
+      <ul>
+        <CustomerRow customer={customer} />
+      </ul>,
+    );
+    expect(
+      screen.getByRole("button", {
+        name: /Potvrdit propojení s Flexibee ID 13494/,
+      }),
+    ).toBeEnabled();
     expect(screen.getByRole("button", { name: "Zamítnout" })).toBeTruthy();
     expect(screen.getByText(/Flexibee ID: 13494/)).toBeTruthy();
     expect(screen.getByText(/nápovědu/)).toBeTruthy();
   });
 
   it("shows the portal account and whether its e-mail is verified", () => {
-    const { rerender } = render(<ul><CustomerRow customer={customer} /></ul>);
+    const { rerender } = render(
+      <ul>
+        <CustomerRow customer={customer} />
+      </ul>,
+    );
     expect(screen.getByText(/Účet v portálu: vytvořen/)).toBeTruthy();
     expect(screen.getByText(/e-mail neověřen/)).toBeTruthy();
 
     rerender(
       <ul>
         <CustomerRow
-          customer={{ ...customer, account: { email: "nakup@firma.cz", emailVerified: true } }}
+          customer={{
+            ...customer,
+            account: { email: "nakup@firma.cz", emailVerified: true },
+          }}
         />
       </ul>,
     );
     expect(screen.getByText(/e-mail ověřen\)/)).toBeTruthy();
 
-    rerender(<ul><CustomerRow customer={{ ...customer, hasAccount: false, account: null }} /></ul>);
+    rerender(
+      <ul>
+        <CustomerRow
+          customer={{ ...customer, hasAccount: false, account: null }}
+        />
+      </ul>,
+    );
     expect(screen.getByText(/Účet v portálu: chybí/)).toBeTruthy();
   });
 
   it("warns when the company and the e-mail do not belong together", () => {
-    render(<ul><CustomerRow customer={{ ...customer, flexibeeMatch: "review" }} /></ul>);
+    render(
+      <ul>
+        <CustomerRow customer={{ ...customer, flexibeeMatch: "review" }} />
+      </ul>,
+    );
     expect(screen.getByText(/Zkontrolujte ručně/)).toBeTruthy();
   });
 
   it("approves in one click only when the link is safe", () => {
-    render(<ul><CustomerRow customer={{ ...customer, autoLinkSafe: true }} /></ul>);
-    expect(screen.getByRole("button", { name: "Schválit a propojit s Flexibee" })).toBeEnabled();
-    expect(screen.queryByRole("button", { name: /Potvrdit propojení/ })).toBeNull();
+    render(
+      <ul>
+        <CustomerRow customer={{ ...customer, autoLinkSafe: true }} />
+      </ul>,
+    );
+    expect(
+      screen.getByRole("button", { name: "Schválit a propojit s Flexibee" }),
+    ).toBeEnabled();
+    expect(
+      screen.queryByRole("button", { name: /Potvrdit propojení/ }),
+    ).toBeNull();
   });
 
   it("offers a new Flexibee record next to the confirmation", () => {
-    render(<ul><CustomerRow customer={customer} /></ul>);
-    expect(screen.getByRole("button", { name: "Schválit a založit nový záznam" })).toBeEnabled();
+    render(
+      <ul>
+        <CustomerRow customer={customer} />
+      </ul>,
+    );
+    expect(
+      screen.getByRole("button", { name: "Schválit a založit nový záznam" }),
+    ).toBeEnabled();
   });
 
   it("cannot approve a customer without an account", () => {
-    render(<ul><CustomerRow customer={{ ...customer, hasAccount: false }} /></ul>);
-    expect(screen.getByRole("button", { name: /Potvrdit propojení/ })).toBeDisabled();
+    render(
+      <ul>
+        <CustomerRow customer={{ ...customer, hasAccount: false }} />
+      </ul>,
+    );
+    expect(
+      screen.getByRole("button", { name: /Potvrdit propojení/ }),
+    ).toBeDisabled();
   });
 
   it("has no buttons once decided", () => {
-    render(<ul><CustomerRow customer={{ ...customer, status: "approved" }} /></ul>);
-    expect(screen.queryByRole("button", { name: /Schválit|Potvrdit/ })).toBeNull();
+    render(
+      <ul>
+        <CustomerRow customer={{ ...customer, status: "approved" }} />
+      </ul>,
+    );
+    expect(
+      screen.queryByRole("button", { name: /Schválit|Potvrdit/ }),
+    ).toBeNull();
     expect(screen.getByText("Schváleno")).toBeTruthy();
   });
 });

@@ -27,13 +27,16 @@ export function OrderRow({ order }: { order: AdminOrder }) {
             {new Date(order.createdAt).toLocaleString("cs-CZ")}
           </p>
         </div>
-        <span className={`rounded-sm px-2 py-0.5 text-xs font-semibold ${statusClass}`}>
+        <span
+          className={`rounded-sm px-2 py-0.5 text-xs font-semibold ${statusClass}`}
+        >
           {statusText}
         </span>
       </div>
 
       <p className="text-sm text-[#1c1917]">
-        {formatCzk(order.net + order.shippingNet)} bez DPH · {formatCzk(order.gross)} s DPH
+        {formatCzk(order.net + order.shippingNet)} bez DPH ·{" "}
+        {formatCzk(order.gross)} s DPH
         {order.shippingLabel ? ` · ${order.shippingLabel}` : ""}
         {order.paymentLabel ? ` · ${order.paymentLabel}` : ""}
         {order.flexibeeId ? ` · Flexibee ID ${order.flexibeeId}` : ""}

@@ -23,7 +23,10 @@ export default async function ResetPasswordPage({
         title="Odkaz není platný"
         intro="Odkaz pro nastavení hesla je neplatný nebo mu vypršela platnost (platí 1 hodinu)."
       >
-        <a href="/zapomenute-heslo" className="text-sm text-[#1e3f35] underline">
+        <a
+          href="/zapomenute-heslo"
+          className="text-sm text-[#1e3f35] underline"
+        >
           Požádat o nový odkaz
         </a>
       </AuthShell>
@@ -31,7 +34,10 @@ export default async function ResetPasswordPage({
   }
 
   return (
-    <AuthShell title="Nové heslo" intro="Zvolte si nové heslo, alespoň 10 znaků.">
+    <AuthShell
+      title="Nové heslo"
+      intro="Zvolte si nové heslo, alespoň 10 znaků."
+    >
       <ResetPasswordForm token={token} />
     </AuthShell>
   );

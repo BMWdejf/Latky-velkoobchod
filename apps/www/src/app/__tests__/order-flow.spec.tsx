@@ -13,7 +13,9 @@ jest.mock("next/navigation", () => ({
 jest.mock("next/cache", () => ({ revalidatePath: () => undefined }));
 jest.mock("../_components/cart-link", () => ({ CartLink: () => null }));
 let customerId: string | null = "7";
-jest.mock("@/lib/cart", () => ({ getApprovedCustomerId: async () => customerId }));
+jest.mock("@/lib/cart", () => ({
+  getApprovedCustomerId: async () => customerId,
+}));
 jest.mock("@/lib/internal-api", () => ({
   internalHeaders: async () => ({ "x-admin-token": "t" }),
 }));
@@ -21,7 +23,8 @@ let tier = "approved";
 jest.mock("@/lib/viewer", () => ({ getViewerTier: async () => tier }));
 let order: unknown = null;
 jest.mock("@/lib/orders", () => ({
-  ordersUrl: (id: string, path = "") => `http://api.test/customers/${id}/orders${path}`,
+  ordersUrl: (id: string, path = "") =>
+    `http://api.test/customers/${id}/orders${path}`,
   fetchOrder: async () => order,
 }));
 
@@ -63,7 +66,12 @@ describe("placeOrderAction", () => {
     await expect(
       placeOrderAction(
         idle,
-        form({ shipping: "PPL", payment: "PREVOD", note: " Zavolat ", price: "1" }),
+        form({
+          shipping: "PPL",
+          payment: "PREVOD",
+          note: " Zavolat ",
+          price: "1",
+        }),
       ),
     ).rejects.toThrow("REDIRECT /objednavky/VO-2026-0007");
 
@@ -145,7 +153,9 @@ describe("OrderPage", () => {
   it("shows the order with the items, the delivery and the totals", async () => {
     order = stored;
     const { container } = render(await OrderPage(params));
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("#VO-2026-0007");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
+      "#VO-2026-0007",
+    );
     // The header menu has a link with the same name, so look in the list of items.
     expect(screen.getByRole("main").textContent).toMatch(/Teplákovina/);
     expect(container.textContent).toMatch(/Doprava: PPL Firemní.*Zdarma/);
@@ -160,7 +170,9 @@ describe("OrderPage", () => {
     const main = screen.getByRole("main");
 
     const photo = screen.getByRole("img", { name: "Teplákovina" });
-    expect(photo.getAttribute("src")).toContain("lh3.googleusercontent.com/d/abc");
+    expect(photo.getAttribute("src")).toContain(
+      "lh3.googleusercontent.com/d/abc",
+    );
 
     const link = Array.from(main.querySelectorAll("a")).find(
       (a) => a.textContent === "Teplákovina",
@@ -174,9 +186,13 @@ describe("OrderPage", () => {
     const main = screen.getByRole("main");
 
     expect(main.textContent).toMatch(/Produkt, který už není na webu/);
-    const links = Array.from(main.querySelectorAll("a")).map((a) => a.textContent);
+    const links = Array.from(main.querySelectorAll("a")).map(
+      (a) => a.textContent,
+    );
     expect(links).not.toContain("Produkt, který už není na webu");
-    expect(screen.queryByRole("img", { name: "Produkt, který už není na webu" })).toBeNull();
+    expect(
+      screen.queryByRole("img", { name: "Produkt, který už není na webu" }),
+    ).toBeNull();
   });
 
   it("tells nothing about an order that is not the customer's", async () => {

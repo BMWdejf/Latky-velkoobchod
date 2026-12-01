@@ -19,9 +19,9 @@ describe("templateForGroup", () => {
   it("falls back to the default template for other or missing groups", () => {
     expect(templateForGroup("POVLECENI", settings)).toBe("bed-linen");
     expect(templateForGroup(null, settings)).toBe("bed-linen");
-    expect(
-      templateForGroup("LATKY", DEFAULT_PRODUCT_TEMPLATE_SETTINGS),
-    ).toBe("bed-linen");
+    expect(templateForGroup("LATKY", DEFAULT_PRODUCT_TEMPLATE_SETTINGS)).toBe(
+      "bed-linen",
+    );
   });
 
   it("ignores inherited object keys", () => {

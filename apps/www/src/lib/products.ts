@@ -1,4 +1,4 @@
-import { viewerHeaders } from "./viewer";
+import { viewerHeaders, viewerSearchHeaders } from "./viewer";
 
 export type StockStatus = "in_stock" | "low_stock" | "out_of_stock";
 
@@ -183,7 +183,7 @@ export const searchProducts = async (
     const query = toQueryString(params);
     const response = await fetch(
       `${apiBaseUrl()}/products/search${query ? `?${query}` : ""}`,
-      { cache: "no-store", headers: await viewerHeaders() },
+      { cache: "no-store", headers: await viewerSearchHeaders() },
     );
 
     if (!response.ok) {

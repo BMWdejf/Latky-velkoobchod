@@ -294,7 +294,9 @@ export class CustomersService {
       [Math.min(Math.max(limit, 1), 500)],
     );
     const accounts = await this.accounts(result.rows);
-    return result.rows.map((row) => toStored(row, accounts.get(row.id) ?? null));
+    return result.rows.map((row) =>
+      toStored(row, accounts.get(row.id) ?? null),
+    );
   }
 
   /**

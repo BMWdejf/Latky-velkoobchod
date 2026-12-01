@@ -113,8 +113,8 @@ export default async function AccountPage() {
             <h2 className={heading}>Poslední objednávky</h2>
             {orders.length === 0 ? (
               <div className="rounded-[8px] bg-white p-6 text-sm text-[#414845] shadow-[0_1px_2px_rgba(0,0,0,0.05)]">
-                Zatím nemáte žádné objednávky. Až nějakou odešlete, najdete
-                tu její obsah a cenu.{" "}
+                Zatím nemáte žádné objednávky. Až nějakou odešlete, najdete tu
+                její obsah a cenu.{" "}
                 <a href="/" className="font-semibold text-[#1e3f35] underline">
                   Přejít do katalogu
                 </a>
@@ -134,7 +134,9 @@ export default async function AccountPage() {
                         #{order.number}
                       </a>
                       <p className="text-xs text-[#414845]">
-                        {order.items.length > 0 ? `${order.items.length} položek · ` : ""}
+                        {order.items.length > 0
+                          ? `${order.items.length} položek · `
+                          : ""}
                         {new Date(order.createdAt).toLocaleDateString("cs-CZ")}
                       </p>
                     </div>

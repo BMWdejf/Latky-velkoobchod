@@ -111,7 +111,9 @@ describe("BedLinenTemplate of a variant", () => {
 
   it("shows a visitor who is not signed in the green notice and no price or stock", () => {
     const { container } = render(<BedLinenTemplate product={variant} />);
-    const notice = screen.getByText(/Ceny, skladovou dostupnost a objednávání uvidíte po/);
+    const notice = screen.getByText(
+      /Ceny, skladovou dostupnost a objednávání uvidíte po/,
+    );
     expect(notice.className).toContain("bg-[#052920]");
     expect(container.textContent).not.toMatch(/Kč|Skladem/);
   });
@@ -139,7 +141,9 @@ describe("BedLinenTemplate of a variant", () => {
         }}
       />,
     );
-    expect(screen.getByLabelText("Přidat Prodloužená 140×220 + 70×90 cm")).toBeEnabled();
+    expect(
+      screen.getByLabelText("Přidat Prodloužená 140×220 + 70×90 cm"),
+    ).toBeEnabled();
     expect(container.textContent).toMatch(/745\sKč/);
     expect(container.textContent).toMatch(/Skladem: 4 sad/);
   });

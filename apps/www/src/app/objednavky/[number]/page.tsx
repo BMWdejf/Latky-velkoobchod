@@ -102,7 +102,9 @@ export default async function OrderPage({
                 <div className="flex justify-between">
                   <dt>Doprava: {order.shippingLabel}</dt>
                   <dd>
-                    {order.shippingNet === 0 ? "Zdarma" : formatCzk(order.shippingNet)}
+                    {order.shippingNet === 0
+                      ? "Zdarma"
+                      : formatCzk(order.shippingNet)}
                   </dd>
                 </div>
               ) : null}
@@ -140,7 +142,10 @@ export default async function OrderPage({
             </dl>
           </div>
 
-          <a href="/ucet" className="text-sm font-semibold text-[#1e3f35] underline">
+          <a
+            href="/ucet"
+            className="text-sm font-semibold text-[#1e3f35] underline"
+          >
             Zpět na můj účet
           </a>
         </div>

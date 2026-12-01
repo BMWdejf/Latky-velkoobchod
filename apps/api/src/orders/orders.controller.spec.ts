@@ -3,7 +3,11 @@ import type { CustomersService } from "../customers/customers.service";
 import type { ProductsService } from "../products/products.service";
 import type { OrderSubmissionService } from "./order-submission.service";
 import { OrdersController } from "./orders.controller";
-import { type OrdersService, type StoredOrder, orderNumber } from "./orders.service";
+import {
+  type OrdersService,
+  type StoredOrder,
+  orderNumber,
+} from "./orders.service";
 
 const order: StoredOrder = {
   id: "7",
@@ -65,7 +69,8 @@ const setup = (approved: boolean) => {
         number === order.number ? order : null,
     } as unknown as OrdersService,
     {
-      findApproved: async (id: string) => (approved && id === "1" ? { id } : null),
+      findApproved: async (id: string) =>
+        approved && id === "1" ? { id } : null,
     } as unknown as CustomersService,
     {
       // Only products that are still offered on the web are known.
@@ -86,13 +91,20 @@ const setup = (approved: boolean) => {
 describe("OrdersController", () => {
   it("is only for an approved customer", async () => {
     const { controller } = setup(false);
-    await expect(controller.list("1")).rejects.toBeInstanceOf(ForbiddenException);
-    await expect(controller.place("1", {})).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(controller.list("1")).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+    await expect(controller.place("1", {})).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
   });
 
   it("never tells the customer how the write to Flexibee went", async () => {
     const { controller } = setup(true);
-    const placed = await controller.place("1", { shipping: "PPL", payment: "PREVOD" });
+    const placed = await controller.place("1", {
+      shipping: "PPL",
+      payment: "PREVOD",
+    });
     expect(placed).not.toHaveProperty("flexibeeStatus");
     expect(placed).not.toHaveProperty("flexibeeError");
     expect(placed).not.toHaveProperty("customerId");
@@ -112,7 +124,9 @@ describe("OrdersController", () => {
       unitPrice: 1,
       gross: 1,
     });
-    expect(submitted).toEqual([{ shipping: "PPL", payment: "PREVOD", note: "Zavolat" }]);
+    expect(submitted).toEqual([
+      { shipping: "PPL", payment: "PREVOD", note: "Zavolat" },
+    ]);
   });
 
   it.each([
@@ -147,15 +161,25 @@ describe("OrdersController", () => {
 
   it("finds an order by its number and rejects anything else", async () => {
     const { controller } = setup(true);
-    expect((await controller.detail("1", "VO-2026-0007")).number).toBe("VO-2026-0007");
-    await expect(controller.detail("1", "VO-2026-9999")).rejects.toBeInstanceOf(NotFoundException);
-    await expect(controller.detail("1", "1; DROP")).rejects.toBeInstanceOf(NotFoundException);
+    expect((await controller.detail("1", "VO-2026-0007")).number).toBe(
+      "VO-2026-0007",
+    );
+    await expect(controller.detail("1", "VO-2026-9999")).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    await expect(controller.detail("1", "1; DROP")).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
   });
 });
 
 describe("orderNumber", () => {
   it("is the year and the running number", () => {
-    expect(orderNumber("42", new Date("2026-11-29T10:00:00"))).toBe("VO-2026-0042");
-    expect(orderNumber("12345", new Date("2027-01-02T10:00:00"))).toBe("VO-2027-12345");
+    expect(orderNumber("42", new Date("2026-11-29T10:00:00"))).toBe(
+      "VO-2026-0042",
+    );
+    expect(orderNumber("12345", new Date("2027-01-02T10:00:00"))).toBe(
+      "VO-2027-12345",
+    );
   });
 });

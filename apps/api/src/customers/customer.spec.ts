@@ -25,7 +25,11 @@ describe("parseCompanyQuery", () => {
 
   it("strips the country prefix and spaces of an EU VAT number", () => {
     expect(
-      parseCompanyQuery({ mode: "eu", countryCode: "sk", vatNumber: "SK 2023 456 789" }),
+      parseCompanyQuery({
+        mode: "eu",
+        countryCode: "sk",
+        vatNumber: "SK 2023 456 789",
+      }),
     ).toMatchObject({ countryCode: "SK", vatNumber: "2023456789" });
   });
 

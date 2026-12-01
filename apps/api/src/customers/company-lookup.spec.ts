@@ -40,7 +40,11 @@ describe("parseVies", () => {
   it("maps a valid number and drops the placeholder dashes", () => {
     expect(
       parseVies(
-        { isValid: true, name: "Nordic Studio", address: "Mlynské nivy 16\n82109 Bratislava" },
+        {
+          isValid: true,
+          name: "Nordic Studio",
+          address: "Mlynské nivy 16\n82109 Bratislava",
+        },
         "SK",
         "2023456789",
       ),

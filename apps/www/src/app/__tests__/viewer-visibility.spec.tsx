@@ -52,7 +52,10 @@ const item: SetItem = {
 };
 const hiddenItem: SetItem = { ...item, stock: null, unitPrice: null };
 
-const configurator = (items: SetItem[], viewer: "anonymous" | "pending" | "approved") =>
+const configurator = (
+  items: SetItem[],
+  viewer: "anonymous" | "pending" | "approved",
+) =>
   render(
     <SetConfigurator
       items={items}
@@ -85,7 +88,9 @@ describe("SetConfigurator by viewer", () => {
     expect(screen.getByText(/MOQ: 10 ks/)).toBeTruthy();
     expect(container.textContent).not.toMatch(/Kč|Skladem/);
     expect(screen.queryByLabelText("Přidat Standard")).toBeNull();
-    expect(screen.queryByRole("button", { name: /Přidat do velkoobchodní/ })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: /Přidat do velkoobchodní/ }),
+    ).toBeNull();
     expect(screen.getByRole("link", { name: "přihlášení" })).toBeTruthy();
   });
 
@@ -94,7 +99,9 @@ describe("SetConfigurator by viewer", () => {
     expect(container.textContent).toMatch(/500/);
     expect(container.textContent).toMatch(/Skladem: 35/);
     expect(screen.queryByLabelText("Přidat Standard")).toBeNull();
-    expect(screen.queryByRole("button", { name: /Přidat do velkoobchodní/ })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: /Přidat do velkoobchodní/ }),
+    ).toBeNull();
     expect(screen.getByText(/čeká na schválení/)).toBeTruthy();
   });
 
@@ -102,6 +109,8 @@ describe("SetConfigurator by viewer", () => {
     configurator([item], "approved");
     fireEvent.click(screen.getByLabelText("Přidat Standard"));
     expect(screen.getAllByRole("status")[0]?.textContent).toBe("10");
-    expect(screen.getByRole("button", { name: /Přidat do velkoobchodní/ })).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: /Přidat do velkoobchodní/ }),
+    ).toBeTruthy();
   });
 });

@@ -14,6 +14,7 @@ import type { PriceTier, SetItem } from "./product-set";
 export type ViewerTier = "anonymous" | "pending" | "approved";
 
 export const VIEWER_TIER_HEADER = "x-viewer-tier";
+export const VIEWER_CUSTOMER_HEADER = "x-viewer-customer";
 
 const TIERS: readonly ViewerTier[] = ["anonymous", "pending", "approved"];
 
@@ -40,6 +41,30 @@ export const viewerTier = (
     return tier as ViewerTier;
   }
   return "anonymous";
+};
+
+/**
+ * The signed-in customer (Neon Auth user id) of a request, trusted under the
+ * same condition as the tier: only our own web server, proven by the admin token.
+ */
+export const viewerCustomerId = (
+  request: Request,
+  adminToken: string | undefined = process.env.ADMIN_TOKEN,
+): string | null => {
+  const token = request.headers[ADMIN_TOKEN_HEADER];
+  const id = request.headers[VIEWER_CUSTOMER_HEADER];
+
+  if (
+    adminToken &&
+    typeof token === "string" &&
+    safeEqual(token, adminToken) &&
+    typeof id === "string" &&
+    id.trim() !== "" &&
+    id.length <= 100
+  ) {
+    return id.trim();
+  }
+  return null;
 };
 
 /** Fields the viewer may not see are `null`. */

@@ -52,11 +52,15 @@ beforeEach(() => {
   global.fetch = fetchMock as unknown as typeof fetch;
 });
 
-const urls = () => fetchMock.mock.calls.map((call) => `${call[1]?.method ?? "GET"} ${call[0]}`);
+const urls = () =>
+  fetchMock.mock.calls.map((call) => `${call[1]?.method ?? "GET"} ${call[0]}`);
 
 describe("registerCustomerAction", () => {
   it("rejects a short password before calling anything", async () => {
-    const result = await registerCustomerAction({ ...payload, password: "krátké" });
+    const result = await registerCustomerAction({
+      ...payload,
+      password: "krátké",
+    });
     expect(result.status).toBe("error");
     expect(fetchMock).not.toHaveBeenCalled();
   });
@@ -73,9 +77,15 @@ describe("registerCustomerAction", () => {
       "POST http://api.test/customers/7/link",
     ]);
     // The password goes to Neon Auth only, never to our API.
-    expect(String(fetchMock.mock.calls[0]?.[1]?.body)).not.toContain("Heslo12345");
+    expect(String(fetchMock.mock.calls[0]?.[1]?.body)).not.toContain(
+      "Heslo12345",
+    );
     expect(signUpWithEmail).toHaveBeenCalledWith(
-      { name: "Eliška Dvořáková", email: "nakup@firma.cz", password: "Heslo12345!" },
+      {
+        name: "Eliška Dvořáková",
+        email: "nakup@firma.cz",
+        password: "Heslo12345!",
+      },
       "http://localhost:3001",
     );
   });
@@ -103,7 +113,9 @@ describe("registerCustomerAction", () => {
 
   it("answers ok without an account when a robot filled the hidden field", async () => {
     fetchMock.mockResolvedValueOnce(reply(201, { ok: true }));
-    expect(await registerCustomerAction({ ...payload, website: "spam" })).toEqual({
+    expect(
+      await registerCustomerAction({ ...payload, website: "spam" }),
+    ).toEqual({
       status: "ok",
     });
     expect(signUpWithEmail).not.toHaveBeenCalled();

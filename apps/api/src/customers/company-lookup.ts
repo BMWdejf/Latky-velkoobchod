@@ -22,8 +22,7 @@ export type LookupResult =
 
 const ARES_URL =
   "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty";
-const VIES_URL =
-  "https://ec.europa.eu/taxation_customs/vies/rest-api/ms";
+const VIES_URL = "https://ec.europa.eu/taxation_customs/vies/rest-api/ms";
 const TIMEOUT_MS = 8_000;
 
 /** EU member states except Česko, as VIES knows them (Greece is `EL`). */

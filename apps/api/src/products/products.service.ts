@@ -38,10 +38,7 @@ import {
   toSetItems,
 } from "./product-set";
 import { uniqueSlugs } from "./product-slug";
-import {
-  type ProductTemplate,
-  templateForGroup,
-} from "./product-templates";
+import { type ProductTemplate, templateForGroup } from "./product-templates";
 import {
   categoryPath,
   FLEXIBEE_TREE,
@@ -279,7 +276,9 @@ export class ProductsService {
     const variantProducts = visible.filter((product) =>
       variantIds.has(product.id),
     );
-    const mainProducts = visible.filter((product) => !variantIds.has(product.id));
+    const mainProducts = visible.filter(
+      (product) => !variantIds.has(product.id),
+    );
 
     const found = searchProducts(
       query.size.length > 0 ? variantProducts : mainProducts,
@@ -365,7 +364,10 @@ export class ProductsService {
         const parent = idFromRef(row["cenikSada@ref"]);
         const component = idFromRef(row["cenik@ref"]);
         if (parent && component) {
-          components.set(parent, [...(components.get(parent) ?? []), component]);
+          components.set(parent, [
+            ...(components.get(parent) ?? []),
+            component,
+          ]);
           // A variant in several sets keeps the quantity of the first one.
           if (!moqs.has(component)) {
             moqs.set(
