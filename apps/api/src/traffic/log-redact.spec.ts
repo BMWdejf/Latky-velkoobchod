@@ -8,11 +8,22 @@ import {
 describe("log redaction", () => {
   it("hides sensitive keys at any depth", () => {
     expect(
-      redactValue({ email: "a@b.cz", password: "x", nested: { apiKey: "k" } }),
+      redactValue({ id: 1, password: "x", nested: { apiKey: "k" } }),
     ).toEqual({
-      email: "a@b.cz",
+      id: 1,
       password: "[skryto]",
       nested: { apiKey: "[skryto]" },
+    });
+  });
+
+  it("hides personal data fields", () => {
+    expect(
+      redactValue({ email: "a@b.cz", deliveryAddress: "x", companyName: "y", qty: 2 }),
+    ).toEqual({
+      email: "[skryto]",
+      deliveryAddress: "[skryto]",
+      companyName: "[skryto]",
+      qty: 2,
     });
   });
 
