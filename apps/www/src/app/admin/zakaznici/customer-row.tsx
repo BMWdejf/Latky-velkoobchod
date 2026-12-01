@@ -21,11 +21,15 @@ const STATUS: Record<AdminCustomer["status"], [string, string]> = {
 };
 
 export function CustomerRow({ customer }: { customer: AdminCustomer }) {
-  const [state, action, pending] = useActionState(decideCustomerAction, initial);
+  const [state, action, pending] = useActionState(
+    decideCustomerAction,
+    initial,
+  );
   const [statusText, statusClass] = STATUS[customer.status];
   // A link that is not safe on its own must be confirmed by the admin.
   const needsConfirm = customer.flexibeeId !== null && !customer.autoLinkSafe;
-  const needsCheck = customer.flexibeeMatch === "review" || customer.verification === "pending";
+  const needsCheck =
+    customer.flexibeeMatch === "review" || customer.verification === "pending";
 
   return (
     <li className="flex flex-col gap-3 rounded-[4px] border border-[#e2ddd5] bg-white p-4">
@@ -33,20 +37,26 @@ export function CustomerRow({ customer }: { customer: AdminCustomer }) {
         <div>
           <p className="font-semibold text-[#1c1917]">{customer.companyName}</p>
           <p className="text-xs text-[#57534e]">
-            {[customer.ico && `IČO ${customer.ico}`, customer.vatId && `DIČ ${customer.vatId}`]
+            {[
+              customer.ico && `IČO ${customer.ico}`,
+              customer.vatId && `DIČ ${customer.vatId}`,
+            ]
               .filter(Boolean)
               .join(" · ")}{" "}
             · {customer.companyAddress}
           </p>
         </div>
-        <span className={`rounded-sm px-2 py-0.5 text-xs font-semibold ${statusClass}`}>
+        <span
+          className={`rounded-sm px-2 py-0.5 text-xs font-semibold ${statusClass}`}
+        >
           {statusText}
         </span>
       </div>
 
       <p className="text-sm text-[#1c1917]">
         {customer.contactName}
-        {customer.position ? ` (${customer.position})` : ""} · {customer.email} · {customer.phone}
+        {customer.position ? ` (${customer.position})` : ""} · {customer.email}{" "}
+        · {customer.phone}
       </p>
 
       <p className="text-xs text-[#57534e]">
@@ -55,7 +65,9 @@ export function CustomerRow({ customer }: { customer: AdminCustomer }) {
           : "Účet v portálu: chybí"}
       </p>
 
-      <p className={`text-xs ${needsCheck ? "font-semibold text-[#8a5a00]" : "text-[#57534e]"}`}>
+      <p
+        className={`text-xs ${needsCheck ? "font-semibold text-[#8a5a00]" : "text-[#57534e]"}`}
+      >
         {MATCH_TEXT[customer.flexibeeMatch]}
         {customer.verification === "pending"
           ? " Údaje o firmě zadal zákazník ručně, registr je nepotvrdil."
@@ -68,7 +80,11 @@ export function CustomerRow({ customer }: { customer: AdminCustomer }) {
           <input type="hidden" name="id" value={customer.id} />
           {needsConfirm ? (
             <>
-              <input type="hidden" name="flexibeeId" value={customer.flexibeeId ?? ""} />
+              <input
+                type="hidden"
+                name="flexibeeId"
+                value={customer.flexibeeId ?? ""}
+              />
               <button
                 type="submit"
                 name="decision"
@@ -76,7 +92,8 @@ export function CustomerRow({ customer }: { customer: AdminCustomer }) {
                 disabled={pending || !customer.hasAccount}
                 className="rounded-[4px] bg-[#1e3f35] px-3 py-2 text-sm font-medium text-white disabled:opacity-50"
               >
-                Potvrdit propojení s Flexibee ID {customer.flexibeeId} a schválit
+                Potvrdit propojení s Flexibee ID {customer.flexibeeId} a
+                schválit
               </button>
               <button
                 type="submit"

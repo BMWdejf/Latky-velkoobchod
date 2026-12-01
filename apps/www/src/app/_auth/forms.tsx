@@ -34,16 +34,33 @@ function Message({ state }: { state: AuthState }) {
 }
 
 export function LoginForm() {
-  const [state, action, pending] = useActionState(signInCustomerAction, initial);
+  const [state, action, pending] = useActionState(
+    signInCustomerAction,
+    initial,
+  );
   return (
     <form action={action} className="flex flex-col gap-4">
       <label className={label}>
         E-mail
-        <input name="email" type="email" required autoComplete="email" maxLength={254} className={field} />
+        <input
+          name="email"
+          type="email"
+          required
+          autoComplete="email"
+          maxLength={254}
+          className={field}
+        />
       </label>
       <label className={label}>
         Heslo
-        <input name="password" type="password" required autoComplete="current-password" maxLength={128} className={field} />
+        <input
+          name="password"
+          type="password"
+          required
+          autoComplete="current-password"
+          maxLength={128}
+          className={field}
+        />
       </label>
       <Message state={state} />
       <button type="submit" disabled={pending} className={submit}>
@@ -59,10 +76,21 @@ export function ForgotPasswordForm() {
     <form action={action} className="flex flex-col gap-4">
       <label className={label}>
         E-mail účtu
-        <input name="email" type="email" required autoComplete="email" maxLength={254} className={field} />
+        <input
+          name="email"
+          type="email"
+          required
+          autoComplete="email"
+          maxLength={254}
+          className={field}
+        />
       </label>
       <Message state={state} />
-      <button type="submit" disabled={pending || state.status === "sent"} className={submit}>
+      <button
+        type="submit"
+        disabled={pending || state.status === "sent"}
+        className={submit}
+      >
         {pending ? "Odesílám…" : "Poslat odkaz"}
       </button>
     </form>
@@ -76,11 +104,27 @@ export function ResetPasswordForm({ token }: { token: string }) {
       <input type="hidden" name="token" value={token} />
       <label className={label}>
         Nové heslo
-        <input name="password" type="password" required minLength={10} maxLength={128} autoComplete="new-password" className={field} />
+        <input
+          name="password"
+          type="password"
+          required
+          minLength={10}
+          maxLength={128}
+          autoComplete="new-password"
+          className={field}
+        />
       </label>
       <label className={label}>
         Kontrola hesla
-        <input name="passwordConfirm" type="password" required minLength={10} maxLength={128} autoComplete="new-password" className={field} />
+        <input
+          name="passwordConfirm"
+          type="password"
+          required
+          minLength={10}
+          maxLength={128}
+          autoComplete="new-password"
+          className={field}
+        />
       </label>
       <Message state={state} />
       <button type="submit" disabled={pending} className={submit}>
@@ -98,22 +142,53 @@ export function VerifyEmailForm() {
       <form action={action} className="flex flex-col gap-4">
         <label className={label}>
           E-mail
-          <input name="email" type="email" required autoComplete="email" maxLength={254} className={field} />
+          <input
+            name="email"
+            type="email"
+            required
+            autoComplete="email"
+            maxLength={254}
+            className={field}
+          />
         </label>
         <label className={label}>
           Ověřovací kód z e-mailu
-          <input name="code" inputMode="numeric" autoComplete="one-time-code" required maxLength={10} pattern="\d{4,10}" className={field} />
+          <input
+            name="code"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            required
+            maxLength={10}
+            pattern="\d{4,10}"
+            className={field}
+          />
         </label>
         <Message state={state} />
         <button type="submit" disabled={pending} className={submit}>
           {pending ? "Ověřuji…" : "Ověřit e-mail"}
         </button>
       </form>
-      <form action={resend} className="flex flex-col gap-2 border-t border-[#e2ddd5] pt-4">
-        <p className="text-xs text-[#414845]">Kód nepřišel? Zadejte e-mail výše a pošleme nový.</p>
-        <input name="email" type="email" required placeholder="E-mail" maxLength={254} className={field} />
+      <form
+        action={resend}
+        className="flex flex-col gap-2 border-t border-[#e2ddd5] pt-4"
+      >
+        <p className="text-xs text-[#414845]">
+          Kód nepřišel? Zadejte e-mail výše a pošleme nový.
+        </p>
+        <input
+          name="email"
+          type="email"
+          required
+          placeholder="E-mail"
+          maxLength={254}
+          className={field}
+        />
         <Message state={resent} />
-        <button type="submit" disabled={resending} className="self-start text-sm font-semibold text-[#1e3f35] underline disabled:opacity-60">
+        <button
+          type="submit"
+          disabled={resending}
+          className="self-start text-sm font-semibold text-[#1e3f35] underline disabled:opacity-60"
+        >
           Poslat kód znovu
         </button>
       </form>

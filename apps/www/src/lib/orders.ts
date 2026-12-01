@@ -56,7 +56,10 @@ export const fetchOrders = async (): Promise<{
       cache: "no-store",
     });
     return response.ok
-      ? ((await response.json()) as { orders: CustomerOrder[]; turnover6m: number })
+      ? ((await response.json()) as {
+          orders: CustomerOrder[];
+          turnover6m: number;
+        })
       : null;
   } catch {
     return null;

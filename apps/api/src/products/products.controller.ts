@@ -27,8 +27,10 @@ import {
   type SetItemForViewer,
   setItemForViewer,
   type ViewerTier,
+  viewerCustomerId,
   viewerTier,
 } from "./viewer";
+import { SearchLogService } from "./search-log.service";
 
 export type ViewerProductPage = Omit<ProductPage, "items"> & {
   items: Array<ForViewer<PublicProduct>>;
@@ -50,7 +52,10 @@ export type ViewerProductDetail = Omit<ForViewer<ProductDetail>, "setItems"> & {
 
 @Controller("products")
 export class ProductsController {
-  constructor(private readonly productsService: ProductsService) {}
+  constructor(
+    private readonly productsService: ProductsService,
+    private readonly searchLog: SearchLogService,
+  ) {}
 
   @Get()
   async list(
@@ -74,9 +79,19 @@ export class ProductsController {
     @Req() request: Request,
   ): Promise<ViewerSearchResult> {
     const tier = viewerTier(request);
+    const query = parseSearchQuery(params);
     const result = await this.productsService.search(
-      queryForViewer(parseSearchQuery(params), tier),
+      queryForViewer(query, tier),
     );
+    // Only the first page: paging through results is not a new search.
+    if (query.q !== "" && query.start === 0) {
+      this.searchLog.record({
+        query: query.q,
+        total: result.total,
+        tier,
+        authUserId: tier === "anonymous" ? null : viewerCustomerId(request),
+      });
+    }
     return {
       ...result,
       items: result.items.map((item) => productForViewer(item, tier)),

@@ -2,7 +2,7 @@ name: Pull Request Checks
 
 on:
   pull_request:
-    branches: [main]
+    branches: [dev, master]
     types: [opened, synchronize, reopened]
 
 env:
@@ -115,6 +115,10 @@ jobs:
           WWW_PORT: ${{ vars.WWW_PORT }}
           WWW_HOST: ${{ vars.WWW_HOST }}
           WWW_E2E_APP_BASE_URL: ${{ vars.WWW_E2E_APP_BASE_URL }}
+          WWW_API_URL: ${{ vars.WWW_API_URL }}
+          WWW_NEON_AUTH_BASE_URL: ${{ secrets.WWW_NEON_AUTH_BASE_URL }}
+          WWW_ADMIN_EMAIL: ${{ secrets.WWW_ADMIN_EMAIL }}
+          WWW_ADMIN_TOKEN: ${{ secrets.WWW_ADMIN_TOKEN }}
 
       - name: Run E2E Tests for ${{ matrix.app }}
         run: docker compose -f docker-compose.prod.yaml --profile e2e up --exit-code-from ${{ matrix.app }}-e2e ${{ matrix.app }}-e2e

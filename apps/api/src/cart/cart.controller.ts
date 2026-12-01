@@ -73,7 +73,8 @@ export class CartController {
     @Query("payment") payment?: string,
   ): Promise<CartView> {
     return this.cart.view(customerId, await this.approved(customerId), {
-      shipping: typeof shipping === "string" ? shipping.slice(0, 40) : undefined,
+      shipping:
+        typeof shipping === "string" ? shipping.slice(0, 40) : undefined,
       payment: typeof payment === "string" ? payment.slice(0, 40) : undefined,
     });
   }

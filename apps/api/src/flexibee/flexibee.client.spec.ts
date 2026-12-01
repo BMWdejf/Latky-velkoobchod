@@ -59,12 +59,14 @@ describe("FlexibeeClient", () => {
   });
 
   it("fails when Flexibee does not accept the record", async () => {
-    jest.spyOn(globalThis, "fetch").mockResolvedValue(
-      new Response(
-        JSON.stringify({ winstrom: { success: "false", results: [] } }),
-        { status: 400 },
-      ),
-    );
+    jest
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(
+        new Response(
+          JSON.stringify({ winstrom: { success: "false", results: [] } }),
+          { status: 400 },
+        ),
+      );
 
     await expect(
       new FlexibeeClient().create("adresar", { nazev: "Firma" }, config),

@@ -84,14 +84,21 @@ describe("CustomersService.approve", () => {
       ...verified,
       verified: false,
     });
-    await expect(service.approve("1")).rejects.toBeInstanceOf(ConflictException);
+    await expect(service.approve("1")).rejects.toBeInstanceOf(
+      ConflictException,
+    );
     expect(create).not.toHaveBeenCalled();
     expect(updates).toHaveLength(0);
   });
 
   it("asks for a confirmation when the account e-mail differs from the typed one", async () => {
-    const { service } = setup(row(found), 1, { ...verified, email: "jiny@firma.cz" });
-    await expect(service.approve("1")).rejects.toBeInstanceOf(ConflictException);
+    const { service } = setup(row(found), 1, {
+      ...verified,
+      email: "jiny@firma.cz",
+    });
+    await expect(service.approve("1")).rejects.toBeInstanceOf(
+      ConflictException,
+    );
   });
 
   it("never links a company found by e-mail only (review) without a confirmation", async () => {
@@ -100,26 +107,34 @@ describe("CustomersService.approve", () => {
       1,
       verified,
     );
-    await expect(service.approve("1")).rejects.toBeInstanceOf(ConflictException);
-    expect(updates).toHaveLength(0);
-  });
-
-  it("links after the admin confirms exactly that Flexibee id", async () => {
-    const { service, updates } = setup(row({ flexibee_id: "99", flexibee_match: "review" }));
-    await service.approve("1", { flexibeeId: "99" });
-    expect(updates[0]).toEqual(["1", "99"]);
-  });
-
-  it("refuses a confirmation of a different Flexibee id", async () => {
-    const { service, updates } = setup(row({ flexibee_id: "99", flexibee_match: "review" }));
-    await expect(service.approve("1", { flexibeeId: "5" })).rejects.toBeInstanceOf(
+    await expect(service.approve("1")).rejects.toBeInstanceOf(
       ConflictException,
     );
     expect(updates).toHaveLength(0);
   });
 
+  it("links after the admin confirms exactly that Flexibee id", async () => {
+    const { service, updates } = setup(
+      row({ flexibee_id: "99", flexibee_match: "review" }),
+    );
+    await service.approve("1", { flexibeeId: "99" });
+    expect(updates[0]).toEqual(["1", "99"]);
+  });
+
+  it("refuses a confirmation of a different Flexibee id", async () => {
+    const { service, updates } = setup(
+      row({ flexibee_id: "99", flexibee_match: "review" }),
+    );
+    await expect(
+      service.approve("1", { flexibeeId: "5" }),
+    ).rejects.toBeInstanceOf(ConflictException);
+    expect(updates).toHaveLength(0);
+  });
+
   it("creates a new record when the admin asks for it, even if a company was found", async () => {
-    const { service, create, updates } = setup(row({ flexibee_id: "99", flexibee_match: "review" }));
+    const { service, create, updates } = setup(
+      row({ flexibee_id: "99", flexibee_match: "review" }),
+    );
     create.mockResolvedValue("800");
     await service.approve("1", { createNew: true });
     expect(updates[0]).toEqual(["1", "800"]);

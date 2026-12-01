@@ -163,10 +163,10 @@ export class OrdersService {
       };
       // The number is only known with the id; until then it is a unique placeholder.
       const number = orderNumber(id, created_at);
-      await client.query("UPDATE orders SET number = $2 WHERE id = $1::bigint", [
-        id,
-        number,
-      ]);
+      await client.query(
+        "UPDATE orders SET number = $2 WHERE id = $1::bigint",
+        [id, number],
+      );
 
       let line = 0;
       for (const item of cart.items) {

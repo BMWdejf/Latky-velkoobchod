@@ -48,7 +48,11 @@ beforeEach(() => jest.clearAllMocks());
 
 describe("signInCustomerAction", () => {
   it("stores the session and opens the account page", async () => {
-    signInWithEmail.mockResolvedValue({ status: "ok", cookie: "c=1", user: {} });
+    signInWithEmail.mockResolvedValue({
+      status: "ok",
+      cookie: "c=1",
+      user: {},
+    });
     await expect(
       signInCustomerAction(idle, form({ email: "a@firma.cz", password: "x" })),
     ).rejects.toThrow("REDIRECT /ucet");
@@ -122,7 +126,10 @@ describe("resendCodeAction", () => {
 describe("requestResetAction", () => {
   it("sends the link back to our own reset page and does not reveal the account", async () => {
     requestPasswordReset.mockResolvedValue({ status: "sent" });
-    const result = await requestResetAction(idle, form({ email: "a@firma.cz" }));
+    const result = await requestResetAction(
+      idle,
+      form({ email: "a@firma.cz" }),
+    );
     expect(result.status).toBe("sent");
     expect(requestPasswordReset).toHaveBeenCalledWith(
       "a@firma.cz",
@@ -132,25 +139,49 @@ describe("requestResetAction", () => {
   });
 
   it("rejects something that is not an e-mail", async () => {
-    expect((await requestResetAction(idle, form({ email: "nope" }))).status).toBe("error");
+    expect(
+      (await requestResetAction(idle, form({ email: "nope" }))).status,
+    ).toBe("error");
     expect(requestPasswordReset).not.toHaveBeenCalled();
   });
 });
 
 describe("resetPasswordAction", () => {
-  const values = { token: "t", password: "Heslo12345!", passwordConfirm: "Heslo12345!" };
+  const values = {
+    token: "t",
+    password: "Heslo12345!",
+    passwordConfirm: "Heslo12345!",
+  };
 
   it("sets the password and goes to the sign-in page", async () => {
     resetPassword.mockResolvedValue({ status: "ok" });
     await expect(resetPasswordAction(idle, form(values))).rejects.toThrow(
       "REDIRECT /prihlaseni?obnoveno=1",
     );
-    expect(resetPassword).toHaveBeenCalledWith("t", "Heslo12345!", "http://localhost:3001");
+    expect(resetPassword).toHaveBeenCalledWith(
+      "t",
+      "Heslo12345!",
+      "http://localhost:3001",
+    );
   });
 
   it("checks that the passwords match and are long enough before calling Neon", async () => {
-    expect((await resetPasswordAction(idle, form({ ...values, passwordConfirm: "jine" }))).status).toBe("error");
-    expect((await resetPasswordAction(idle, form({ ...values, password: "krátké", passwordConfirm: "krátké" }))).status).toBe("error");
+    expect(
+      (
+        await resetPasswordAction(
+          idle,
+          form({ ...values, passwordConfirm: "jine" }),
+        )
+      ).status,
+    ).toBe("error");
+    expect(
+      (
+        await resetPasswordAction(
+          idle,
+          form({ ...values, password: "krátké", passwordConfirm: "krátké" }),
+        )
+      ).status,
+    ).toBe("error");
     expect(resetPassword).not.toHaveBeenCalled();
   });
 

@@ -26,6 +26,10 @@ import {
   type FlexibeeForms,
   FlexibeeFormsService,
 } from "../checkout/flexibee-forms.service";
+import {
+  type SearchOverview,
+  SearchLogService,
+} from "../products/search-log.service";
 import { parseRules } from "../products/product-rules";
 import { parseProductTemplates } from "../products/product-templates";
 import {
@@ -80,6 +84,7 @@ export class AdminController {
     private readonly products: ProductsService,
     private readonly inquiries: InquiriesService,
     private readonly forms: FlexibeeFormsService,
+    private readonly searchLog: SearchLogService,
     private readonly logs: RequestLogService,
   ) {}
 
@@ -163,6 +168,12 @@ export class AdminController {
   @Get("inquiries")
   listInquiries(): Promise<StoredInquiry[]> {
     return this.inquiries.list();
+  }
+
+  /** What visitors searched for: top queries and the latest searches with the customer. */
+  @Get("searches")
+  searches(@Query("days") days?: string): Promise<SearchOverview> {
+    return this.searchLog.overview(Number(days) || 30);
   }
 
   /** Traffic log: requests the API received and calls it made to Flexibee. */

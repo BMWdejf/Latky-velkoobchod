@@ -28,7 +28,9 @@ describe("buildOrderEmail", () => {
 
   it("tells the shop who ordered and how to reach them", () => {
     const { subject, text } = buildOrderEmail(order, "shop");
-    expect(subject).toBe("Nová objednávka VO-2026-0042: Auto Palace Butovice s.r.o.");
+    expect(subject).toBe(
+      "Nová objednávka VO-2026-0042: Auto Palace Butovice s.r.o.",
+    );
     expect(text).toContain("nakup@firma.cz, +420777456123");
   });
 

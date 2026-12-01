@@ -28,9 +28,7 @@ export type CustomerOrder = Omit<
   "flexibeeStatus" | "flexibeeId" | "flexibeeError" | "customerId" | "items"
 > & {
   /** Lines with the link and the photo of the product, when it is still offered on the web. */
-  items: Array<
-    OrderItem & { slug: string | null; imageUrl: string | null }
-  >;
+  items: Array<OrderItem & { slug: string | null; imageUrl: string | null }>;
 };
 
 const forCustomer = (
@@ -96,7 +94,9 @@ export class OrdersController {
         return "";
       }
       if (typeof value !== "string" || value.length > max) {
-        throw new BadRequestException(`${name} must be a text of at most ${max} characters`);
+        throw new BadRequestException(
+          `${name} must be a text of at most ${max} characters`,
+        );
       }
       return value.trim();
     };
@@ -113,7 +113,8 @@ export class OrdersController {
     @Param("customerId") customerId: string,
   ): Promise<{ orders: CustomerOrder[]; turnover6m: number }> {
     await this.approved(customerId);
-    const { orders, turnover6m } = await this.orders.listForCustomer(customerId);
+    const { orders, turnover6m } =
+      await this.orders.listForCustomer(customerId);
     return { orders: orders.map((order) => forCustomer(order)), turnover6m };
   }
 

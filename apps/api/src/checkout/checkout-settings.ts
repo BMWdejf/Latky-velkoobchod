@@ -41,6 +41,7 @@ export const DEFAULT_CHECKOUT_SETTINGS: CheckoutSettings = {
 const MAX_OPTIONS = 20;
 const MAX_PRICE = 1_000_000;
 /** Flexibee codes may hold spaces and diacritics (`IN TIME`, `ČESKÁ POŠTA`); control characters and markup are out. */
+// biome-ignore lint/suspicious/noControlCharactersInRegex: control characters are rejected on purpose
 const CODE_PATTERN = /^[^\u0000-\u001f<>"\\]{1,40}$/;
 
 const object = (value: unknown, name: string): Record<string, unknown> => {
@@ -133,7 +134,10 @@ export const parseCheckoutSettings = (raw: unknown): CheckoutSettings => {
   if (
     from !== null &&
     from !== undefined &&
-    (typeof from !== "number" || !Number.isFinite(from) || from < 0 || from > MAX_PRICE * 10)
+    (typeof from !== "number" ||
+      !Number.isFinite(from) ||
+      from < 0 ||
+      from > MAX_PRICE * 10)
   ) {
     throw new BadRequestException("freeShippingFrom must be a number or empty");
   }

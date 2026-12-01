@@ -15,14 +15,16 @@ export default async function AdminCustomersPage() {
           Zákazníci
         </h1>
         <p className="mt-1 text-sm text-[#57534e]">
-          Registrace nových B2B odběratelů. Schválením se účet propojí s firmou ve
-          Flexibee; když firma ve Flexibee není, založí se tam nový záznam.
+          Registrace nových B2B odběratelů. Schválením se účet propojí s firmou
+          ve Flexibee; když firma ve Flexibee není, založí se tam nový záznam.
         </p>
       </header>
 
       {customers.status === "ok" ? (
         customers.data.length === 0 ? (
-          <p className="text-sm text-[#57534e]">Zatím nejsou žádné registrace.</p>
+          <p className="text-sm text-[#57534e]">
+            Zatím nejsou žádné registrace.
+          </p>
         ) : (
           <ul className="flex flex-col gap-3">
             {customers.data.map((customer) => (
@@ -31,7 +33,10 @@ export default async function AdminCustomersPage() {
           </ul>
         )
       ) : (
-        <p role="alert" className="rounded-[4px] border border-[#e2ddd5] bg-white p-3 text-sm">
+        <p
+          role="alert"
+          className="rounded-[4px] border border-[#e2ddd5] bg-white p-3 text-sm"
+        >
           {customers.status === "unauthorized"
             ? "API odmítla token. Zkontrolujte ADMIN_TOKEN ve www a v API."
             : "API nebo databáze není dostupná, nebo admin není nakonfigurovaný."}

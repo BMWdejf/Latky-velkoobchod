@@ -170,7 +170,8 @@ export const resendCodeAction = async (
   return result.status === "sent"
     ? {
         status: "sent",
-        message: "Pokud účet existuje a čeká na ověření, poslali jsme nový kód.",
+        message:
+          "Pokud účet existuje a čeká na ověření, poslali jsme nový kód.",
       }
     : {
         status: "error",

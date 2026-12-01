@@ -16,7 +16,10 @@ export const resendOrderAction = async (
 ): Promise<ResendState> => {
   // Checked in the action itself: a Server Action can be invoked on any route.
   if (!(await getAdminUser())) {
-    return { status: "error", message: "Nejste přihlášeni jako administrátor." };
+    return {
+      status: "error",
+      message: "Nejste přihlášeni jako administrátor.",
+    };
   }
   const id = String(formData.get("id") ?? "");
   if (!/^\d{1,18}$/.test(id)) {

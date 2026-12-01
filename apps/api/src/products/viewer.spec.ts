@@ -3,11 +3,13 @@ import { parseSearchQuery } from "./product-search";
 import type { SetItem } from "./product-set";
 import { ProductsController } from "./products.controller";
 import type { ProductsService } from "./products.service";
+import type { SearchLogEntry, SearchLogService } from "./search-log.service";
 import {
   facetsForViewer,
   productForViewer,
   queryForViewer,
   setItemForViewer,
+  viewerCustomerId,
   viewerTier,
 } from "./viewer";
 
@@ -162,8 +164,11 @@ describe("ProductsController", () => {
       };
     },
   };
+  const logged: SearchLogEntry[] = [];
+  const searchLog = { record: (entry: SearchLogEntry) => logged.push(entry) };
   const controller = new ProductsController(
     service as unknown as ProductsService,
+    searchLog as unknown as SearchLogService,
   );
   const anonymous = request({});
   const approved = request({
@@ -207,5 +212,47 @@ describe("ProductsController", () => {
     expect(query?.priceMax).toBeNull();
     const result = await controller.search({}, anonymous);
     expect(result.facets.price).toBeNull();
+  });
+
+  it("logs a text search with the customer of a signed-in viewer", async () => {
+    logged.length = 0;
+    const signedIn = request({
+      "x-admin-token": "secret",
+      "x-viewer-tier": "approved",
+      "x-viewer-customer": "user-1",
+    });
+    await controller.search({ q: " flanel " }, signedIn);
+    expect(logged).toEqual([
+      { query: "flanel", total: 1, tier: "approved", authUserId: "user-1" },
+    ]);
+  });
+
+  it("logs an anonymous search without a customer, even with a forged header", async () => {
+    logged.length = 0;
+    await controller.search(
+      { q: "úplet" },
+      request({ "x-viewer-customer": "user-1" }),
+    );
+    expect(logged).toEqual([
+      { query: "úplet", total: 1, tier: "anonymous", authUserId: null },
+    ]);
+  });
+
+  it("does not log empty queries or further pages", async () => {
+    logged.length = 0;
+    await controller.search({}, anonymous);
+    await controller.search({ q: "flanel", start: "6" }, anonymous);
+    expect(logged).toEqual([]);
+  });
+});
+
+describe("viewerCustomerId", () => {
+  it("trusts the customer only together with the admin token", () => {
+    const headers = { "x-admin-token": "secret", "x-viewer-customer": "u1" };
+    expect(viewerCustomerId(request(headers), "secret")).toBe("u1");
+    expect(
+      viewerCustomerId(request({ "x-viewer-customer": "u1" }), "secret"),
+    ).toBeNull();
+    expect(viewerCustomerId(request(headers), "")).toBeNull();
   });
 });

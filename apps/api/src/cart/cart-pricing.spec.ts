@@ -157,7 +157,10 @@ describe("priceCart delivery and payment", () => {
       shipping: "KURYR'; --",
       payment: "x",
     });
-    expect(cart).toMatchObject({ selectedShipping: "PPL", selectedPayment: "PREVOD" });
+    expect(cart).toMatchObject({
+      selectedShipping: "PPL",
+      selectedPayment: "PREVOD",
+    });
   });
 
   it("makes the delivery free from the limit and says how much is missing below it", () => {
@@ -172,7 +175,11 @@ describe("priceCart delivery and payment", () => {
 
   it("charges no delivery for an empty cart and nothing is missing", () => {
     const cart = priceCart([], products, 21, checkout);
-    expect(cart).toMatchObject({ shippingNet: 0, gross: 0, freeShippingMissing: null });
+    expect(cart).toMatchObject({
+      shippingNet: 0,
+      gross: 0,
+      freeShippingMissing: null,
+    });
   });
 
   it("offers nothing when the shop has not set it up", () => {

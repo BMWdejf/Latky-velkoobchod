@@ -122,8 +122,12 @@ describe("export to the e-shop", () => {
 
   it("is read from exportNaEshop of the price list row", () => {
     const row = { id: 1, kod: "X", nazev: "Y" };
-    expect(mapFlexibeeProduct({ ...row, exportNaEshop: true }).exportToEshop).toBe(true);
-    expect(mapFlexibeeProduct({ ...row, exportNaEshop: false }).exportToEshop).toBe(false);
+    expect(
+      mapFlexibeeProduct({ ...row, exportNaEshop: true }).exportToEshop,
+    ).toBe(true);
+    expect(
+      mapFlexibeeProduct({ ...row, exportNaEshop: false }).exportToEshop,
+    ).toBe(false);
     expect(mapFlexibeeProduct(row).exportToEshop).toBe(false);
   });
 });

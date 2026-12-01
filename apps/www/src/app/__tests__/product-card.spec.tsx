@@ -85,15 +85,21 @@ describe("ProductCard", () => {
   it("has no quantity stepper on the card", () => {
     render(<ProductCard product={product} canOrder />);
 
-    expect(screen.queryByRole("button", { name: /Zvýšit množství/ })).toBeNull();
-    expect(screen.queryByRole("button", { name: /Snížit množství/ })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: /Zvýšit množství/ }),
+    ).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: /Snížit množství/ }),
+    ).toBeNull();
   });
 
   it("adds one piece of a product without variants to the cart", async () => {
     addToCartAction.mockResolvedValue({ status: "ok" });
     render(<ProductCard product={product} canOrder />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Přidat do objednávky" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Přidat do objednávky" }),
+    );
 
     await waitFor(() => expect(addToCartAction).toHaveBeenCalled());
     expect(addToCartAction).toHaveBeenCalledWith([
@@ -110,7 +116,9 @@ describe("ProductCard", () => {
     });
     render(<ProductCard product={product} canOrder />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Přidat do objednávky" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Přidat do objednávky" }),
+    );
 
     expect(
       await screen.findByText("Tento produkt už není v nabídce."),
@@ -176,7 +184,10 @@ describe("ProductCard with variants", () => {
 
   it("shows the lowest price of the variants as 'od … Kč / ks bez DPH'", () => {
     const { container } = render(
-      <ProductCard product={{ ...set, unitPrice: 900, fromPrice: 450 }} canOrder />,
+      <ProductCard
+        product={{ ...set, unitPrice: 900, fromPrice: 450 }}
+        canOrder
+      />,
     );
 
     expect(container.textContent).toMatch(/od\s450\sKč\s\/\sks bez DPH/);

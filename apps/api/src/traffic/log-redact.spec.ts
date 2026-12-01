@@ -18,7 +18,12 @@ describe("log redaction", () => {
 
   it("hides personal data fields", () => {
     expect(
-      redactValue({ email: "a@b.cz", deliveryAddress: "x", companyName: "y", qty: 2 }),
+      redactValue({
+        email: "a@b.cz",
+        deliveryAddress: "x",
+        companyName: "y",
+        qty: 2,
+      }),
     ).toEqual({
       email: "[skryto]",
       deliveryAddress: "[skryto]",

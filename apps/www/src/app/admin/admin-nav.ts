@@ -2,6 +2,7 @@ import type { LucideIcon } from "lucide-react";
 import {
   Activity,
   Package,
+  Search,
   ShoppingCart,
   SlidersHorizontal,
   Users,
@@ -48,6 +49,12 @@ export const ADMIN_NAV: AdminNavGroup[] = [
     title: "Zákazníci",
     icon: Users,
     href: "/admin/zakaznici",
+    items: [],
+  },
+  {
+    title: "Hledání",
+    icon: Search,
+    href: "/admin/hledani",
     items: [],
   },
   {

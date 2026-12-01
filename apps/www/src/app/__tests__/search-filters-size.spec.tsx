@@ -57,7 +57,9 @@ describe("SearchFilters size", () => {
     );
 
     expect(
-      screen.getByRole("link", { name: /140×200 cm/ }).getAttribute("aria-current"),
+      screen
+        .getByRole("link", { name: /140×200 cm/ })
+        .getAttribute("aria-current"),
     ).toBe("true");
     expect(screen.getByRole("link", { name: "Zrušit filtry" })).toBeTruthy();
   });

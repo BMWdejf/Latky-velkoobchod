@@ -4,7 +4,10 @@ import { revalidatePath } from "next/cache";
 import { decideCustomer } from "@/lib/admin-api";
 import { getAdminUser } from "@/lib/admin-session";
 
-export type DecisionState = { status: "idle" | "done" | "error"; message?: string };
+export type DecisionState = {
+  status: "idle" | "done" | "error";
+  message?: string;
+};
 
 /** Approves or rejects a registration. Approving links the customer to Flexibee. */
 export const decideCustomerAction = async (
@@ -13,7 +16,10 @@ export const decideCustomerAction = async (
 ): Promise<DecisionState> => {
   // Checked in the action itself: a Server Action can be invoked on any route.
   if (!(await getAdminUser())) {
-    return { status: "error", message: "Nejste přihlášeni jako administrátor." };
+    return {
+      status: "error",
+      message: "Nejste přihlášeni jako administrátor.",
+    };
   }
 
   const id = String(formData.get("id") ?? "");

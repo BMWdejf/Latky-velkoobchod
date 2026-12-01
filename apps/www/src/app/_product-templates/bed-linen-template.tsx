@@ -121,7 +121,9 @@ export function BedLinenTemplate({ product }: { product: ProductDetail }) {
                   productName={product.name}
                   siteKey={product.turnstileSiteKey}
                   kind={
-                    product.stockStatus === "out_of_stock" ? "poptavka" : "dotaz"
+                    product.stockStatus === "out_of_stock"
+                      ? "poptavka"
+                      : "dotaz"
                   }
                 />
               </section>
@@ -216,4 +218,3 @@ const SPEC_BOXES: SpecBox[] = [
 ];
 
 /** Static HTML from the design. Replace with data when the source exists. */
-

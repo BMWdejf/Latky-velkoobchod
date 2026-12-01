@@ -11,8 +11,24 @@ jest.mock("../kosik/actions", () => ({
 import { SetConfigurator } from "../_product-templates/set-configurator";
 
 const items = [
-  { id: "1", name: "Standard", unit: "ks", stock: 35, moq: 10, unitPrice: 500, tiers: [] },
-  { id: "2", name: "Prodloužená", unit: "ks", stock: 4, moq: 5, unitPrice: 745, tiers: [] },
+  {
+    id: "1",
+    name: "Standard",
+    unit: "ks",
+    stock: 35,
+    moq: 10,
+    unitPrice: 500,
+    tiers: [],
+  },
+  {
+    id: "2",
+    name: "Prodloužená",
+    unit: "ks",
+    stock: 4,
+    moq: 5,
+    unitPrice: 745,
+    tiers: [],
+  },
 ];
 
 const open = () =>
@@ -32,7 +48,9 @@ describe("SetConfigurator add to cart", () => {
   it("is disabled until something is chosen", () => {
     open();
     expect(
-      screen.getByRole("button", { name: /Přidat do velkoobchodní objednávky/ }),
+      screen.getByRole("button", {
+        name: /Přidat do velkoobchodní objednávky/,
+      }),
     ).toBeDisabled();
   });
 
@@ -42,7 +60,9 @@ describe("SetConfigurator add to cart", () => {
     fireEvent.click(screen.getByLabelText("Přidat Standard"));
     fireEvent.click(screen.getByLabelText("Přidat Standard"));
     fireEvent.click(
-      screen.getByRole("button", { name: /Přidat do velkoobchodní objednávky/ }),
+      screen.getByRole("button", {
+        name: /Přidat do velkoobchodní objednávky/,
+      }),
     );
 
     await waitFor(() => expect(addToCartAction).toHaveBeenCalled());
@@ -63,10 +83,14 @@ describe("SetConfigurator add to cart", () => {
     open();
     fireEvent.click(screen.getByLabelText("Přidat Standard"));
     fireEvent.click(
-      screen.getByRole("button", { name: /Přidat do velkoobchodní objednávky/ }),
+      screen.getByRole("button", {
+        name: /Přidat do velkoobchodní objednávky/,
+      }),
     );
 
-    expect(await screen.findByText("Tento produkt už není v nabídce.")).toBeTruthy();
+    expect(
+      await screen.findByText("Tento produkt už není v nabídce."),
+    ).toBeTruthy();
     expect(screen.getAllByRole("status")[0]?.textContent).toBe("10");
   });
 });

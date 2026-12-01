@@ -75,7 +75,9 @@ describe("admin signInAction", () => {
       cookie: "c=1",
       user: { email: "admin@firma.cz", role: "admin" },
     });
-    await expect(signInAction(idle, form(credentials))).rejects.toThrow("REDIRECT /admin");
+    await expect(signInAction(idle, form(credentials))).rejects.toThrow(
+      "REDIRECT /admin",
+    );
     expect(storeAdminSession).toHaveBeenCalledWith("c=1");
   });
 });
