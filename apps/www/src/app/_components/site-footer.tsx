@@ -131,6 +131,7 @@ export function SiteFooter() {
               </button>
             </div>
             {legalLinks.map((link) => (
+              // biome-ignore lint/a11y/useValidAnchor: placeholder until the legal pages exist
               <a
                 key={link}
                 href="#"

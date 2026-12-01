@@ -560,8 +560,7 @@ function CheckResult({ check, mode }: { check: CompanyCheck | null; mode: Mode }
   if (check.status === "ok") {
     const { company, registered: exists, inFlexibee } = check;
     return (
-      <div
-        role="status"
+      <output
         className={`flex flex-col gap-2 rounded-[8px] border p-4 text-sm ${
           exists ? "border-[#e0b4ae] bg-[#fdecea]" : "border-[#b7dcc8] bg-[#e8f3ee]"
         }`}
@@ -631,7 +630,7 @@ function CheckResult({ check, mode }: { check: CompanyCheck | null; mode: Mode }
             DPH): doklady vám budou vystaveny v režimu intrakomunitárního plnění.
           </p>
         ) : null}
-      </div>
+      </output>
     );
   }
 

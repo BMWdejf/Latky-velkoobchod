@@ -11,6 +11,7 @@ export type ProductTemplate = (typeof PRODUCT_TEMPLATES)[number];
 export const DEFAULT_PRODUCT_TEMPLATE: ProductTemplate = "bed-linen";
 
 /** Code of a goods group (`skupZboz`) without the `code:` prefix, e.g. `LATKY`. */
+// biome-ignore lint/suspicious/noControlCharactersInRegex: control characters are rejected on purpose
 export const GROUP_CODE = /^[^\s\u0000-\u001f]{1,60}$/;
 
 export type ProductTemplateSettings = {
