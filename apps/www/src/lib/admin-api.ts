@@ -308,3 +308,22 @@ export const fetchAdminProducts = (query: AdminProductQuery) => {
   const qs = params.toString();
   return adminRequest<AdminProductPage>(`/products${qs ? `?${qs}` : ""}`);
 };
+
+/** Mirrors `SearchOverview` returned by `GET /admin/searches` in apps/api. */
+export type AdminSearchOverview = {
+  days: number;
+  topQueries: Array<{ query: string; count: number; emptyCount: number }>;
+  recent: Array<{
+    id: string;
+    createdAt: string;
+    query: string;
+    total: number;
+    tier: "anonymous" | "pending" | "approved";
+    companyName: string | null;
+    contactName: string | null;
+    email: string | null;
+  }>;
+};
+
+export const fetchSearches = (days = 30) =>
+  adminRequest<AdminSearchOverview>(`/searches?days=${days}`);
