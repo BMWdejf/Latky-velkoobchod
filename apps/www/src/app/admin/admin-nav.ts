@@ -1,5 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import {
+  Activity,
   Package,
   ShoppingCart,
   SlidersHorizontal,
@@ -47,6 +48,12 @@ export const ADMIN_NAV: AdminNavGroup[] = [
     title: "Zákazníci",
     icon: Users,
     href: "/admin/zakaznici",
+    items: [],
+  },
+  {
+    title: "Provoz API",
+    icon: Activity,
+    href: "/admin/logy",
     items: [],
   },
   {
