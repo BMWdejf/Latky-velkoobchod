@@ -22,9 +22,12 @@ describe("log redaction", () => {
     );
   });
 
-  it("keeps plain text and cuts long bodies", () => {
-    expect(serializeBody("hello")).toBe("hello");
-    const long = serializeBody("x".repeat(MAX_BODY_CHARS + 50)) ?? "";
+  it("does not keep non-JSON bodies", () => {
+    expect(serializeBody("password=abc")).toBe("[ne-JSON tělo, 12 znaků]");
+  });
+
+  it("cuts long JSON bodies", () => {
+    const long = serializeBody({ a: "x".repeat(MAX_BODY_CHARS + 50) }) ?? "";
     expect(long).toContain("zkráceno");
   });
 

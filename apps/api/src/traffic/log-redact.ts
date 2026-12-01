@@ -2,7 +2,7 @@
 export const MAX_BODY_CHARS = 8_000;
 
 const SENSITIVE_KEY =
-  /pass(word)?|token|secret|authorization|api[-_]?key|cookie|credential/i;
+  /pass(word)?|pwd|token|secret|auth|api[-_]?key|cookie|credential|session|jwt|otp|cvv|card|iban/i;
 
 const REDACTED = "[skryto]";
 
@@ -44,7 +44,8 @@ export const serializeBody = (body: unknown): string | null => {
     try {
       parsed = JSON.parse(text);
     } catch {
-      return truncate(text);
+      // Unknown format: redaction cannot work on it, so the content is not kept.
+      return `[ne-JSON tělo, ${text.length} znaků]`;
     }
   }
 
@@ -63,6 +64,14 @@ const truncate = (text: string): string =>
 /** Hides secret query parameters such as `?token=…` in a logged URL. */
 export const redactUrl = (url: string): string =>
   url.replace(
-    /([?&][^=&]*(?:pass|token|secret|key)[^=&]*=)[^&]*/gi,
+    /([?&][^=&]*(?:pass|pwd|token|secret|key|auth|session|jwt|otp)[^=&]*=)[^&]*/gi,
     `$1${REDACTED}`,
   );
+
+/** Routes that carry personal data: the log keeps only the request line, not the bodies. */
+export const BODYLESS_PATHS: RegExp[] = [
+  /^\/customers(\/|$)/,
+  /^\/inquiries(\/|$)/,
+  /^\/admin\/customers(\/|$)/,
+  /^\/admin\/inquiries(\/|$)/,
+];
