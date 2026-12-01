@@ -100,7 +100,7 @@ export function SearchGrid({
   canOrder: boolean;
 }) {
   return (
-    <ul className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-3 lg:gap-6">
+    <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:gap-4 lg:grid-cols-3 lg:gap-6">
       {items.map((product) => (
         <li key={product.id}>
           <ProductCard product={product} canOrder={canOrder} />
