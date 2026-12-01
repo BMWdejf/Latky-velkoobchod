@@ -1,6 +1,6 @@
 import { Injectable, type NestMiddleware } from "@nestjs/common";
 import type { NextFunction, Request, Response } from "express";
-import { redactUrl, serializeBody } from "./log-redact";
+import { BODYLESS_PATHS, redactUrl, serializeBody } from "./log-redact";
 import { RequestLogService } from "./request-log.service";
 
 /** Paths nobody wants in the log: health probes and the log viewer itself. */
@@ -18,6 +18,10 @@ export class RequestLogMiddleware implements NestMiddleware {
       return;
     }
 
+    // `/customers/:id/orders` and `/cart` are not personal data of their own.
+    const withoutBodies =
+      BODYLESS_PATHS.some((pattern) => pattern.test(path)) &&
+      !/^\/customers\/[^/]+\/(orders|cart)/.test(path);
     const startedAt = performance.now();
     let responseBody: unknown;
 
@@ -34,8 +38,8 @@ export class RequestLogMiddleware implements NestMiddleware {
         url: redactUrl(req.originalUrl),
         status: res.statusCode,
         durationMs: performance.now() - startedAt,
-        requestBody: serializeBody(req.body),
-        responseBody: serializeBody(responseBody),
+        requestBody: withoutBodies ? null : serializeBody(req.body),
+        responseBody: withoutBodies ? null : serializeBody(responseBody),
         ip: req.ip ?? null,
         error: null,
       });
