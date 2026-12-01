@@ -2,7 +2,7 @@
 export const MAX_BODY_CHARS = 8_000;
 
 const SENSITIVE_KEY =
-  /pass(word)?|pwd|token|secret|auth|api[-_]?key|cookie|credential|session|jwt|otp|cvv|card|iban/i;
+  /pass(word)?|pwd|token|secret|auth|api[-_]?key|cookie|credential|session|jwt|otp|cvv|card|iban|e-?mail|phone|telefon|mobil|address|adres|contact|company|firma|note|poznamka|street|ulice|city|mesto|psc|zip/i;
 
 const REDACTED = "[skryto]";
 
