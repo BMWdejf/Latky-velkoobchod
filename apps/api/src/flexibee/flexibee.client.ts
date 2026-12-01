@@ -1,4 +1,12 @@
-import { BadGatewayException, Injectable, Logger } from "@nestjs/common";
+import {
+  BadGatewayException,
+  Inject,
+  Injectable,
+  Logger,
+  Optional,
+} from "@nestjs/common";
+import { serializeBody } from "../traffic/log-redact";
+import { RequestLogService } from "../traffic/request-log.service";
 import { type FlexibeeConfig, loadFlexibeeConfig } from "./flexibee.config";
 
 const REQUEST_TIMEOUT_MS = 5_000;
@@ -20,6 +28,38 @@ type FlexibeeResponse = {
 export class FlexibeeClient {
   private readonly logger = new Logger(FlexibeeClient.name);
 
+  constructor(
+    @Optional()
+    @Inject(RequestLogService)
+    private readonly traffic?: RequestLogService,
+  ) {}
+
+  /** Records one call to Flexibee in the admin traffic log. */
+  private track(
+    method: string,
+    url: URL,
+    startedAt: number,
+    outcome: {
+      status: number | null;
+      requestBody?: unknown;
+      responseBody?: unknown;
+      error?: string;
+    },
+  ): void {
+    void this.traffic?.record({
+      direction: "out",
+      method,
+      // Credentials are in the header, but the company path is enough to show.
+      url: `${url.origin}${url.pathname}${url.search}`,
+      status: outcome.status,
+      durationMs: performance.now() - startedAt,
+      requestBody: serializeBody(outcome.requestBody),
+      responseBody: serializeBody(outcome.responseBody),
+      ip: null,
+      error: outcome.error ?? null,
+    });
+  }
+
   async list(
     entity: string,
     query: Record<string, string>,
@@ -30,6 +70,7 @@ export class FlexibeeClient {
       `${config.user}:${config.password}`,
     ).toString("base64");
 
+    const startedAt = performance.now();
     let response: Response;
     try {
       response = await fetch(url, {
@@ -43,19 +84,33 @@ export class FlexibeeClient {
       });
     } catch (error) {
       this.logger.error(`Flexibee unreachable: ${String(error)}`);
+      this.track("GET", url, startedAt, {
+        status: null,
+        error: String(error),
+      });
       throw new BadGatewayException("Flexibee is unreachable");
     }
 
     if (!response.ok) {
       this.logger.error(`Flexibee responded with HTTP ${response.status}`);
+      this.track("GET", url, startedAt, {
+        status: response.status,
+        error: `HTTP ${response.status}`,
+      });
       throw new BadGatewayException("Flexibee returned an error");
     }
 
     const body = (await response.json()) as FlexibeeResponse;
     // Filtered paths such as `cenik/(id=1)` are answered under the bare entity name.
     const rows = body.winstrom?.[entityName(entity)];
+    const result = Array.isArray(rows) ? (rows as FlexibeeRow[]) : [];
+    // Price lists are large: the log keeps only the row count.
+    this.track("GET", url, startedAt, {
+      status: response.status,
+      responseBody: { rows: result.length },
+    });
 
-    return Array.isArray(rows) ? (rows as FlexibeeRow[]) : [];
+    return result;
   }
 
   /**
@@ -74,6 +129,8 @@ export class FlexibeeClient {
       `${config.user}:${config.password}`,
     ).toString("base64");
 
+    const startedAt = performance.now();
+    const payload = { winstrom: { "@version": "1.0", [entity]: [record] } };
     let response: Response;
     try {
       response = await fetch(url, {
@@ -84,13 +141,16 @@ export class FlexibeeClient {
           Authorization: `Basic ${credentials}`,
           "User-Agent": USER_AGENT,
         },
-        body: JSON.stringify({
-          winstrom: { "@version": "1.0", [entity]: [record] },
-        }),
+        body: JSON.stringify(payload),
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
     } catch (error) {
       this.logger.error(`Flexibee unreachable: ${String(error)}`);
+      this.track("PUT", url, startedAt, {
+        status: null,
+        requestBody: payload,
+        error: String(error),
+      });
       throw new BadGatewayException("Flexibee is unreachable");
     }
 
@@ -98,6 +158,13 @@ export class FlexibeeClient {
       winstrom?: { success?: string; results?: Array<{ id?: unknown }> };
     } | null;
     const id = body?.winstrom?.results?.[0]?.id;
+    const accepted = response.ok && body?.winstrom?.success === "true" && !!id;
+    this.track("PUT", url, startedAt, {
+      status: response.status,
+      requestBody: payload,
+      responseBody: body,
+      error: accepted ? undefined : "Flexibee did not accept the record",
+    });
     if (!response.ok || body?.winstrom?.success !== "true" || !id) {
       this.logger.error(
         `Flexibee refused the record (HTTP ${response.status})`,

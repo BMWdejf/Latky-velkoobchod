@@ -16,6 +16,11 @@ import {
   mergeInquirySettings,
   toInquiryView,
 } from "../inquiries/inquiry-settings";
+import {
+  type LogDirection,
+  type LogPage,
+  RequestLogService,
+} from "../traffic/request-log.service";
 import { parseCheckoutSettings } from "../checkout/checkout-settings";
 import {
   type FlexibeeForms,
@@ -80,6 +85,7 @@ export class AdminController {
     private readonly inquiries: InquiriesService,
     private readonly forms: FlexibeeFormsService,
     private readonly searchLog: SearchLogService,
+    private readonly logs: RequestLogService,
   ) {}
 
   /** Forms of transport and payment from Flexibee, for the checkout settings. */
@@ -170,6 +176,12 @@ export class AdminController {
     return this.searchLog.overview(Number(days) || 30);
   }
 
+  /** Traffic log: requests the API received and calls it made to Flexibee. */
+  @Get("logs")
+  listLogs(@Query() query: Record<string, unknown>): Promise<LogPage> {
+    return this.logs.list(parseLogQuery(query));
+  }
+
   /** Goods groups present in the price list, for the template settings. */
   @Get("product-groups")
   listGroups(): Promise<GroupOption[]> {
@@ -233,5 +245,43 @@ export const parseProductQuery = (query: Record<string, unknown>) => {
     group: text("group"),
     limit: integer("limit", 1, 100),
     start: integer("start", 0, Number.MAX_SAFE_INTEGER),
+  };
+};
+
+/** Validates the query string of `GET /admin/logs`. Unknown keys are ignored. */
+export const parseLogQuery = (query: Record<string, unknown>) => {
+  const text = (name: string): string | undefined => {
+    const value = query[name];
+    if (value === undefined || value === "") {
+      return undefined;
+    }
+    if (typeof value !== "string" || value.length > MAX_QUERY_LENGTH) {
+      throw new BadRequestException(`${name} must be a short string`);
+    }
+    return value.trim();
+  };
+  const direction = text("direction");
+  if (direction !== undefined && direction !== "in" && direction !== "out") {
+    throw new BadRequestException("direction must be in or out");
+  }
+  const outcome = text("outcome");
+  if (outcome !== undefined && outcome !== "ok" && outcome !== "error") {
+    throw new BadRequestException("outcome must be ok or error");
+  }
+  const limit = text("limit");
+  if (limit !== undefined && !/^\d+$/.test(limit)) {
+    throw new BadRequestException("limit must be a whole number");
+  }
+  const before = text("before");
+  if (before !== undefined && !/^\d+$/.test(before)) {
+    throw new BadRequestException("before must be a whole number");
+  }
+
+  return {
+    direction: direction as LogDirection | undefined,
+    outcome: outcome as "ok" | "error" | undefined,
+    q: text("q"),
+    limit: limit === undefined ? undefined : Number(limit),
+    before,
   };
 };

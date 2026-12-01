@@ -327,3 +327,39 @@ export type AdminSearchOverview = {
 
 export const fetchSearches = (days = 30) =>
   adminRequest<AdminSearchOverview>(`/searches?days=${days}`);
+
+/** Mirrors `StoredLog` returned by `GET /admin/logs` in apps/api. */
+export type AdminLog = {
+  id: string;
+  createdAt: string;
+  direction: "in" | "out";
+  method: string;
+  url: string;
+  status: number | null;
+  durationMs: number;
+  requestBody: string | null;
+  responseBody: string | null;
+  ip: string | null;
+  error: string | null;
+};
+
+export type AdminLogPage = { items: AdminLog[]; nextBefore: string | null };
+
+export type AdminLogQuery = {
+  direction?: "in" | "out";
+  outcome?: "ok" | "error";
+  q?: string;
+  before?: string;
+};
+
+/** Traffic log: requests the API received and its calls to Flexibee. */
+export const fetchAdminLogs = (query: AdminLogQuery) => {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    if (value) {
+      params.set(key, value);
+    }
+  }
+  const qs = params.toString();
+  return adminRequest<AdminLogPage>(`/logs${qs ? `?${qs}` : ""}`);
+};
