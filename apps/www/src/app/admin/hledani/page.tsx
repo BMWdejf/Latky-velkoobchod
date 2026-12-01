@@ -36,8 +36,8 @@ export default async function AdminSearchesPage({
         </h1>
         <p className="mt-1 text-sm text-[#57534e]">
           Co návštěvníci zadávají do vyhledávání. U přihlášených zákazníků je
-          vidět firma a kontakt, nepřihlášení jsou anonymní. Dotazy bez
-          výsledků ukazují, co zákazníci hledají a nenajdou.
+          vidět firma a kontakt, nepřihlášení jsou anonymní. Dotazy bez výsledků
+          ukazují, co zákazníci hledají a nenajdou.
         </p>
         <nav className="mt-3 flex gap-2 text-sm" aria-label="Období">
           {PERIODS.map((period) => (

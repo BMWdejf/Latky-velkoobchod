@@ -204,7 +204,11 @@ export class CustomersController {
     @Body() body: unknown,
   ): Promise<{ ok: true }> {
     const authUserId = (body as { authUserId?: unknown } | null)?.authUserId;
-    if (!isId(id) || typeof authUserId !== "string" || authUserId.length > 200) {
+    if (
+      !isId(id) ||
+      typeof authUserId !== "string" ||
+      authUserId.length > 200
+    ) {
       throw new NotFoundException();
     }
     if (!(await this.customers.linkAuthUser(id, authUserId))) {
@@ -241,7 +245,8 @@ export class CustomersController {
       return {
         companyName: company.name,
         companyAddress: company.address,
-        ico: company.ico ?? (registration.mode === "cz" ? registration.ico : null),
+        ico:
+          company.ico ?? (registration.mode === "cz" ? registration.ico : null),
         vatId: company.vatId,
         verification: "verified",
       };
@@ -250,15 +255,21 @@ export class CustomersController {
     // Czech companies are always checked in ARES.
     if (registration.mode === "cz") {
       throw new UnprocessableEntityException({
-        code: result.status === "not_found" ? "company_not_found" : "register_unavailable",
+        code:
+          result.status === "not_found"
+            ? "company_not_found"
+            : "register_unavailable",
         message: "The company could not be verified in ARES",
       });
     }
     if (!registration.manual) {
       throw new UnprocessableEntityException({
         code:
-          result.status === "not_found" ? "vat_invalid" : "register_unavailable",
-        message: "The VAT number could not be verified; send the company details",
+          result.status === "not_found"
+            ? "vat_invalid"
+            : "register_unavailable",
+        message:
+          "The VAT number could not be verified; send the company details",
       });
     }
     return {

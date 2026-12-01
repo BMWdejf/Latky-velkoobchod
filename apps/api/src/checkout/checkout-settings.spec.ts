@@ -7,7 +7,12 @@ import {
 
 const valid = {
   shipping: [
-    { code: "PPL", label: "PPL Firemní", description: "Do 48 hod.", price: 149 },
+    {
+      code: "PPL",
+      label: "PPL Firemní",
+      description: "Do 48 hod.",
+      price: 149,
+    },
     { code: "OSOBNE", label: "Vlastní odběr", description: "", price: 0 },
   ],
   payment: [{ code: "PREVOD", label: "Převodem", description: "Faktura" }],
@@ -42,15 +47,27 @@ describe("parseCheckoutSettings", () => {
   });
 
   it("an empty or zero free limit means delivery is never free", () => {
-    expect(parseCheckoutSettings({ freeShippingFrom: 0 }).freeShippingFrom).toBeNull();
-    expect(parseCheckoutSettings({ freeShippingFrom: null }).freeShippingFrom).toBeNull();
+    expect(
+      parseCheckoutSettings({ freeShippingFrom: 0 }).freeShippingFrom,
+    ).toBeNull();
+    expect(
+      parseCheckoutSettings({ freeShippingFrom: null }).freeShippingFrom,
+    ).toBeNull();
   });
 
   it.each([
     ["a negative price", { shipping: [{ code: "A", label: "A", price: -1 }] }],
     ["a text price", { shipping: [{ code: "A", label: "A", price: "5" }] }],
     ["a missing label", { shipping: [{ code: "A", label: " ", price: 1 }] }],
-    ["a code twice", { shipping: [{ code: "A", label: "A", price: 1 }, { code: "A", label: "B", price: 2 }] }],
+    [
+      "a code twice",
+      {
+        shipping: [
+          { code: "A", label: "A", price: 1 },
+          { code: "A", label: "B", price: 2 },
+        ],
+      },
+    ],
     ["markup in a code", { shipping: [{ code: "<b>", label: "A", price: 1 }] }],
     ["a negative free limit", { freeShippingFrom: -5 }],
     ["a text free limit", { freeShippingFrom: "5000" }],
@@ -68,7 +85,11 @@ describe("parseCheckoutSettings", () => {
 
 describe("storedCheckoutSettings", () => {
   it("falls back to nothing offered for unreadable values", () => {
-    expect(storedCheckoutSettings({ shipping: "x" })).toEqual(DEFAULT_CHECKOUT_SETTINGS);
-    expect(storedCheckoutSettings(undefined)).toEqual(DEFAULT_CHECKOUT_SETTINGS);
+    expect(storedCheckoutSettings({ shipping: "x" })).toEqual(
+      DEFAULT_CHECKOUT_SETTINGS,
+    );
+    expect(storedCheckoutSettings(undefined)).toEqual(
+      DEFAULT_CHECKOUT_SETTINGS,
+    );
   });
 });

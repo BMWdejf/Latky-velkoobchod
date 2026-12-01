@@ -1,7 +1,11 @@
 let user: unknown = null;
 let profile: unknown = null;
-jest.mock("@/lib/customer-session", () => ({ getCustomerUser: async () => user }));
-jest.mock("@/lib/customer-profile", () => ({ fetchCustomerProfile: async () => profile }));
+jest.mock("@/lib/customer-session", () => ({
+  getCustomerUser: async () => user,
+}));
+jest.mock("@/lib/customer-profile", () => ({
+  fetchCustomerProfile: async () => profile,
+}));
 jest.mock("@/lib/internal-api", () => ({
   internalHeaders: async () => ({ "x-admin-token": "t" }),
 }));
@@ -11,7 +15,11 @@ jest.mock("react", () => ({
   cache: <T>(fn: T) => fn,
 }));
 
-import { getViewerTier, viewerHeaders, viewerSearchHeaders } from "@/lib/viewer";
+import {
+  getViewerTier,
+  viewerHeaders,
+  viewerSearchHeaders,
+} from "@/lib/viewer";
 
 describe("getViewerTier", () => {
   it("is anonymous without a signed-in customer", async () => {

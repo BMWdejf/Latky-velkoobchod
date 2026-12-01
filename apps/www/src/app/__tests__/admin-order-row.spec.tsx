@@ -55,6 +55,8 @@ describe("OrderRow", () => {
     });
     expect(screen.getByText("Nezapsáno do Flexibee")).toBeTruthy();
     expect(screen.getByRole("alert").textContent).toMatch(/skladová karta/);
-    expect(screen.getByRole("button", { name: "Odeslat znovu do Flexibee" })).toBeEnabled();
+    expect(
+      screen.getByRole("button", { name: "Odeslat znovu do Flexibee" }),
+    ).toBeEnabled();
   });
 });

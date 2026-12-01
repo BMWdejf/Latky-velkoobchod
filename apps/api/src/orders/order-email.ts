@@ -8,7 +8,12 @@ type EmailOrder = {
   contactName: string;
   email: string;
   phone: string;
-  lines: Array<{ name: string; quantity: number; unit: string | null; lineTotal: number }>;
+  lines: Array<{
+    name: string;
+    quantity: number;
+    unit: string | null;
+    lineTotal: number;
+  }>;
   shippingLabel: string | null;
   shippingNet: number;
   paymentLabel: string | null;
@@ -35,7 +40,9 @@ export const buildOrderEmail = (
   const summary = [
     ...lines,
     ...(order.shippingLabel
-      ? [`- Doprava (${oneLine(order.shippingLabel)}): ${order.shippingNet === 0 ? "zdarma" : `${money(order.shippingNet)} bez DPH`}`]
+      ? [
+          `- Doprava (${oneLine(order.shippingLabel)}): ${order.shippingNet === 0 ? "zdarma" : `${money(order.shippingNet)} bez DPH`}`,
+        ]
       : []),
     ...(order.paymentLabel ? [`Platba: ${oneLine(order.paymentLabel)}`] : []),
     "",

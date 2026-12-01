@@ -43,7 +43,10 @@ export class CustomersAdminController {
     @Param("id") id: string,
     @Body() body: unknown,
   ): Promise<StoredCustomer & { emailSent: boolean }> {
-    const customer = await this.customers.approve(validId(id), parseChoice(body));
+    const customer = await this.customers.approve(
+      validId(id),
+      parseChoice(body),
+    );
     return { ...customer, emailSent: await this.notifyApproved(customer) };
   }
 
@@ -56,7 +59,9 @@ export class CustomersAdminController {
       effectiveInquiryConfig((await this.settings.get()).inquiry),
     );
     if (!config) {
-      this.logger.warn("E-mail is not configured: the approval was not announced");
+      this.logger.warn(
+        "E-mail is not configured: the approval was not announced",
+      );
       return false;
     }
     const site = process.env.PUBLIC_SITE_URL?.trim().replace(/\/+$/, "");
@@ -84,7 +89,8 @@ const parseChoice = (body: unknown): ApprovalChoice => {
     createNew?: unknown;
   };
   const flexibeeId =
-    typeof source.flexibeeId === "string" && /^\d{1,18}$/.test(source.flexibeeId)
+    typeof source.flexibeeId === "string" &&
+    /^\d{1,18}$/.test(source.flexibeeId)
       ? source.flexibeeId
       : undefined;
   return { flexibeeId, createNew: source.createNew === true };

@@ -51,7 +51,8 @@ export const buildFlexibeeOrder = (
     ...(order.shippingNet > 0
       ? [
           {
-            nazev: `Doprava – ${order.shippingLabel ?? order.shippingCode ?? ""}`.trim(),
+            nazev:
+              `Doprava – ${order.shippingLabel ?? order.shippingCode ?? ""}`.trim(),
             mnozMj: 1,
             cenaMj: order.shippingNet,
             typPolozkyK: "typPolozky.obecny",

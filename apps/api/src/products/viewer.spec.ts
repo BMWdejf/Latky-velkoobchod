@@ -250,7 +250,9 @@ describe("viewerCustomerId", () => {
   it("trusts the customer only together with the admin token", () => {
     const headers = { "x-admin-token": "secret", "x-viewer-customer": "u1" };
     expect(viewerCustomerId(request(headers), "secret")).toBe("u1");
-    expect(viewerCustomerId(request({ "x-viewer-customer": "u1" }), "secret")).toBeNull();
+    expect(
+      viewerCustomerId(request({ "x-viewer-customer": "u1" }), "secret"),
+    ).toBeNull();
     expect(viewerCustomerId(request(headers), "")).toBeNull();
   });
 });

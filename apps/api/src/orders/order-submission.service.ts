@@ -72,7 +72,9 @@ export class OrderSubmissionService {
       customer,
       cart,
       note: choice.note,
-      shipping: shipping ? { code: shipping.code, label: shipping.label } : null,
+      shipping: shipping
+        ? { code: shipping.code, label: shipping.label }
+        : null,
       payment: payment ? { code: payment.code, label: payment.label } : null,
     });
 
@@ -85,7 +87,10 @@ export class OrderSubmissionService {
   async resend(orderId: string): Promise<StoredOrder> {
     const order = await this.orders.find(orderId);
     if (!order) {
-      throw new ConflictException({ code: "not_found", message: "Order not found" });
+      throw new ConflictException({
+        code: "not_found",
+        message: "Order not found",
+      });
     }
     if (order.flexibeeStatus === "sent") {
       return order;
@@ -121,7 +126,9 @@ export class OrderSubmissionService {
       await this.orders.markSent(order.id, flexibeeId);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      this.logger.error(`Order ${order.number} was not written to Flexibee: ${message}`);
+      this.logger.error(
+        `Order ${order.number} was not written to Flexibee: ${message}`,
+      );
       await this.orders.markFailed(order.id, message);
     }
     return this.orders.get(order.id);
@@ -158,7 +165,11 @@ export class OrderSubmissionService {
     const results = await Promise.all([
       sendOrderEmail(email, order.email, buildOrderEmail(content, "customer")),
       config.emailTo
-        ? sendOrderEmail(email, config.emailTo, buildOrderEmail(content, "shop"))
+        ? sendOrderEmail(
+            email,
+            config.emailTo,
+            buildOrderEmail(content, "shop"),
+          )
         : Promise.resolve(true),
     ]);
     if (results.includes(false)) {

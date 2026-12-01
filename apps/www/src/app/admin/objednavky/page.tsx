@@ -23,7 +23,9 @@ export default async function AdminOrdersPage() {
 
       {orders.status === "ok" ? (
         orders.data.length === 0 ? (
-          <p className="text-sm text-[#57534e]">Zatím nejsou žádné objednávky.</p>
+          <p className="text-sm text-[#57534e]">
+            Zatím nejsou žádné objednávky.
+          </p>
         ) : (
           <ul className="flex flex-col gap-3">
             {orders.data.map((order) => (
@@ -32,7 +34,10 @@ export default async function AdminOrdersPage() {
           </ul>
         )
       ) : (
-        <p role="alert" className="rounded-[4px] border border-[#e2ddd5] bg-white p-3 text-sm">
+        <p
+          role="alert"
+          className="rounded-[4px] border border-[#e2ddd5] bg-white p-3 text-sm"
+        >
           {orders.status === "unauthorized"
             ? "API odmítla token. Zkontrolujte ADMIN_TOKEN ve www a v API."
             : "API nebo databáze není dostupná, nebo admin není nakonfigurovaný."}

@@ -35,7 +35,9 @@ export const viewerHeaders = async (): Promise<Record<string, string>> => ({
  * `viewerHeaders` plus who the signed-in customer is, so the API can attach a
  * search to a customer. Only for the search, which logs it.
  */
-export const viewerSearchHeaders = async (): Promise<Record<string, string>> => {
+export const viewerSearchHeaders = async (): Promise<
+  Record<string, string>
+> => {
   const user = await getCustomerUser();
   return {
     ...(await viewerHeaders()),

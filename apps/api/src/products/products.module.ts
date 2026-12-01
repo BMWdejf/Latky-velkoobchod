@@ -7,6 +7,11 @@ import { ProductsService } from "./products.service";
 
 @Module({
   controllers: [ProductsController],
-  providers: [ProductsService, SearchLogService, FlexibeeClient, SettingsService],
+  providers: [
+    ProductsService,
+    SearchLogService,
+    FlexibeeClient,
+    SettingsService,
+  ],
 })
 export class ProductsModule {}

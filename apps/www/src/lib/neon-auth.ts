@@ -238,7 +238,10 @@ export const resetPassword = async (
     const body = (await response.json().catch(() => null)) as {
       code?: string;
     } | null;
-    if (body?.code === "PASSWORD_TOO_SHORT" || body?.code === "PASSWORD_TOO_LONG") {
+    if (
+      body?.code === "PASSWORD_TOO_SHORT" ||
+      body?.code === "PASSWORD_TOO_LONG"
+    ) {
       return { status: "invalid_password" };
     }
     return response.status === 400 || response.status === 401
@@ -261,7 +264,11 @@ export const signOutSession = async (
   try {
     await fetch(`${base}/sign-out`, {
       method: "POST",
-      headers: { Cookie: cookie, Origin: origin, "Content-Type": "application/json" },
+      headers: {
+        Cookie: cookie,
+        Origin: origin,
+        "Content-Type": "application/json",
+      },
       body: "{}",
       cache: "no-store",
     });

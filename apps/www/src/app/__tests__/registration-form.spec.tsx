@@ -28,17 +28,29 @@ describe("RegistrationForm", () => {
   beforeEach(() => verifyCompanyAction.mockReset());
 
   it("hides the rest of the form and offers sign-in for a known company", async () => {
-    verifyCompanyAction.mockResolvedValue({ status: "ok", company, registered: true, inFlexibee: true });
+    verifyCompanyAction.mockResolvedValue({
+      status: "ok",
+      company,
+      registered: true,
+      inFlexibee: true,
+    });
     await checkIco();
 
     expect(screen.getByRole("link", { name: "Přihlásit se" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Zapomenuté heslo" })).toBeTruthy();
     expect(screen.queryByLabelText(/Jméno a příjmení/)).toBeNull();
-    expect(screen.queryByRole("button", { name: /Dokončit registraci/ })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: /Dokončit registraci/ }),
+    ).toBeNull();
   });
 
   it("keeps the form for a company known to Flexibee and says it will be linked", async () => {
-    verifyCompanyAction.mockResolvedValue({ status: "ok", company, registered: false, inFlexibee: true });
+    verifyCompanyAction.mockResolvedValue({
+      status: "ok",
+      company,
+      registered: false,
+      inFlexibee: true,
+    });
     await checkIco();
 
     expect(screen.getByText(/propojí s vaší firmou/)).toBeTruthy();
@@ -48,11 +60,18 @@ describe("RegistrationForm", () => {
   });
 
   it("shows the rest of the form for a new company", async () => {
-    verifyCompanyAction.mockResolvedValue({ status: "ok", company, registered: false, inFlexibee: false });
+    verifyCompanyAction.mockResolvedValue({
+      status: "ok",
+      company,
+      registered: false,
+      inFlexibee: false,
+    });
     await checkIco();
 
     expect(screen.queryByRole("link", { name: "Přihlásit se" })).toBeNull();
     expect(screen.getByLabelText(/Jméno a příjmení/)).toBeTruthy();
-    expect(screen.getByRole("button", { name: /Dokončit registraci/ })).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: /Dokončit registraci/ }),
+    ).toBeTruthy();
   });
 });

@@ -134,7 +134,10 @@ export const parseCheckoutSettings = (raw: unknown): CheckoutSettings => {
   if (
     from !== null &&
     from !== undefined &&
-    (typeof from !== "number" || !Number.isFinite(from) || from < 0 || from > MAX_PRICE * 10)
+    (typeof from !== "number" ||
+      !Number.isFinite(from) ||
+      from < 0 ||
+      from > MAX_PRICE * 10)
   ) {
     throw new BadRequestException("freeShippingFrom must be a number or empty");
   }

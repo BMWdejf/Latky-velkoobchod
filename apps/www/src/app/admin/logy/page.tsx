@@ -46,8 +46,18 @@ export default async function AdminLogsPage({
       </header>
 
       <form method="get" className="flex flex-wrap items-end gap-3 text-sm">
-        <Select name="direction" label="Směr" value={query.direction} options={DIRECTIONS} />
-        <Select name="outcome" label="Výsledek" value={query.outcome} options={OUTCOMES} />
+        <Select
+          name="direction"
+          label="Směr"
+          value={query.direction}
+          options={DIRECTIONS}
+        />
+        <Select
+          name="outcome"
+          label="Výsledek"
+          value={query.outcome}
+          options={OUTCOMES}
+        />
         <label className="flex min-w-48 flex-1 flex-col gap-1">
           <span className="text-xs text-[#57534e]">Hledat (URL, tělo)</span>
           <input
@@ -206,7 +216,8 @@ const parseQuery = (
   const before = text("before");
 
   return {
-    direction: direction === "in" || direction === "out" ? direction : undefined,
+    direction:
+      direction === "in" || direction === "out" ? direction : undefined,
     outcome: outcome === "ok" || outcome === "error" ? outcome : undefined,
     q: text("q"),
     before: before && /^\d+$/.test(before) ? before : undefined,

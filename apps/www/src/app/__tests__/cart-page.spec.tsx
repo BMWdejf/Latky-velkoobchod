@@ -126,20 +126,29 @@ describe("CartPage", () => {
       vat: 2257.29,
       gross: 12906.29,
       shippingOptions: [
-        { code: "PPL", label: "PPL Firemní", description: "Do 48 hod.", price: 149 },
+        {
+          code: "PPL",
+          label: "PPL Firemní",
+          description: "Do 48 hod.",
+          price: 149,
+        },
         { code: "OSOBNE", label: "Vlastní odběr", description: "", price: 0 },
       ],
       selectedShipping: "PPL",
       freeShippingFrom: 15000,
       freeShippingMissing: 4400,
-      paymentOptions: [{ code: "PREVOD", label: "Převodem", description: "Faktura" }],
+      paymentOptions: [
+        { code: "PREVOD", label: "Převodem", description: "Faktura" },
+      ],
       selectedPayment: "PREVOD",
     };
     const { container } = render(await CartPage(page));
     expect(screen.getByLabelText(/PPL Firemní/)).toBeChecked();
     expect(screen.getByLabelText(/Vlastní odběr/)).not.toBeChecked();
     expect(container.textContent).toMatch(/149\sKč bez DPH/);
-    expect(container.textContent).toMatch(/Do dopravy zdarma vám chybí 4\s400\sKč/);
+    expect(container.textContent).toMatch(
+      /Do dopravy zdarma vám chybí 4\s400\sKč/,
+    );
     expect(screen.getByLabelText(/Převodem/)).toBeChecked();
     expect(container.textContent).toMatch(/12\s906\sKč/);
   });
@@ -147,7 +156,9 @@ describe("CartPage", () => {
   it("shows free delivery in the recap", async () => {
     cart = {
       ...full,
-      shippingOptions: [{ code: "PPL", label: "PPL Firemní", description: "", price: 0 }],
+      shippingOptions: [
+        { code: "PPL", label: "PPL Firemní", description: "", price: 0 },
+      ],
       selectedShipping: "PPL",
       freeShippingFrom: 5000,
     };
@@ -168,8 +179,11 @@ describe("CartPage", () => {
     };
     const { container } = render(await CartPage(page));
     const hidden = (name: string) =>
-      (container.querySelector(`input[type="hidden"][name="${name}"]`) as HTMLInputElement)
-        .value;
+      (
+        container.querySelector(
+          `input[type="hidden"][name="${name}"]`,
+        ) as HTMLInputElement
+      ).value;
     expect(hidden("shipping")).toBe("PPL");
     expect(hidden("payment")).toBe("PREVOD");
     expect(screen.getByLabelText(/Poznámka k objednávce/)).toBeTruthy();
@@ -224,7 +238,13 @@ describe("CartItem", () => {
   it("only lets a product that is gone be removed", () => {
     render(
       <ul>
-        <CartItem line={{ ...line, available: false, name: "Produkt už není v nabídce" }} />
+        <CartItem
+          line={{
+            ...line,
+            available: false,
+            name: "Produkt už není v nabídce",
+          }}
+        />
       </ul>,
     );
     expect(screen.queryByLabelText(/Přidat/)).toBeNull();

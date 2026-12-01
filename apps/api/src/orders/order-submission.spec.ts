@@ -42,7 +42,9 @@ const cartOf = (overrides: Partial<CartView> = {}): CartView => ({
   pieces: 20,
   net: 3700,
   shippingNet: 149,
-  shippingOptions: [{ code: "PPL", label: "PPL Firemní", description: "", price: 149 }],
+  shippingOptions: [
+    { code: "PPL", label: "PPL Firemní", description: "", price: 149 },
+  ],
   selectedShipping: "PPL",
   freeShippingFrom: null,
   freeShippingMissing: null,
@@ -165,13 +167,19 @@ describe("OrderSubmissionService.submit", () => {
 
   it("does not take an order from a customer who is not approved", async () => {
     const { service, calls } = setup({ customer: null });
-    await expect(service.submit("1", choice)).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(service.submit("1", choice)).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
     expect(calls).toHaveLength(0);
   });
 
   it("does not take an empty cart", async () => {
-    const { service, calls } = setup({ cart: cartOf({ items: [], pieces: 0 }) });
-    await expect(service.submit("1", choice)).rejects.toBeInstanceOf(ConflictException);
+    const { service, calls } = setup({
+      cart: cartOf({ items: [], pieces: 0 }),
+    });
+    await expect(service.submit("1", choice)).rejects.toBeInstanceOf(
+      ConflictException,
+    );
     expect(calls).toHaveLength(0);
   });
 
@@ -179,7 +187,9 @@ describe("OrderSubmissionService.submit", () => {
     const { service, calls } = setup({
       cart: cartOf({ items: [{ ...line, available: false }] }),
     });
-    await expect(service.submit("1", choice)).rejects.toBeInstanceOf(ConflictException);
+    await expect(service.submit("1", choice)).rejects.toBeInstanceOf(
+      ConflictException,
+    );
     expect(calls).toHaveLength(0);
   });
 

@@ -1,6 +1,12 @@
 "use client";
 
-import { type FormEvent, useEffect, useRef, useState, useTransition } from "react";
+import {
+  type FormEvent,
+  useEffect,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import { TurnstileWidget } from "../_components/turnstile-widget";
 import {
   type CompanyCheck,
@@ -71,7 +77,13 @@ const passwordStrength = (value: string): number =>
     /[^A-Za-z0-9]/.test(value),
   ].filter(Boolean).length;
 
-const STRENGTH_LABELS = ["", "Slabé heslo", "Slabé heslo", "Dobré heslo", "Silné heslo"];
+const STRENGTH_LABELS = [
+  "",
+  "Slabé heslo",
+  "Slabé heslo",
+  "Dobré heslo",
+  "Silné heslo",
+];
 
 export function RegistrationForm({ siteKey }: RegistrationFormProps) {
   const [mode, setMode] = useState<Mode>("cz");
@@ -96,10 +108,12 @@ export function RegistrationForm({ siteKey }: RegistrationFormProps) {
     countryCode: mode === "cz" ? "CZ" : country,
     vatNumber: vatNumber.trim(),
   };
-  const canCheck = mode === "cz" ? /^\d{8}$/.test(query.ico) : query.vatNumber.length >= 4;
+  const canCheck =
+    mode === "cz" ? /^\d{8}$/.test(query.ico) : query.vatNumber.length >= 4;
   // The register could not confirm an EU company: the details are typed in and checked by a person.
   const manual =
-    mode === "eu" && (check?.status === "not_found" || check?.status === "unavailable");
+    mode === "eu" &&
+    (check?.status === "not_found" || check?.status === "unavailable");
   // The company already has an account in the portal: only sign-in is offered.
   const exists = check?.status === "ok" && check.registered;
   const verified = check?.status === "ok" && !check.registered;
@@ -201,12 +215,18 @@ export function RegistrationForm({ siteKey }: RegistrationFormProps) {
         </p>
         <p className="text-sm text-[#414845]">
           Na váš e-mail jsme poslali ověřovací kód.{" "}
-          <a href="/overeni-emailu" className="font-semibold text-[#1e3f35] underline">
+          <a
+            href="/overeni-emailu"
+            className="font-semibold text-[#1e3f35] underline"
+          >
             Zadejte ho zde
           </a>
           .
         </p>
-        <a href="/" className="self-start text-sm font-semibold text-[#1e3f35] underline">
+        <a
+          href="/"
+          className="self-start text-sm font-semibold text-[#1e3f35] underline"
+        >
           Zpět na katalog
         </a>
       </div>
@@ -240,16 +260,24 @@ export function RegistrationForm({ siteKey }: RegistrationFormProps) {
         </h2>
         <p className="text-xs text-[#414845]">
           Zvolte zemi registrace vašeho podniku. Pro české subjekty ověřujeme
-          IČO automaticky přes ARES MF ČR, pro partnery z Evropské unie ověřujeme
-          IČ DPH / VAT ID v celoevropském registru VIES pro uplatňování režimu
-          Reverse Charge (0 % DPH).
+          IČO automaticky přes ARES MF ČR, pro partnery z Evropské unie
+          ověřujeme IČ DPH / VAT ID v celoevropském registru VIES pro
+          uplatňování režimu Reverse Charge (0 % DPH).
         </p>
 
-        <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Země registrace">
+        <div
+          className="grid gap-3 sm:grid-cols-2"
+          role="radiogroup"
+          aria-label="Země registrace"
+        >
           {(
             [
               ["cz", "Česká republika", "Ověření IČO přes registr ARES MF ČR"],
-              ["eu", "Zahraniční partner / EU", "Ověření DIČ / VAT ID v registru VIES Evropské komise"],
+              [
+                "eu",
+                "Zahraniční partner / EU",
+                "Ověření DIČ / VAT ID v registru VIES Evropské komise",
+              ],
             ] as const
           ).map(([value, title, hint]) => (
             <label
@@ -280,7 +308,9 @@ export function RegistrationForm({ siteKey }: RegistrationFormProps) {
               Země registrace v EU *
               <select
                 value={country}
-                onChange={(event) => reset(() => setCountry(event.target.value))}
+                onChange={(event) =>
+                  reset(() => setCountry(event.target.value))
+                }
                 className={field}
               >
                 {EU_COUNTRIES.map(([code, name]) => (
@@ -292,12 +322,16 @@ export function RegistrationForm({ siteKey }: RegistrationFormProps) {
             </label>
           ) : null}
           <label className={`${label} ${mode === "cz" ? "sm:col-span-2" : ""}`}>
-            {mode === "cz" ? "IČO *" : "DIČ / IČ DPH / VAT ID (bez předvolby země) *"}
+            {mode === "cz"
+              ? "IČO *"
+              : "DIČ / IČ DPH / VAT ID (bez předvolby země) *"}
             <input
               value={mode === "cz" ? ico : vatNumber}
               onChange={(event) =>
                 reset(() =>
-                  mode === "cz" ? setIco(event.target.value) : setVatNumber(event.target.value),
+                  mode === "cz"
+                    ? setIco(event.target.value)
+                    : setVatNumber(event.target.value),
                 )
               }
               inputMode={mode === "cz" ? "numeric" : "text"}
@@ -325,11 +359,17 @@ export function RegistrationForm({ siteKey }: RegistrationFormProps) {
         {manual ? (
           <div className="flex flex-col gap-3 rounded-[8px] border border-[#e2ddd5] bg-[#faf2ee] p-4">
             <p className="text-sm font-semibold text-[#052920]">
-              Zadání údajů o subjektu a dodatečné ověření (individuální schválení do 24 h)
+              Zadání údajů o subjektu a dodatečné ověření (individuální
+              schválení do 24 h)
             </p>
             <label className={label}>
               Obchodní firma / právnická osoba v zahraničí *
-              <input name="manualName" required maxLength={200} className={field} />
+              <input
+                name="manualName"
+                required
+                maxLength={200}
+                className={field}
+              />
             </label>
             <label className={label}>
               Národní registrační číslo (IČO / Reg. No.)
@@ -337,222 +377,305 @@ export function RegistrationForm({ siteKey }: RegistrationFormProps) {
             </label>
             <label className={label}>
               Oficiální adresa sídla firmy v zahraničí *
-              <input name="manualAddress" required maxLength={300} className={field} />
+              <input
+                name="manualAddress"
+                required
+                maxLength={300}
+                className={field}
+              />
             </label>
           </div>
         ) : null}
 
         {exists ? null : (
           <>
-        <label className="flex items-center gap-2 text-sm text-[#414845]">
-          <input
-            type="checkbox"
-            checked={differentDelivery}
-            onChange={(event) => setDifferentDelivery(event.target.checked)}
-          />
-          Doručovací adresa pro metráž a vzorky je jiná než oficiální sídlo firmy
-        </label>
-        {differentDelivery ? (
-          <label className={label}>
-            Doručovací adresa *
-            <input name="deliveryAddress" required maxLength={300} className={field} />
-          </label>
-        ) : null}
+            <label className="flex items-center gap-2 text-sm text-[#414845]">
+              <input
+                type="checkbox"
+                checked={differentDelivery}
+                onChange={(event) => setDifferentDelivery(event.target.checked)}
+              />
+              Doručovací adresa pro metráž a vzorky je jiná než oficiální sídlo
+              firmy
+            </label>
+            {differentDelivery ? (
+              <label className={label}>
+                Doručovací adresa *
+                <input
+                  name="deliveryAddress"
+                  required
+                  maxLength={300}
+                  className={field}
+                />
+              </label>
+            ) : null}
           </>
         )}
       </section>
 
       {exists ? null : (
         <>
-      <section className="flex flex-col gap-4">
-        <h2 className="font-[family-name:var(--font-newsreader)] text-xl text-[#052920]">
-          2. Pověřená kontaktní osoba
-        </h2>
-        <p className="text-xs text-[#414845]">
-          Osoba s oprávněním objednávat metráž, spravovat fakturační podklady a
-          schvalovat vzorky.
-        </p>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label className={label}>
-            Jméno a příjmení *
-            <input name="contactName" required minLength={2} maxLength={100} autoComplete="name" className={field} />
-          </label>
-          <label className={label}>
-            Pracovní pozice / Role ve firmě
-            <input name="position" maxLength={100} autoComplete="organization-title" className={field} />
-          </label>
-          <label className={label}>
-            Firemní e-mail pro přihlášení *
-            <input name="email" type="email" required maxLength={254} autoComplete="email" className={field} />
-            <span className="font-normal text-[#7a817d]">
-              Na tento e-mail zašleme potvrzení a přihlašovací údaje.
-            </span>
-          </label>
-          <label className={label}>
-            Telefonní kontakt *
-            <input name="phone" type="tel" required maxLength={30} autoComplete="tel" className={field} />
-            <span className="font-normal text-[#7a817d]">Pro avizo kurýra při doručování balíků.</span>
-          </label>
-          <label className={label}>
-            Heslo pro B2B účet *
-            <span className="relative">
-              <input
-                name="password"
-                type={showPassword ? "text" : "password"}
-                required
-                minLength={10}
-                maxLength={128}
-                autoComplete="new-password"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                className={`${field} pr-20`}
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword((value) => !value)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-[#1e3f35]"
-              >
-                {showPassword ? "Skrýt" : "Zobrazit"}
-              </button>
-            </span>
-            <span className="mt-1 flex items-center gap-1" aria-live="polite">
-              {[1, 2, 3, 4].map((level) => (
-                <span
-                  key={level}
-                  className={`h-[3px] flex-1 rounded-full ${level <= strength ? "bg-[#1e3f35]" : "bg-[#e2ddd5]"}`}
+          <section className="flex flex-col gap-4">
+            <h2 className="font-[family-name:var(--font-newsreader)] text-xl text-[#052920]">
+              2. Pověřená kontaktní osoba
+            </h2>
+            <p className="text-xs text-[#414845]">
+              Osoba s oprávněním objednávat metráž, spravovat fakturační
+              podklady a schvalovat vzorky.
+            </p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className={label}>
+                Jméno a příjmení *
+                <input
+                  name="contactName"
+                  required
+                  minLength={2}
+                  maxLength={100}
+                  autoComplete="name"
+                  className={field}
                 />
-              ))}
-              <span className="ml-2 whitespace-nowrap font-normal text-[#7a817d]">
-                {STRENGTH_LABELS[strength]}
-              </span>
-            </span>
-          </label>
-          <label className={label}>
-            Kontrola hesla *
-            <input
-              name="passwordConfirm"
-              type={showPassword ? "text" : "password"}
-              required
-              minLength={10}
-              maxLength={128}
-              autoComplete="new-password"
-              className={field}
-            />
-          </label>
-        </div>
-      </section>
-
-      <section className="flex flex-col gap-4">
-        <h2 className="font-[family-name:var(--font-newsreader)] text-xl text-[#052920]">
-          3. Zaměření výroby & Uvítací balíček
-        </h2>
-        <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1 text-xs font-semibold text-[#414845]">
-            Hlavní obor činnosti vašeho podniku *
-          </legend>
-          <div className="grid gap-2 sm:grid-cols-2">
-            {ACTIVITIES.map(([value, title], index) => (
-              <label
-                key={value}
-                className="flex cursor-pointer items-center gap-2 rounded-[4px] bg-[#f4ece8] px-4 py-3 text-sm text-[#052920]"
-              >
-                <input type="radio" name="activity" value={value} required defaultChecked={index === 0} />
-                {title}
               </label>
-            ))}
+              <label className={label}>
+                Pracovní pozice / Role ve firmě
+                <input
+                  name="position"
+                  maxLength={100}
+                  autoComplete="organization-title"
+                  className={field}
+                />
+              </label>
+              <label className={label}>
+                Firemní e-mail pro přihlášení *
+                <input
+                  name="email"
+                  type="email"
+                  required
+                  maxLength={254}
+                  autoComplete="email"
+                  className={field}
+                />
+                <span className="font-normal text-[#7a817d]">
+                  Na tento e-mail zašleme potvrzení a přihlašovací údaje.
+                </span>
+              </label>
+              <label className={label}>
+                Telefonní kontakt *
+                <input
+                  name="phone"
+                  type="tel"
+                  required
+                  maxLength={30}
+                  autoComplete="tel"
+                  className={field}
+                />
+                <span className="font-normal text-[#7a817d]">
+                  Pro avizo kurýra při doručování balíků.
+                </span>
+              </label>
+              <label className={label}>
+                Heslo pro B2B účet *
+                <span className="relative">
+                  <input
+                    name="password"
+                    type={showPassword ? "text" : "password"}
+                    required
+                    minLength={10}
+                    maxLength={128}
+                    autoComplete="new-password"
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                    className={`${field} pr-20`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((value) => !value)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-[#1e3f35]"
+                  >
+                    {showPassword ? "Skrýt" : "Zobrazit"}
+                  </button>
+                </span>
+                <span
+                  className="mt-1 flex items-center gap-1"
+                  aria-live="polite"
+                >
+                  {[1, 2, 3, 4].map((level) => (
+                    <span
+                      key={level}
+                      className={`h-[3px] flex-1 rounded-full ${level <= strength ? "bg-[#1e3f35]" : "bg-[#e2ddd5]"}`}
+                    />
+                  ))}
+                  <span className="ml-2 whitespace-nowrap font-normal text-[#7a817d]">
+                    {STRENGTH_LABELS[strength]}
+                  </span>
+                </span>
+              </label>
+              <label className={label}>
+                Kontrola hesla *
+                <input
+                  name="passwordConfirm"
+                  type={showPassword ? "text" : "password"}
+                  required
+                  minLength={10}
+                  maxLength={128}
+                  autoComplete="new-password"
+                  className={field}
+                />
+              </label>
+            </div>
+          </section>
+
+          <section className="flex flex-col gap-4">
+            <h2 className="font-[family-name:var(--font-newsreader)] text-xl text-[#052920]">
+              3. Zaměření výroby & Uvítací balíček
+            </h2>
+            <fieldset className="flex flex-col gap-2">
+              <legend className="mb-1 text-xs font-semibold text-[#414845]">
+                Hlavní obor činnosti vašeho podniku *
+              </legend>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {ACTIVITIES.map(([value, title], index) => (
+                  <label
+                    key={value}
+                    className="flex cursor-pointer items-center gap-2 rounded-[4px] bg-[#f4ece8] px-4 py-3 text-sm text-[#052920]"
+                  >
+                    <input
+                      type="radio"
+                      name="activity"
+                      value={value}
+                      required
+                      defaultChecked={index === 0}
+                    />
+                    {title}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <label className={label}>
+              Předpokládaný roční odběr metráže (pro přiřazení slevové
+              kategorie)
+              <select
+                name="annualVolume"
+                defaultValue="500_2000"
+                className={field}
+              >
+                {VOLUMES.map(([value, title]) => (
+                  <option key={value} value={value}>
+                    {title}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="flex items-start gap-3 rounded-[8px] bg-[#faf2ee] p-4 text-sm text-[#414845]">
+              <input
+                type="checkbox"
+                name="wantsSamples"
+                defaultChecked
+                className="mt-1"
+              />
+              <span>
+                <span className="font-semibold text-[#052920]">
+                  Mám zájem o zaslání fyzické vzorkovnice látek 2025 ZDARMA na
+                  adresu sídla
+                </span>
+                <br />
+                Obsahuje reálné odstřihy prémiových bavlněných úplet, počesané
+                teplákoviny a ložních saténů s technickými gramážemi a
+                certifikáty OEKO-TEX®.
+              </span>
+            </label>
+          </section>
+
+          <section className="flex flex-col gap-3">
+            <h2 className="font-[family-name:var(--font-newsreader)] text-xl text-[#052920]">
+              4. Potvrzení registrace & Souhlasy
+            </h2>
+            <label className="flex items-start gap-3 text-sm text-[#414845]">
+              <input
+                type="checkbox"
+                name="businessConsent"
+                required
+                className="mt-1"
+              />
+              Prohlašuji, že jsem podnikatelským subjektem (IČO/DIČ) a nakupuji
+              látky v rámci své podnikatelské nebo výrobní činnosti. *
+            </label>
+            <label className="flex items-start gap-3 text-sm text-[#414845]">
+              <input
+                type="checkbox"
+                name="termsConsent"
+                required
+                className="mt-1"
+              />
+              Souhlasím s Obchodními podmínkami pro velkoobchod a se Zásadami
+              zpracování osobních údajů. *
+            </label>
+            <label className="flex items-start gap-3 text-sm text-[#414845]">
+              <input type="checkbox" name="marketingConsent" className="mt-1" />
+              Mám zájem o zasílání informací o nových kolekcích, zvýhodněných
+              šaržích a velkoobchodních akcích (maximálně 2× měsíčně).
+            </label>
+          </section>
+
+          {/* Hidden field for robots. People never see or fill it. */}
+          <div
+            aria-hidden="true"
+            className="absolute -left-[9999px] h-0 w-0 overflow-hidden"
+          >
+            <label>
+              Web
+              <input name="website" tabIndex={-1} autoComplete="off" />
+            </label>
           </div>
-        </fieldset>
-        <label className={label}>
-          Předpokládaný roční odběr metráže (pro přiřazení slevové kategorie)
-          <select name="annualVolume" defaultValue="500_2000" className={field}>
-            {VOLUMES.map(([value, title]) => (
-              <option key={value} value={value}>
-                {title}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="flex items-start gap-3 rounded-[8px] bg-[#faf2ee] p-4 text-sm text-[#414845]">
-          <input type="checkbox" name="wantsSamples" defaultChecked className="mt-1" />
-          <span>
-            <span className="font-semibold text-[#052920]">
-              Mám zájem o zaslání fyzické vzorkovnice látek 2025 ZDARMA na adresu sídla
-            </span>
-            <br />
-            Obsahuje reálné odstřihy prémiových bavlněných úplet, počesané
-            teplákoviny a ložních saténů s technickými gramážemi a certifikáty
-            OEKO-TEX®.
-          </span>
-        </label>
-      </section>
 
-      <section className="flex flex-col gap-3">
-        <h2 className="font-[family-name:var(--font-newsreader)] text-xl text-[#052920]">
-          4. Potvrzení registrace & Souhlasy
-        </h2>
-        <label className="flex items-start gap-3 text-sm text-[#414845]">
-          <input type="checkbox" name="businessConsent" required className="mt-1" />
-          Prohlašuji, že jsem podnikatelským subjektem (IČO/DIČ) a nakupuji látky
-          v rámci své podnikatelské nebo výrobní činnosti. *
-        </label>
-        <label className="flex items-start gap-3 text-sm text-[#414845]">
-          <input type="checkbox" name="termsConsent" required className="mt-1" />
-          Souhlasím s Obchodními podmínkami pro velkoobchod a se Zásadami
-          zpracování osobních údajů. *
-        </label>
-        <label className="flex items-start gap-3 text-sm text-[#414845]">
-          <input type="checkbox" name="marketingConsent" className="mt-1" />
-          Mám zájem o zasílání informací o nových kolekcích, zvýhodněných šaržích
-          a velkoobchodních akcích (maximálně 2× měsíčně).
-        </label>
-      </section>
+          {step === "captcha" && siteKey && formData ? (
+            <div className="flex flex-col gap-2">
+              <p className="text-sm text-[#414845]">
+                Ještě ověříme, že nejste robot. Chvilku strpení…
+              </p>
+              <TurnstileWidget
+                siteKey={siteKey}
+                onToken={(token) => void send(token, formData)}
+                onError={() => {
+                  setError("Ověření se nepodařilo. Zkuste to prosím znovu.");
+                  setStep("form");
+                }}
+              />
+            </div>
+          ) : null}
 
-      {/* Hidden field for robots. People never see or fill it. */}
-      <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
-        <label>
-          Web
-          <input name="website" tabIndex={-1} autoComplete="off" />
-        </label>
-      </div>
+          {error ? (
+            <p role="alert" className="text-sm font-semibold text-[#b3261e]">
+              {error}
+            </p>
+          ) : null}
 
-      {step === "captcha" && siteKey && formData ? (
-        <div className="flex flex-col gap-2">
-          <p className="text-sm text-[#414845]">Ještě ověříme, že nejste robot. Chvilku strpení…</p>
-          <TurnstileWidget
-            siteKey={siteKey}
-            onToken={(token) => void send(token, formData)}
-            onError={() => {
-              setError("Ověření se nepodařilo. Zkuste to prosím znovu.");
-              setStep("form");
-            }}
-          />
-        </div>
-      ) : null}
-
-      {error ? (
-        <p role="alert" className="text-sm font-semibold text-[#b3261e]">
-          {error}
-        </p>
-      ) : null}
-
-      <button
-        type="submit"
-        disabled={step !== "form"}
-        className="rounded-[4px] bg-[#1e3f35] px-6 py-4 text-sm font-semibold uppercase tracking-wide text-white disabled:opacity-60"
-      >
-        {step === "sending" ? "Odesílám…" : "Dokončit registraci a aktivovat B2B účet →"}
-      </button>
-      <p className="text-xs text-[#7a817d]">
-        Registrace je bezplatná a nezavazuje k žádnému minimálnímu ročnímu odběru.
-        Účet s velkoobchodním ceníkem aktivujeme do 30 minut po kontrole údajů.
-      </p>
+          <button
+            type="submit"
+            disabled={step !== "form"}
+            className="rounded-[4px] bg-[#1e3f35] px-6 py-4 text-sm font-semibold uppercase tracking-wide text-white disabled:opacity-60"
+          >
+            {step === "sending"
+              ? "Odesílám…"
+              : "Dokončit registraci a aktivovat B2B účet →"}
+          </button>
+          <p className="text-xs text-[#7a817d]">
+            Registrace je bezplatná a nezavazuje k žádnému minimálnímu ročnímu
+            odběru. Účet s velkoobchodním ceníkem aktivujeme do 30 minut po
+            kontrole údajů.
+          </p>
         </>
       )}
     </form>
   );
 }
 
-function CheckResult({ check, mode }: { check: CompanyCheck | null; mode: Mode }) {
+function CheckResult({
+  check,
+  mode,
+}: {
+  check: CompanyCheck | null;
+  mode: Mode;
+}) {
   if (!check) {
     return null;
   }
@@ -562,7 +685,9 @@ function CheckResult({ check, mode }: { check: CompanyCheck | null; mode: Mode }
     return (
       <output
         className={`flex flex-col gap-2 rounded-[8px] border p-4 text-sm ${
-          exists ? "border-[#e0b4ae] bg-[#fdecea]" : "border-[#b7dcc8] bg-[#e8f3ee]"
+          exists
+            ? "border-[#e0b4ae] bg-[#fdecea]"
+            : "border-[#b7dcc8] bg-[#e8f3ee]"
         }`}
       >
         {exists ? (
@@ -572,23 +697,32 @@ function CheckResult({ check, mode }: { check: CompanyCheck | null; mode: Mode }
           </p>
         ) : (
           <p className="font-semibold text-[#1e3f35]">
-            ✓ {mode === "cz" ? "Subjekt nalezen v registru ARES" : "Platné DIČ v systému VIES (Reverse Charge režim)"}
+            ✓{" "}
+            {mode === "cz"
+              ? "Subjekt nalezen v registru ARES"
+              : "Platné DIČ v systému VIES (Reverse Charge režim)"}
           </p>
         )}
         <dl className="grid gap-2 sm:grid-cols-2">
           <div>
             <dt className="text-xs text-[#414845]">Obchodní firma</dt>
-            <dd className="font-semibold text-[#052920]">{company.name || "—"}</dd>
+            <dd className="font-semibold text-[#052920]">
+              {company.name || "—"}
+            </dd>
           </div>
           <div>
-            <dt className="text-xs text-[#414845]">{company.ico ? "IČO / DIČ" : "IČ DPH"}</dt>
+            <dt className="text-xs text-[#414845]">
+              {company.ico ? "IČO / DIČ" : "IČ DPH"}
+            </dt>
             <dd className="font-semibold text-[#052920]">
               {[company.ico, company.vatId].filter(Boolean).join(" / ") || "—"}
             </dd>
           </div>
           <div className="sm:col-span-2">
             <dt className="text-xs text-[#414845]">Oficiální sídlo subjektu</dt>
-            <dd className="font-semibold text-[#052920]">{company.address || "—"}</dd>
+            <dd className="font-semibold text-[#052920]">
+              {company.address || "—"}
+            </dd>
           </div>
         </dl>
         {exists ? (
@@ -610,8 +744,8 @@ function CheckResult({ check, mode }: { check: CompanyCheck | null; mode: Mode }
         {inFlexibee && !exists ? (
           <p className="rounded-[4px] bg-white p-3 text-xs text-[#1e3f35]">
             Vaši firmu už u nás evidujeme jako zákazníka. Vytvořte si účet:
-            obchodník ho po kontrole propojí s vaší firmou a zpřístupní vám
-            vaše ceny a podmínky.
+            obchodník ho po kontrole propojí s vaší firmou a zpřístupní vám vaše
+            ceny a podmínky.
             <span className="mt-2 block text-[#414845]">
               Už máte účet?{" "}
               <a href="/prihlaseni" className="font-semibold underline">
@@ -627,7 +761,8 @@ function CheckResult({ check, mode }: { check: CompanyCheck | null; mode: Mode }
         {mode === "eu" && !exists ? (
           <p className="text-xs text-[#414845]">
             Fakturace v režimu přenesené daňové povinnosti (Reverse Charge, 0 %
-            DPH): doklady vám budou vystaveny v režimu intrakomunitárního plnění.
+            DPH): doklady vám budou vystaveny v režimu intrakomunitárního
+            plnění.
           </p>
         ) : null}
       </output>
@@ -636,7 +771,10 @@ function CheckResult({ check, mode }: { check: CompanyCheck | null; mode: Mode }
 
   if (check.status === "not_found") {
     return (
-      <div role="alert" className="rounded-[8px] border border-[#e0b4ae] bg-[#fdecea] p-4 text-sm">
+      <div
+        role="alert"
+        className="rounded-[8px] border border-[#e0b4ae] bg-[#fdecea] p-4 text-sm"
+      >
         <p className="font-semibold text-[#b3261e]">
           {mode === "cz"
             ? "IČO se nepodařilo najít v registru ARES. Zkontrolujte číslo."
@@ -644,8 +782,9 @@ function CheckResult({ check, mode }: { check: CompanyCheck | null; mode: Mode }
         </p>
         {mode === "eu" ? (
           <p className="mt-1 text-xs text-[#414845]">
-            Pokud jste plátcem DPH nově, nebo se údaje změnily, vyplňte níže údaje o
-            firmě ručně. Nabídku ceníku schválíme individuálně do 24 hodin.
+            Pokud jste plátcem DPH nově, nebo se údaje změnily, vyplňte níže
+            údaje o firmě ručně. Nabídku ceníku schválíme individuálně do 24
+            hodin.
           </p>
         ) : null}
       </div>
@@ -654,7 +793,10 @@ function CheckResult({ check, mode }: { check: CompanyCheck | null; mode: Mode }
 
   if (check.status === "unavailable") {
     return (
-      <div role="alert" className="rounded-[8px] border border-[#f0d19a] bg-[#fdf3e0] p-4 text-sm">
+      <div
+        role="alert"
+        className="rounded-[8px] border border-[#f0d19a] bg-[#fdf3e0] p-4 text-sm"
+      >
         <p className="font-semibold text-[#8a5a00]">
           {mode === "cz"
             ? "Registr ARES je dočasně nedostupný. Zkuste to prosím za chvíli."

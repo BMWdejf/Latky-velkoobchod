@@ -55,7 +55,8 @@ export type RegistrationRequest = {
 };
 
 /** Safe for the Flexibee filter and for sign-in: no quotes or other special characters. */
-export const EMAIL_PATTERN = /^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,190}\.[A-Za-z]{2,}$/;
+export const EMAIL_PATTERN =
+  /^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,190}\.[A-Za-z]{2,}$/;
 const PHONE_PATTERN = /^[+0-9 ()./-]{6,30}$/;
 
 const record = (value: unknown, name: string): Record<string, unknown> => {
@@ -89,7 +90,9 @@ const choice = <T extends string>(
 ): T => {
   const value = text(body, key, 40);
   if (!(allowed as readonly string[]).includes(value)) {
-    throw new BadRequestException(`${key} must be one of: ${allowed.join(", ")}`);
+    throw new BadRequestException(
+      `${key} must be one of: ${allowed.join(", ")}`,
+    );
   }
   return value as T;
 };
@@ -151,7 +154,9 @@ export const parseRegistrationRequest = (raw: unknown): RegistrationRequest => {
       );
     }
     if (manual.name.length < 2 || manual.address.length < 5) {
-      throw new BadRequestException("manual company name and address are required");
+      throw new BadRequestException(
+        "manual company name and address are required",
+      );
     }
   }
 

@@ -129,9 +129,13 @@ describe("text rules", () => {
 describe("isVisibleOnWeb", () => {
   it("needs the e-shop export in Flexibee and no hiding rule", () => {
     expect(isVisibleOnWeb(product, [])).toBe(true);
-    expect(isVisibleOnWeb({ ...product, exportToEshop: false }, [])).toBe(false);
+    expect(isVisibleOnWeb({ ...product, exportToEshop: false }, [])).toBe(
+      false,
+    );
     expect(
-      isVisibleOnWeb(product, [{ field: "stock", op: "gt", value: 100, action: "hide" }]),
+      isVisibleOnWeb(product, [
+        { field: "stock", op: "gt", value: 100, action: "hide" },
+      ]),
     ).toBe(false);
   });
 });

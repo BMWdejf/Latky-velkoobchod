@@ -102,7 +102,10 @@ describe("ProductsService public list", () => {
 
 describe("ProductsService variants (sets)", () => {
   const sets = [
-    { "cenikSada@ref": "/c/firma/cenik/1.json", "cenik@ref": "/c/firma/cenik/2.json" },
+    {
+      "cenikSada@ref": "/c/firma/cenik/1.json",
+      "cenik@ref": "/c/firma/cenik/2.json",
+    },
   ];
 
   const build = async (flexibee: (entity: string) => Promise<unknown[]>) => {
@@ -165,10 +168,13 @@ describe("ProductsService variants (sets)", () => {
 
   it("does not flag a set whose components are not exported to the e-shop", async () => {
     const service = await build(
-      answer(sets, [
-        catalogue[0],
-        { ...(catalogue[1] as object), exportNaEshop: false },
-      ].reverse()),
+      answer(
+        sets,
+        [
+          catalogue[0],
+          { ...(catalogue[1] as object), exportNaEshop: false },
+        ].reverse(),
+      ),
     );
     const page = await service.list();
     expect(page.items.every((item) => item.hasVariants === false)).toBe(true);
