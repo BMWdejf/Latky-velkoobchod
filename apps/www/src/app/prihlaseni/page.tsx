@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { getCustomerUser } from "@/lib/customer-session";
 import { AuthShell } from "../_auth/auth-shell";
 import { LoginForm } from "../_auth/forms";
+import { fetchRegistrationConfig } from "../registrace/config";
 
 export const metadata: Metadata = {
   title: "Přihlášení | Látky Velkoobchod",
@@ -20,6 +21,7 @@ export default async function SignInPage({
     redirect("/ucet");
   }
   const { obnoveno, overeno } = await searchParams;
+  const { turnstileSiteKey } = await fetchRegistrationConfig();
 
   return (
     <AuthShell
@@ -32,7 +34,7 @@ export default async function SignInPage({
             : "Zadejte e-mail a heslo, které jste uvedli při registraci."
       }
     >
-      <LoginForm />
+      <LoginForm siteKey={turnstileSiteKey} />
       <p className="flex flex-wrap justify-between gap-2 text-sm text-[#1e3f35]">
         <a href="/zapomenute-heslo" className="underline">
           Zapomenuté heslo

@@ -43,9 +43,11 @@ export function InquiryForm({ settings }: { settings: InquirySettingsView }) {
         </legend>
         <p className="text-sm text-[#57534e]">
           Založte si bezplatný účet Cloudflare, vytvořte widget Turnstile a sem
-          vložte oba klíče. Bez klíčů se captcha nekontroluje a formulář chrání
-          jen skryté pole a limit dotazů z jedné adresy. Pro vyzkoušení nabízí
-          Cloudflare testovací klíče, které vždy projdou.
+          vložte oba klíče. Chrání poptávku, registraci, přihlášení (i do
+          administrace) a zapomenuté heslo. Bez klíčů se captcha nekontroluje.
+          Kdyby vás chybný klíč zamkl, nastavte webu proměnnou
+          ADMIN_CAPTCHA_DISABLED=true. Pro vyzkoušení nabízí Cloudflare
+          testovací klíče, které vždy projdou.
         </p>
         <label className="flex flex-col gap-1 text-sm font-medium">
           Veřejný klíč (site key)
