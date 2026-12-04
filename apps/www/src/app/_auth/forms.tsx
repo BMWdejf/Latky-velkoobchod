@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { useCaptcha } from "../_components/use-captcha";
 import {
   type AuthState,
   requestResetAction,
@@ -33,11 +34,14 @@ function Message({ state }: { state: AuthState }) {
   );
 }
 
-export function LoginForm() {
+type CaptchaFormProps = { siteKey: string | null };
+
+export function LoginForm({ siteKey }: CaptchaFormProps) {
   const [state, action, pending] = useActionState(
     signInCustomerAction,
     initial,
   );
+  const captcha = useCaptcha(siteKey, state);
   return (
     <form action={action} className="flex flex-col gap-4">
       <label className={label}>
@@ -62,16 +66,22 @@ export function LoginForm() {
           className={field}
         />
       </label>
+      {captcha.widget}
       <Message state={state} />
-      <button type="submit" disabled={pending} className={submit}>
+      <button
+        type="submit"
+        disabled={pending || captcha.blocked}
+        className={submit}
+      >
         {pending ? "Přihlašuji…" : "Přihlásit se"}
       </button>
     </form>
   );
 }
 
-export function ForgotPasswordForm() {
+export function ForgotPasswordForm({ siteKey }: CaptchaFormProps) {
   const [state, action, pending] = useActionState(requestResetAction, initial);
+  const captcha = useCaptcha(siteKey, state);
   return (
     <form action={action} className="flex flex-col gap-4">
       <label className={label}>
@@ -85,10 +95,11 @@ export function ForgotPasswordForm() {
           className={field}
         />
       </label>
+      {state.status === "sent" ? null : captcha.widget}
       <Message state={state} />
       <button
         type="submit"
-        disabled={pending || state.status === "sent"}
+        disabled={pending || state.status === "sent" || captcha.blocked}
         className={submit}
       >
         {pending ? "Odesílám…" : "Poslat odkaz"}

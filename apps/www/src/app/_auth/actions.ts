@@ -2,6 +2,8 @@
 
 import { redirect } from "next/navigation";
 import { currentOrigin } from "@/lib/admin-session";
+import { checkCaptcha } from "@/lib/captcha";
+import { captchaMessages } from "@/lib/captcha-messages";
 import {
   clearCustomerSession,
   getCustomerSessionCookie,
@@ -26,6 +28,14 @@ const MIN_PASSWORD_LENGTH = 10;
 const value = (formData: FormData, name: string): string =>
   String(formData.get(name) ?? "").trim();
 
+/** Checks the token Turnstile put into the form. Null when the form may go on. */
+const captchaError = async (formData: FormData): Promise<AuthState | null> => {
+  const result = await checkCaptcha(value(formData, "cf-turnstile-response"));
+  return result === "ok"
+    ? null
+    : { status: "error", message: captchaMessages[result] };
+};
+
 export const signInCustomerAction = async (
   _previous: AuthState,
   formData: FormData,
@@ -34,6 +44,10 @@ export const signInCustomerAction = async (
   const password = String(formData.get("password") ?? "");
   if (!email || !password) {
     return { status: "error", message: "Zadejte e-mail a heslo." };
+  }
+  const blocked = await captchaError(formData);
+  if (blocked) {
+    return blocked;
   }
 
   const result = await signInWithEmail(email, password, await currentOrigin());
@@ -63,6 +77,10 @@ export const requestResetAction = async (
   const email = value(formData, "email");
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || email.length > 254) {
     return { status: "error", message: "Zadejte platný e-mail." };
+  }
+  const blocked = await captchaError(formData);
+  if (blocked) {
+    return blocked;
   }
 
   const origin = await currentOrigin();
