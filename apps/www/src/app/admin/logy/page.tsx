@@ -4,6 +4,8 @@ import Link from "next/link";
 import {
   type AdminLog,
   type AdminLogQuery,
+  type AdminLogStats,
+  fetchAdminLogStats,
   fetchAdminLogs,
 } from "@/lib/admin-api";
 import { requireAdminUser } from "@/lib/admin-session";
@@ -31,7 +33,10 @@ export default async function AdminLogsPage({
   await requireAdminUser();
 
   const query = parseQuery(await searchParams);
-  const result = await fetchAdminLogs(query);
+  const [result, stats] = await Promise.all([
+    fetchAdminLogs(query),
+    fetchAdminLogStats(),
+  ]);
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
@@ -44,6 +49,8 @@ export default async function AdminLogsPage({
           skryté, dlouhé odpovědi zkrácené. Záznamy se po 30 dnech mažou.
         </p>
       </header>
+
+      {stats.status === "ok" ? <StatsRow stats={stats.data} /> : null}
 
       <form method="get" className="flex flex-wrap items-end gap-3 text-sm">
         <Select name="direction" label="Směr" value={query.direction} options={DIRECTIONS} />
@@ -97,6 +104,48 @@ export default async function AdminLogsPage({
     </div>
   );
 }
+
+const StatsRow = ({ stats }: { stats: AdminLogStats }) => {
+  const errorRate =
+    stats.total > 0 ? Math.round((stats.errors / stats.total) * 1000) / 10 : 0;
+  const tiles = [
+    { label: "Požadavků", value: String(stats.total) },
+    {
+      label: "Příchozí / odchozí",
+      value: `${stats.incoming} / ${stats.outgoing}`,
+    },
+    {
+      label: "Chyby",
+      value: `${stats.errors} (${errorRate} %)`,
+      alert: stats.errors > 0,
+    },
+    { label: "Průměrná odezva", value: `${stats.avgMs} ms` },
+    { label: "95. percentil", value: `${stats.p95Ms} ms` },
+  ];
+
+  return (
+    <section aria-label={`Souhrn za posledních ${stats.hours} hodin`}>
+      <p className="mb-2 text-xs text-[#57534e]">
+        Za posledních {stats.hours} hodin
+      </p>
+      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+        {tiles.map((tile) => (
+          <div
+            key={tile.label}
+            className="rounded-[4px] border border-[#e2ddd5] bg-white p-3"
+          >
+            <dt className="text-xs text-[#57534e]">{tile.label}</dt>
+            <dd
+              className={`mt-1 text-lg font-semibold ${tile.alert ? "text-[#b91c1c]" : "text-[#1c1917]"}`}
+            >
+              {tile.value}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+};
 
 const Select = ({
   name,

@@ -19,6 +19,7 @@ import {
 import {
   type LogDirection,
   type LogPage,
+  type LogStats,
   RequestLogService,
 } from "../traffic/request-log.service";
 import { parseCheckoutSettings } from "../checkout/checkout-settings";
@@ -169,6 +170,12 @@ export class AdminController {
   @Get("logs")
   listLogs(@Query() query: Record<string, unknown>): Promise<LogPage> {
     return this.logs.list(parseLogQuery(query));
+  }
+
+  /** Traffic log totals over the last 24 hours. */
+  @Get("logs/stats")
+  logStats(): Promise<LogStats> {
+    return this.logs.stats();
   }
 
   /** Goods groups present in the price list, for the template settings. */

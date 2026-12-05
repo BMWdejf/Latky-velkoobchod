@@ -344,3 +344,17 @@ export const fetchAdminLogs = (query: AdminLogQuery) => {
   const qs = params.toString();
   return adminRequest<AdminLogPage>(`/logs${qs ? `?${qs}` : ""}`);
 };
+
+export type AdminLogStats = {
+  hours: number;
+  total: number;
+  incoming: number;
+  outgoing: number;
+  errors: number;
+  avgMs: number;
+  p95Ms: number;
+};
+
+/** Traffic log totals over the last 24 hours. */
+export const fetchAdminLogStats = () =>
+  adminRequest<AdminLogStats>("/logs/stats");

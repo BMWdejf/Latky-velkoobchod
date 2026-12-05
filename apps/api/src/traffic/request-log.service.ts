@@ -36,6 +36,18 @@ export type LogQuery = {
 
 export type LogPage = { items: StoredLog[]; nextBefore: string | null };
 
+export type LogStats = {
+  /** Window the numbers cover, in hours. */
+  hours: number;
+  total: number;
+  incoming: number;
+  outgoing: number;
+  errors: number;
+  avgMs: number;
+  p95Ms: number;
+};
+
+const STATS_HOURS = 24;
 const RETENTION_DAYS = 30;
 const PRUNE_EVERY_MS = 60 * 60 * 1000;
 
@@ -145,6 +157,39 @@ export class RequestLogService {
       })),
       nextBefore:
         result.rows.length > limit ? (rows[rows.length - 1]?.id ?? null) : null,
+    };
+  }
+
+  /** Totals over the last 24 hours. */
+  async stats(): Promise<LogStats> {
+    await this.ensureSchema();
+    const result = await this.pool.query<{
+      total: string;
+      incoming: string;
+      outgoing: string;
+      errors: string;
+      avg_ms: string | null;
+      p95_ms: string | null;
+    }>(
+      `SELECT count(*)::text AS total,
+              count(*) FILTER (WHERE direction = 'in')::text AS incoming,
+              count(*) FILTER (WHERE direction = 'out')::text AS outgoing,
+              count(*) FILTER (WHERE status >= 400 OR status IS NULL OR error IS NOT NULL)::text AS errors,
+              avg(duration_ms)::text AS avg_ms,
+              percentile_cont(0.95) WITHIN GROUP (ORDER BY duration_ms)::text AS p95_ms
+         FROM api_logs
+        WHERE created_at >= now() - ($1 || ' hours')::interval`,
+      [String(STATS_HOURS)],
+    );
+    const row = result.rows[0];
+    return {
+      hours: STATS_HOURS,
+      total: Number(row?.total ?? 0),
+      incoming: Number(row?.incoming ?? 0),
+      outgoing: Number(row?.outgoing ?? 0),
+      errors: Number(row?.errors ?? 0),
+      avgMs: Math.round(Number(row?.avg_ms ?? 0)),
+      p95Ms: Math.round(Number(row?.p95_ms ?? 0)),
     };
   }
 
