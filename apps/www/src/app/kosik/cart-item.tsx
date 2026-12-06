@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useState, useTransition } from "react";
 import type { CartLine } from "@/lib/cart";
 import { formatCzk, formatQuantity } from "@/lib/format";
+import { imageAlt } from "@/lib/image-alt";
 import { removeFromCartAction, setCartQuantityAction } from "./actions";
 
 const MAX_QUANTITY = 100_000;
@@ -46,7 +47,7 @@ export function CartItem({ line }: { line: CartLine }) {
         {line.imageUrl ? (
           <Image
             src={line.imageUrl}
-            alt={line.name}
+            alt={imageAlt(line.imageUrl, line.name)}
             fill
             sizes="128px"
             unoptimized
