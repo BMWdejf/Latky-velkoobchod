@@ -18,7 +18,13 @@ export async function GET(
   }
 
   const headers = new Headers();
-  for (const name of ["content-type", "content-disposition", "cache-control"]) {
+  for (const name of [
+    "content-type",
+    "content-disposition",
+    "cache-control",
+    "x-content-type-options",
+    "content-security-policy",
+  ]) {
     const value = source.headers.get(name);
     if (value) {
       headers.set(name, value);
