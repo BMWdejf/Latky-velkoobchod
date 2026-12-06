@@ -1,5 +1,6 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable, Optional } from "@nestjs/common";
 import { FlexibeeClient } from "../flexibee/flexibee.client";
+import { ImageNamesService } from "../images/image-names.service";
 import { effectiveInquiryConfig } from "../inquiries/inquiry-settings";
 import { SettingsService } from "../settings/settings.service";
 import {
@@ -204,6 +205,8 @@ export class ProductsService {
   constructor(
     private readonly flexibee: FlexibeeClient,
     private readonly settings: SettingsService,
+    /** Absent in unit tests: photos then keep their Google URLs. */
+    @Optional() private readonly imageNames?: ImageNamesService,
   ) {}
 
   async list(options: ListProductsOptions = {}): Promise<ProductPage> {
@@ -794,10 +797,26 @@ export class ProductsService {
       detail: FLEXIBEE_ATTACHMENT_DETAIL,
       limit: "0",
     });
-    const images = toImagesByProductId(rows);
+    const images = await this.withLocalUrls(toImagesByProductId(rows));
     writeCache(this.imageCache, "all", images);
 
     return images;
+  }
+
+  /** Google Drive photos under our own domain: `/images/<file name>`. */
+  private async withLocalUrls(
+    images: Map<string, string[]>,
+  ): Promise<Map<string, string[]>> {
+    if (!this.imageNames) {
+      return images;
+    }
+    const local = await this.imageNames.localUrls([...images.values()].flat());
+    return new Map(
+      [...images].map(([id, urls]) => [
+        id,
+        urls.map((url) => local.get(url) ?? url),
+      ]),
+    );
   }
 
   /** Only products that have a stock card in the selected warehouse. */
