@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound, redirect } from "next/navigation";
 import { formatCzk, formatQuantity } from "@/lib/format";
+import { imageAlt } from "@/lib/image-alt";
 import { fetchOrder } from "@/lib/orders";
 import { getViewerTier } from "@/lib/viewer";
 import { SiteFooter } from "../../_components/site-footer";
@@ -58,7 +59,7 @@ export default async function OrderPage({
                   {item.imageUrl ? (
                     <Image
                       src={item.imageUrl}
-                      alt={item.name}
+                      alt={imageAlt(item.imageUrl, item.name)}
                       fill
                       sizes="80px"
                       unoptimized
