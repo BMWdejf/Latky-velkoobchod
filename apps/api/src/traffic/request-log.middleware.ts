@@ -3,8 +3,8 @@ import type { NextFunction, Request, Response } from "express";
 import { BODYLESS_PATHS, redactUrl, serializeBody } from "./log-redact";
 import { RequestLogService } from "./request-log.service";
 
-/** Paths nobody wants in the log: health probes and the log viewer itself. */
-const SKIPPED = [/^\/$/, /^\/health/, /^\/admin\/logs/];
+/** Paths nobody wants in the log: health probes, photos and the log viewer itself. */
+const SKIPPED = [/^\/$/, /^\/health/, /^\/images\//, /^\/admin\/logs/];
 
 /** Writes every request the API handles, with its body and the response, to the traffic log. */
 @Injectable()
