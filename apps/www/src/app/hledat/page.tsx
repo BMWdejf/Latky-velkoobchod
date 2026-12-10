@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { type SearchParamValues, searchProducts } from "@/lib/products";
 import { getViewerTier } from "@/lib/viewer";
+import { AutoRetry } from "../_components/auto-retry";
 import { SiteFooter } from "../_components/site-footer";
 import { SiteHeader } from "../_components/site-header";
 import { SearchFilters } from "./search-filters";
@@ -11,6 +12,7 @@ import {
   SearchPagination,
   SearchSortBar,
 } from "./search-results";
+import { SearchResultsSkeleton } from "./search-skeleton";
 import {
   buildHref,
   readSearchState,
@@ -56,13 +58,10 @@ export default async function SearchPage({ searchParams }: PageProps) {
             canOrder={canOrder}
           />
         ) : (
-          <p
-            role="alert"
-            className="rounded-sm border border-hairline bg-card p-6 text-sm"
-          >
-            Výsledky se momentálně nepodařilo načíst. Zkuste to prosím za
-            chvíli.
-          </p>
+          <AutoRetry
+            placeholder={<SearchResultsSkeleton />}
+            message="Výsledky se nepodařilo načíst. Zkuste to prosím znovu."
+          />
         )}
       </main>
       <SiteFooter />

@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { isAdminCaptchaDisabled } from "@/lib/admin-captcha";
 import {
   clearAdminSession,
   currentOrigin,
@@ -8,6 +9,8 @@ import {
   isAllowedAdmin,
   storeAdminSession,
 } from "@/lib/admin-session";
+import { checkCaptcha } from "@/lib/captcha";
+import { captchaMessages } from "@/lib/captcha-messages";
 import { signInWithEmail } from "@/lib/neon-auth";
 
 export type LoginState = {
@@ -24,6 +27,15 @@ export const signInAction = async (
 
   if (!email || !password) {
     return { status: "error", message: "Zadejte e-mail a heslo." };
+  }
+
+  if (!isAdminCaptchaDisabled()) {
+    const captcha = await checkCaptcha(
+      String(formData.get("cf-turnstile-response") ?? ""),
+    );
+    if (captcha !== "ok") {
+      return { status: "error", message: captchaMessages[captcha] };
+    }
   }
 
   const result = await signInWithEmail(email, password, await currentOrigin());
