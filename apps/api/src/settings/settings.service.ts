@@ -5,12 +5,17 @@ import {
   ServiceUnavailableException,
 } from "@nestjs/common";
 import type { Pool } from "pg";
-import { DATABASE_POOL } from "../database/database.module";
 import {
   type CheckoutSettings,
   DEFAULT_CHECKOUT_SETTINGS,
   storedCheckoutSettings,
 } from "../checkout/checkout-settings";
+import { DATABASE_POOL } from "../database/database.module";
+import {
+  DEFAULT_FOOTER_SETTINGS,
+  type FooterSettings,
+  storedFooterSettings,
+} from "../footer/footer-settings";
 import {
   DEFAULT_INQUIRY_SETTINGS,
   type InquirySettings,
@@ -40,6 +45,8 @@ export type AppSettings = {
   inquiry: InquirySettings;
   /** Deliveries and payments the cart offers, and the free delivery limit. */
   checkout: CheckoutSettings;
+  /** Texts of the four footer columns. */
+  footer: FooterSettings;
 };
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -48,6 +55,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   productTemplates: DEFAULT_PRODUCT_TEMPLATE_SETTINGS,
   inquiry: DEFAULT_INQUIRY_SETTINGS,
   checkout: DEFAULT_CHECKOUT_SETTINGS,
+  footer: DEFAULT_FOOTER_SETTINGS,
 };
 
 const SETTINGS_KEY = "app";
@@ -196,6 +204,7 @@ const normalize = (value: unknown, key: Buffer | null): AppSettings => {
     productTemplates: storedProductTemplates(source.productTemplates),
     inquiry: decryptInquiry(storedInquirySettings(source.inquiry), key),
     checkout: storedCheckoutSettings(source.checkout),
+    footer: storedFooterSettings(source.footer),
   };
 };
 

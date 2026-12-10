@@ -1,6 +1,9 @@
 import { render, screen } from "@testing-library/react";
 
 const redirectCalls: string[] = [];
+// The footer is an async server component that loads its texts; it is tested on its own.
+jest.mock("../_components/site-footer", () => ({ SiteFooter: () => null }));
+
 jest.mock("next/navigation", () => ({
   redirect: (url: string) => {
     redirectCalls.push(url);

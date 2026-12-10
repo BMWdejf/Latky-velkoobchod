@@ -1,41 +1,15 @@
-const linkColumns = [
-  {
-    title: "Sortiment pro výrobce",
-    items: [
-      "Teplákoviny počesané i nepočesané",
-      "Single jersey úplety",
-      "Saténové ložní prádlo",
-      "Lněné plátno",
-    ],
-  },
-  {
-    title: "Podmínky spolupráce",
-    items: [
-      "Rámcové smlouvy",
-      "Množstevní slevy až 25 %",
-      "Možnost konsignačního skladu",
-      "EDI a XML/CSV feedy",
-    ],
-  },
-  {
-    title: "Distribuce a sklady",
-    items: [
-      "Expedice 24h",
-      "Vlastní závozový plán",
-      "Pravidelné linky ČR & SR",
-      "Osobní odběr pro registrované partnery",
-      "Po–Pá 7:00–16:30",
-    ],
-  },
-];
+import { type FooterSettings, fetchFooter } from "@/lib/footer";
 
 const legalLinks = ["Podmínky", "Soukromí"];
 
 /**
  * Dark forest-green footer from the Figma frame. The CTA sits in an ink card.
- * Buttons stay disabled until their features exist.
+ * Buttons stay disabled until their features exist. The four columns are edited
+ * in the admin; without the API they are left out rather than shown stale.
  */
-export function SiteFooter() {
+export async function SiteFooter() {
+  const footer = await fetchFooter();
+
   return (
     <footer className="bg-brand pt-14 text-primary-foreground">
       <div className="mx-auto max-w-[1280px] px-4 md:px-6 lg:px-8">
@@ -70,37 +44,11 @@ export function SiteFooter() {
           </div>
         </div>
 
-        <div className="grid gap-10 py-10 sm:grid-cols-2 lg:grid-cols-4">
-          {linkColumns.map((column) => (
-            <div key={column.title} className="flex flex-col gap-4">
-              <h3 className="border-b border-white/15 pb-3 text-[11px] font-semibold uppercase tracking-[0.04em]">
-                {column.title}
-              </h3>
-              <ul className="flex flex-col gap-2 text-sm text-white/70">
-                {column.items.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-            </div>
-          ))}
-
-          <div className="flex flex-col gap-4">
-            <h3 className="border-b border-white/15 pb-3 text-[11px] font-semibold uppercase tracking-[0.04em]">
-              B2B helpdesk
-            </h3>
-            <div className="flex flex-col gap-2 text-sm text-white/70">
-              <p>Přímá linka pro výrobce oděvů a hotelový textil:</p>
-              <p className="font-semibold text-primary-foreground">
-                +420 222 333 444
-              </p>
-              <p>Po–Pá 8:00–17:00 (dedikovaný tým)</p>
-              <p className="pt-2">E-mail pro velkoobchodní objednávky:</p>
-              <p className="font-semibold text-primary-foreground">
-                objednavky@latky-b2b.cz
-              </p>
-            </div>
-          </div>
-        </div>
+        {footer ? (
+          <FooterColumns footer={footer} />
+        ) : (
+          <div className="py-5" />
+        )}
       </div>
 
       <div className="border-t border-[#2a302d]">
@@ -144,5 +92,54 @@ export function SiteFooter() {
         </div>
       </div>
     </footer>
+  );
+}
+
+const headingClass =
+  "border-b border-white/15 pb-3 text-[11px] font-semibold uppercase tracking-[0.04em]";
+
+/** The three lists and the helpdesk. An empty text is left out. */
+export function FooterColumns({ footer }: { footer: FooterSettings }) {
+  const { columns, helpdesk } = footer;
+  return (
+    <div className="grid gap-10 py-10 sm:grid-cols-2 lg:grid-cols-4">
+      {columns.map((column, index) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: fixed columns, titles may repeat
+        <div key={index} className="flex flex-col gap-4">
+          {column.title ? (
+            <h3 className={headingClass}>{column.title}</h3>
+          ) : null}
+          <ul className="flex flex-col gap-2 text-sm text-white/70">
+            {column.items.map((item, line) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: lines may repeat
+              <li key={line}>{item}</li>
+            ))}
+          </ul>
+        </div>
+      ))}
+
+      <div className="flex flex-col gap-4">
+        {helpdesk.title ? (
+          <h3 className={headingClass}>{helpdesk.title}</h3>
+        ) : null}
+        <div className="flex flex-col gap-2 text-sm text-white/70">
+          {helpdesk.phoneIntro ? <p>{helpdesk.phoneIntro}</p> : null}
+          {helpdesk.phone ? (
+            <p className="font-semibold text-primary-foreground">
+              {helpdesk.phone}
+            </p>
+          ) : null}
+          {helpdesk.hours ? <p>{helpdesk.hours}</p> : null}
+          {helpdesk.emailIntro ? (
+            <p className="pt-2">{helpdesk.emailIntro}</p>
+          ) : null}
+          {helpdesk.email ? (
+            <p className="font-semibold text-primary-foreground">
+              {helpdesk.email}
+            </p>
+          ) : null}
+        </div>
+      </div>
+    </div>
   );
 }
