@@ -9,6 +9,7 @@ import {
   productForViewer,
   queryForViewer,
   setItemForViewer,
+  tiersForViewer,
   viewerCustomerId,
   viewerTier,
 } from "./viewer";
@@ -135,6 +136,16 @@ describe("what each viewer may see", () => {
       price: null,
     });
     expect(facetsForViewer(facets, "approved")).toEqual(facets);
+  });
+});
+
+describe("tiersForViewer", () => {
+  const tiers = [{ from: 10, price: 185 }];
+
+  it("shows quantity tiers only to an approved customer", () => {
+    expect(tiersForViewer(tiers, "approved")).toEqual(tiers);
+    expect(tiersForViewer(tiers, "pending")).toEqual([]);
+    expect(tiersForViewer(tiers, "anonymous")).toEqual([]);
   });
 });
 

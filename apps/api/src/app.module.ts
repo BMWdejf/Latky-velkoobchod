@@ -5,6 +5,7 @@ import { AppService } from "./app.service";
 import { CartModule } from "./cart/cart.module";
 import { CustomersModule } from "./customers/customers.module";
 import { DatabaseModule } from "./database/database.module";
+import { FooterModule } from "./footer/footer.module";
 import { ImagesModule } from "./images/images.module";
 import { InquiriesModule } from "./inquiries/inquiries.module";
 import { OrdersModule } from "./orders/orders.module";
@@ -18,6 +19,7 @@ import { TrafficModule } from "./traffic/traffic.module";
     ImagesModule,
     ProductsModule,
     InquiriesModule,
+    FooterModule,
     CustomersModule,
     CartModule,
     OrdersModule,

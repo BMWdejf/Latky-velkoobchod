@@ -9,6 +9,7 @@ import {
 } from "@/lib/admin-api";
 import { getAdminUser } from "@/lib/admin-session";
 import type { CheckoutSettings } from "@/lib/checkout-settings";
+import type { FooterSettings } from "@/lib/footer";
 import {
   PRODUCT_TEMPLATES,
   type ProductTemplate,
@@ -188,6 +189,54 @@ export const saveCheckoutAction = async (
   );
 };
 
+/**
+ * Saves the texts of the footer columns. The fields are `column<i>.title`,
+ * `column<i>.items` (one line per item) and `helpdesk.<field>`.
+ */
+export const saveFooterAction = async (
+  _previous: SaveState,
+  formData: FormData,
+): Promise<SaveState> => {
+  if (!(await getAdminUser())) {
+    return notSignedIn();
+  }
+
+  const text = (name: string): string =>
+    String(formData.get(name) ?? "").trim();
+  const footer: FooterSettings = {
+    columns: [0, 1, 2].map((index) => ({
+      title: text(`column${index}.title`),
+      items: text(`column${index}.items`)
+        .split("\n")
+        .map((line) => line.trim())
+        .filter((line) => line !== ""),
+    })),
+    helpdesk: {
+      title: text("helpdesk.title"),
+      phoneIntro: text("helpdesk.phoneIntro"),
+      phone: text("helpdesk.phone"),
+      hours: text("helpdesk.hours"),
+      emailIntro: text("helpdesk.emailIntro"),
+      email: text("helpdesk.email"),
+    },
+  };
+
+  const current = await fetchSettings();
+  if (current.status !== "ok") {
+    return unavailable(current.status);
+  }
+
+  return save(
+    current.data.warehouseId,
+    current.data.rules,
+    ["/admin/paticka"],
+    undefined,
+    undefined,
+    undefined,
+    footer,
+  );
+};
+
 const save = async (
   warehouseId: string | null,
   rules: ProductRule[],
@@ -195,6 +244,7 @@ const save = async (
   productTemplates?: ProductTemplateSettings,
   inquiry?: InquirySettingsUpdate,
   checkout?: CheckoutSettings,
+  footer?: FooterSettings,
 ): Promise<SaveState> => {
   const result = await saveSettings(
     warehouseId,
@@ -202,6 +252,7 @@ const save = async (
     productTemplates,
     inquiry,
     checkout,
+    footer,
   );
 
   if (result.status === "invalid") {

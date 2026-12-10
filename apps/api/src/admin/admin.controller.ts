@@ -7,6 +7,12 @@ import {
   Query,
   UseGuards,
 } from "@nestjs/common";
+import { parseCheckoutSettings } from "../checkout/checkout-settings";
+import {
+  type FlexibeeForms,
+  FlexibeeFormsService,
+} from "../checkout/flexibee-forms.service";
+import { parseFooterSettings } from "../footer/footer-settings";
 import {
   InquiriesService,
   type StoredInquiry,
@@ -16,35 +22,30 @@ import {
   mergeInquirySettings,
   toInquiryView,
 } from "../inquiries/inquiry-settings";
-import {
-  type LogDirection,
-  type LogPage,
-  RequestLogService,
-} from "../traffic/request-log.service";
-import { parseCheckoutSettings } from "../checkout/checkout-settings";
-import {
-  type FlexibeeForms,
-  FlexibeeFormsService,
-} from "../checkout/flexibee-forms.service";
-import {
-  type SearchOverview,
-  SearchLogService,
-} from "../products/search-log.service";
 import { parseRules } from "../products/product-rules";
 import { parseProductTemplates } from "../products/product-templates";
 import {
   ADMIN_PRODUCT_FILTERS,
   type AdminProductFilter,
   type AdminProductPage,
+  type GroupOption,
   ProductsService,
   type ProductsSummary,
-  type GroupOption,
 } from "../products/products.service";
+import {
+  SearchLogService,
+  type SearchOverview,
+} from "../products/search-log.service";
 import { loadEncryptionKey } from "../settings/secret-box";
 import {
   type AppSettings,
   SettingsService,
 } from "../settings/settings.service";
+import {
+  type LogDirection,
+  type LogPage,
+  RequestLogService,
+} from "../traffic/request-log.service";
 import {
   type Warehouse,
   WarehousesService,
@@ -63,6 +64,7 @@ export type UpdateSettingsBody = {
   productTemplates?: unknown;
   inquiry?: unknown;
   checkout?: unknown;
+  footer?: unknown;
 };
 
 /** Settings as the admin sees them: the inquiry secrets are replaced by "is it set". */
@@ -151,6 +153,9 @@ export class AdminController {
         : {}),
       ...(body?.checkout !== undefined
         ? { checkout: parseCheckoutSettings(body.checkout) }
+        : {}),
+      ...(body?.footer !== undefined
+        ? { footer: parseFooterSettings(body.footer) }
         : {}),
       ...(body?.inquiry !== undefined
         ? {

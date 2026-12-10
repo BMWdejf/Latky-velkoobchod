@@ -53,6 +53,8 @@ export type ProductDetail = Product & {
   turnstileSiteKey: string | null;
   /** Items of a set (size variants) with real stock, MOQ and base price. */
   setItems: SetItem[];
+  /** Quantity price tiers of the product itself; empty unless the visitor is approved. */
+  tiers: PriceTier[];
   /** What the visitor may do: only `approved` can order; `anonymous` sees no prices. */
   viewer: "anonymous" | "pending" | "approved";
 };
