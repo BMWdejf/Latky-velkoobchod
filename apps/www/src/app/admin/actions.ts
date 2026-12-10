@@ -201,7 +201,8 @@ export const saveFooterAction = async (
     return notSignedIn();
   }
 
-  const text = (name: string): string => String(formData.get(name) ?? "").trim();
+  const text = (name: string): string =>
+    String(formData.get(name) ?? "").trim();
   const footer: FooterSettings = {
     columns: [0, 1, 2].map((index) => ({
       title: text(`column${index}.title`),

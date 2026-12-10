@@ -44,11 +44,7 @@ export async function SiteFooter() {
           </div>
         </div>
 
-        {footer ? (
-          <FooterColumns footer={footer} />
-        ) : (
-          <div className="py-5" />
-        )}
+        {footer ? <FooterColumns footer={footer} /> : <div className="py-5" />}
       </div>
 
       <div className="border-t border-[#2a302d]">
