@@ -111,6 +111,8 @@ export type ProductDetail = PublicProduct & {
   turnstileSiteKey: string | null;
   /** Items of a set (size variants) with real stock, MOQ and base price; empty for a normal product. */
   setItems: SetItem[];
+  /** Quantity price tiers of the product itself (metered fabric), lowest quantity first; empty without a discount. */
+  tiers: PriceTier[];
 };
 
 /** A product as the cart prices it. */
@@ -338,6 +340,7 @@ export class ProductsService {
       turnstileSiteKey:
         effectiveInquiryConfig(inquiry).turnstileSiteKey || null,
       setItems: await this.setItemsOf(product, variantIds, warehouseId, rules),
+      tiers: await this.tiersOf(product.id),
       template: templateForGroup(product.group, productTemplates),
     };
   }
@@ -531,6 +534,15 @@ export class ProductsService {
             }
           : undefined;
       });
+    } catch {
+      return [];
+    }
+  }
+
+  /** Tiers of one product; a read error gives [] so the detail page still opens. */
+  private async tiersOf(productId: string): Promise<PriceTier[]> {
+    try {
+      return (await this.priceTiers([productId])).get(productId) ?? [];
     } catch {
       return [];
     }

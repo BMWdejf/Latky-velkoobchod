@@ -13,7 +13,7 @@ export const priceFor = (item: SetItem, quantity: number): number =>
   0;
 
 /** Discount against the base price in whole percent, 0 without a discount. */
-const discountPercent = (item: SetItem, price: number): number =>
+export const discountPercent = (item: SetItem, price: number): number =>
   item.unitPrice !== null && item.unitPrice > 0
     ? Math.round((1 - price / item.unitPrice) * 100)
     : 0;

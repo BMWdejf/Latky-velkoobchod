@@ -47,6 +47,7 @@ const product: ProductDetail = {
   categoryPath: [],
   turnstileSiteKey: null,
   setItems: [],
+  tiers: [],
   viewer: "anonymous",
 };
 

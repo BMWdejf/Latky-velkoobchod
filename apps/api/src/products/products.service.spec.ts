@@ -351,4 +351,10 @@ describe("ProductsService search of sets and their variants", () => {
     const detail = await service.detail("povleceni-detske");
     expect(detail?.setItems).toEqual([]);
   });
+
+  it("gives the detail the quantity tiers of the product itself", async () => {
+    const service = await build();
+    const detail = await service.detail("povleceni-detske");
+    expect(Array.isArray(detail?.tiers)).toBe(true);
+  });
 });

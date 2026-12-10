@@ -19,6 +19,7 @@ import {
   type PublicProduct,
   type PublicSearchResult,
 } from "./products.service";
+import { SearchLogService } from "./search-log.service";
 import {
   type ForViewer,
   facetsForViewer,
@@ -26,11 +27,11 @@ import {
   queryForViewer,
   type SetItemForViewer,
   setItemForViewer,
+  tiersForViewer,
   type ViewerTier,
   viewerCustomerId,
   viewerTier,
 } from "./viewer";
-import { SearchLogService } from "./search-log.service";
 
 export type ViewerProductPage = Omit<ProductPage, "items"> & {
   items: Array<ForViewer<PublicProduct>>;
@@ -116,6 +117,7 @@ export class ProductsController {
     return {
       ...productForViewer(product, tier),
       setItems: product.setItems.map((item) => setItemForViewer(item, tier)),
+      tiers: tiersForViewer(product.tiers, tier),
       viewer: tier,
     };
   }
