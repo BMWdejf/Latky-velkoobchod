@@ -1,11 +1,11 @@
 import { Test, TestingModule } from "@nestjs/testing";
 import { FlexibeeClient } from "../flexibee/flexibee.client";
 import { SettingsService } from "../settings/settings.service";
-import { FLEXIBEE_PRODUCT_DETAIL } from "./product.mapper";
 import { parseSearchQuery } from "./product-search";
 import {
   DEFAULT_PAGE_SIZE,
   MAX_PAGE_SIZE,
+  PRICE_LIST_DETAIL,
   PRODUCTS_ENTITY,
   ProductsService,
 } from "./products.service";
@@ -58,12 +58,23 @@ describe("ProductsService (no warehouse selected)", () => {
     const page = await service.list();
 
     expect(list).toHaveBeenCalledWith(PRODUCTS_ENTITY, {
-      detail: FLEXIBEE_PRODUCT_DETAIL,
+      detail: PRICE_LIST_DETAIL,
       limit: "0",
     });
     expect(page.limit).toBe(DEFAULT_PAGE_SIZE);
     expect(page.items.map((item) => item.id)).toEqual(["1", "2"]);
     expect(page.items[0]?.stock).toBe(340);
+  });
+
+  it("answers the list, the search, the detail and the cart from one read of the price list", async () => {
+    await Promise.all([service.list(), service.list(), service.groups()]);
+    await service.summary();
+    await service.cartProducts(["1"]);
+
+    const priceListReads = list.mock.calls.filter(
+      ([entity]) => entity === PRODUCTS_ENTITY,
+    );
+    expect(priceListReads).toHaveLength(1);
   });
 
   it("clamps the page size and start", async () => {

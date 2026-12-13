@@ -49,10 +49,13 @@ export class CartService {
     customerId: string,
     customer: { countryCode: string; vatId: string | null },
     choice: CartChoice = {},
+    /** `fresh`: an order is priced from current data only. */
+    options: { fresh?: boolean } = {},
   ): Promise<CartView> {
     const rows = await this.rows(customerId);
     const products = await this.products.cartProducts(
       rows.map((row) => row.productId),
+      { fresh: options.fresh },
     );
     const { checkout } = await this.settings.get();
     return priceCart(rows, products, vatRateFor(customer), checkout, choice);

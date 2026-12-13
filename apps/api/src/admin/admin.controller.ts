@@ -3,10 +3,12 @@ import {
   Body,
   Controller,
   Get,
+  Post,
   Put,
   Query,
   UseGuards,
 } from "@nestjs/common";
+import { CatalogCache } from "../catalog-cache/catalog-cache";
 import { parseCheckoutSettings } from "../checkout/checkout-settings";
 import {
   type FlexibeeForms,
@@ -86,6 +88,7 @@ export class AdminController {
     private readonly forms: FlexibeeFormsService,
     private readonly searchLog: SearchLogService,
     private readonly logs: RequestLogService,
+    private readonly cache: CatalogCache,
   ) {}
 
   /** Forms of transport and payment from Flexibee, for the checkout settings. */
@@ -97,6 +100,13 @@ export class AdminController {
   @Get("warehouses")
   listWarehouses(): Promise<Warehouse[]> {
     return this.warehouses.list();
+  }
+
+  /** "Refresh data": the next read of the catalogue goes to Flexibee again. */
+  @Post("cache/refresh")
+  refreshCache(): { refreshed: true } {
+    this.cache.invalidate();
+    return { refreshed: true };
   }
 
   /** Data for the admin overview. Each external service is checked on its own. */

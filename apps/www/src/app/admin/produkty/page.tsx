@@ -10,6 +10,7 @@ import {
 import { requireAdminUser } from "@/lib/admin-session";
 import { ProductsDesktop } from "../_components/products-desktop";
 import { ProductsMobile } from "../_components/products-mobile";
+import { RefreshCatalogButton } from "./refresh-catalog-button";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -41,6 +42,7 @@ export default async function AdminProductsPage({
 
   return (
     <>
+      <RefreshCatalogButton />
       <ProductsDesktop page={page} query={query} />
       <ProductsMobile page={page} query={query} />
     </>

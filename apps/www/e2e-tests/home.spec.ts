@@ -6,6 +6,11 @@ test.describe("Home Page", () => {
   }) => {
     await page.goto("/");
 
+    // While the page streams, the DOM holds a Suspense fallback next to the
+    // hidden content that will replace it. Wait until only one of each is left.
+    await expect(page.locator("#katalog")).toHaveCount(1);
+    await expect(page.locator("footer")).toHaveCount(1);
+
     await test.step("renders header and hero", async () => {
       await expect(page.locator("header")).toBeVisible();
       await expect(
@@ -29,6 +34,7 @@ test.describe("Home Page", () => {
 
   test("shows the product catalog or an error state", async ({ page }) => {
     await page.goto("/");
+    await expect(page.locator("#katalog")).toHaveCount(1);
 
     const catalog = page.locator("#katalog");
     const cards = catalog.getByRole("article");
