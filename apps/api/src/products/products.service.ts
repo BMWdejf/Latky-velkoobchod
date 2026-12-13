@@ -1,4 +1,5 @@
 import { Injectable, Optional } from "@nestjs/common";
+import { type CachePolicy, CatalogCache } from "../catalog-cache/catalog-cache";
 import { FlexibeeClient } from "../flexibee/flexibee.client";
 import { ImageNamesService } from "../images/image-names.service";
 import { effectiveInquiryConfig } from "../inquiries/inquiry-settings";
@@ -65,11 +66,37 @@ export const DEFAULT_PAGE_SIZE = 6;
 /** The admin table shows ten rows per page. */
 export const ADMIN_DEFAULT_PAGE_SIZE = 10;
 
-/** Stock cards and the visible product list are cached this long. */
-export const CACHE_TTL_MS = 60_000;
+const MINUTE_MS = 60_000;
+const HOUR_MS = 60 * MINUTE_MS;
 
-/** Product ids per Flexibee filter request, to keep URLs short. */
-const ID_CHUNK_SIZE = 50;
+/** Prices and stock. */
+export const CACHE_TTL_MS = MINUTE_MS;
+const PRICES_AND_STOCK: CachePolicy = {
+  ttlMs: CACHE_TTL_MS,
+  staleWhileRevalidateMs: 5 * MINUTE_MS,
+  staleIfErrorMs: 6 * HOUR_MS,
+};
+/** Photos and the composition of sets. */
+const PHOTOS_AND_SETS: CachePolicy = {
+  ttlMs: 15 * MINUTE_MS,
+  staleWhileRevalidateMs: 15 * MINUTE_MS,
+  staleIfErrorMs: 24 * HOUR_MS,
+};
+/** Label dictionary and the price list tree. */
+const CODE_LISTS: CachePolicy = {
+  ttlMs: HOUR_MS,
+  staleWhileRevalidateMs: HOUR_MS,
+  staleIfErrorMs: 24 * HOUR_MS,
+};
+
+/** One read of the price list carries the products and their quantity tiers. */
+export const PRICE_LIST_DETAIL = `custom:${[
+  ...new Set(
+    [FLEXIBEE_PRODUCT_DETAIL, PRICE_TIER_DETAIL].flatMap((detail) =>
+      detail.slice("custom:".length).split(","),
+    ),
+  ),
+].join(",")}`;
 
 export type ListProductsOptions = {
   limit?: number;
@@ -167,7 +194,22 @@ type PriceListTree = {
   assignments: Map<string, string[]>;
 };
 
-type Cached<T> = { expiresAt: number; value: T };
+/** The whole price list as last read, without photos. */
+type PriceList = {
+  products: Product[];
+  tiers: Map<string, PriceTier[]>;
+};
+
+type Sets = {
+  rows: Record<string, unknown>[];
+  /** Set product id -> component ids. */
+  components: Map<string, string[]>;
+  /** Minimum order quantity of each variant (`mnozMj` of its set row). */
+  moqs: Map<string, number>;
+};
+
+/** `fresh`: nothing older than the TTL, and no stand-in during an outage. */
+type ReadOptions = { fresh?: boolean };
 
 export type ProductsSummary = {
   warehouseId: string | null;
@@ -186,29 +228,13 @@ export type ProductsSummary = {
 
 @Injectable()
 export class ProductsService {
-  private readonly stockCache = new Map<
-    string,
-    Cached<Map<string, StockEntry>>
-  >();
-  private readonly imageCache = new Map<
-    string,
-    Cached<Map<string, string[]>>
-  >();
-  private readonly listCache = new Map<string, Cached<Product[]>>();
-  private readonly treeCache = new Map<string, Cached<PriceListTree>>();
-  private readonly setCache = new Map<string, Cached<Map<string, string[]>>>();
-  /** Minimum order quantity of each variant (`mnozMj` of its set row), cached with the sets. */
-  private readonly moqCache = new Map<string, Cached<Map<string, number>>>();
-  private readonly labelCache = new Map<
-    string,
-    Cached<Map<string, LabelDefinition>>
-  >();
-
   constructor(
     private readonly flexibee: FlexibeeClient,
     private readonly settings: SettingsService,
     /** Absent in unit tests: photos then keep their Google URLs. */
     @Optional() private readonly imageNames?: ImageNamesService,
+    /** One instance for the whole API; unit tests get their own. */
+    @Optional() private readonly cache: CatalogCache = new CatalogCache(),
   ) {}
 
   async list(options: ListProductsOptions = {}): Promise<ProductPage> {
@@ -216,9 +242,7 @@ export class ProductsService {
     const start = Math.max(0, options.start ?? 0);
     const { warehouseId, rules } = await this.settings.get();
 
-    const allVisible = await this.withSlugs(
-      await this.visibleProducts(warehouseId, rules),
-    );
+    const allVisible = await this.visibleProducts(warehouseId, rules);
     // The variants of a set are not listed on their own, only the main product.
     const variantIds = await this.variantIds(allVisible);
     const visible = allVisible.filter((product) => !variantIds.has(product.id));
@@ -238,16 +262,19 @@ export class ProductsService {
    * the web (exported to the e-shop, not hidden by the rules), with their
    * quantity price tiers. Others are missing from the map.
    */
-  async cartProducts(ids: string[]): Promise<Map<string, CartProduct>> {
+  async cartProducts(
+    ids: string[],
+    options: ReadOptions = {},
+  ): Promise<Map<string, CartProduct>> {
     const wanted = new Set(ids);
     if (wanted.size === 0) {
       return new Map();
     }
     const { warehouseId, rules } = await this.settings.get();
     const found = (
-      await this.withSlugs(await this.visibleProducts(warehouseId, rules))
+      await this.visibleProducts(warehouseId, rules, options)
     ).filter((product) => wanted.has(product.id));
-    const tiers = await this.priceTiers(found.map((product) => product.id));
+    const { tiers } = await this.priceList(options);
 
     return new Map(
       found.map((product) => [
@@ -274,9 +301,7 @@ export class ProductsService {
    */
   async search(query: SearchQuery): Promise<PublicSearchResult> {
     const { warehouseId, rules } = await this.settings.get();
-    const visible = await this.withSlugs(
-      await this.visibleProducts(warehouseId, rules),
-    );
+    const visible = await this.visibleProducts(warehouseId, rules);
     const variantIds = await this.variantIds(visible);
     const variantProducts = visible.filter((product) =>
       variantIds.has(product.id),
@@ -314,9 +339,7 @@ export class ProductsService {
   async detail(slug: string): Promise<ProductDetail | null> {
     const { warehouseId, rules, productTemplates, inquiry } =
       await this.settings.get();
-    const visible = await this.withSlugs(
-      await this.visibleProducts(warehouseId, rules),
-    );
+    const visible = await this.visibleProducts(warehouseId, rules);
     const product = visible.find((item) => item.slug === slug);
 
     if (!product) {
@@ -325,6 +348,7 @@ export class ProductsService {
     const variants = await this.productsWithVariants(visible);
     const variantIds = await this.variantIds(visible);
     const definitions = await this.labelDefinitions();
+    const { tiers } = await this.priceList();
     const codes = product.labels.filter(isDisplayLabel);
     return {
       ...toPublic(product, rules, variants.get(product.id)),
@@ -342,30 +366,21 @@ export class ProductsService {
       categoryPath: await this.categoryPathFor(product.id),
       turnstileSiteKey:
         effectiveInquiryConfig(inquiry).turnstileSiteKey || null,
-      setItems: await this.setItemsOf(product, variantIds, warehouseId, rules),
-      tiers: await this.tiersOf(product.id),
+      setItems: await this.setItemsOf(product, variantIds, visible, tiers),
+      tiers: tiers.get(product.id) ?? [],
       template: templateForGroup(product.group, productTemplates),
     };
   }
 
-  /**
-   * Which sets exist and what they consist of, from the whole evidence
-   * `sady-a-komplety` in one request: set product id -> component ids. Cached
-   * like the other lists. A read error gives an empty map (no product is
-   * then a set, which only affects the label of the card button).
-   */
-  private async setComponents(): Promise<Map<string, string[]>> {
-    const cached = readCache(this.setCache, "all");
-    if (cached) {
-      return cached;
-    }
-    const components = new Map<string, string[]>();
-    const moqs = new Map<string, number>();
-    try {
+  /** The whole evidence `sady-a-komplety` in one request. */
+  private sets(): Promise<Sets> {
+    return this.cache.get("sets", PHOTOS_AND_SETS, async () => {
       const rows = await this.flexibee.list("sady-a-komplety", {
         detail: "custom:id,cenik,cenikSada,mnozMj",
         limit: "0",
       });
+      const components = new Map<string, string[]>();
+      const moqs = new Map<string, number>();
       for (const row of rows) {
         const parent = idFromRef(row["cenikSada@ref"]);
         const component = idFromRef(row["cenik@ref"]);
@@ -383,26 +398,34 @@ export class ProductsService {
           }
         }
       }
+      return { rows, components, moqs };
+    });
+  }
+
+  /**
+   * A read error gives no sets (no product is then a set, which only affects
+   * the label of the card button and the variants on the detail page).
+   */
+  private async setsOrNone(): Promise<Sets> {
+    try {
+      return await this.sets();
     } catch {
-      return components;
+      return { rows: [], components: new Map(), moqs: new Map() };
     }
-    writeCache(this.setCache, "all", components);
-    writeCache(this.moqCache, "all", moqs);
-    return components;
   }
 
   /** The items of a set, or for a variant just the variant itself; empty for any other product. */
   private async setItemsOf(
     product: Product,
     variantIds: Set<string>,
-    warehouseId: string | null,
-    rules: ProductRule[],
+    visible: Product[],
+    tiers: Map<string, PriceTier[]>,
   ): Promise<SetItem[]> {
-    const own = await this.setItemsFor(product.id, warehouseId, rules);
+    const own = await this.setItemsFor(product.id, visible, tiers);
     if (own.length > 0 || !variantIds.has(product.id)) {
       return own;
     }
-    return this.variantItemFor(product);
+    return this.variantItemFor(product, tiers);
   }
 
   /**
@@ -410,10 +433,11 @@ export class ProductsService {
    * variant itself the way the set offers its items: one row with the minimum
    * order quantity, price, quantity tiers and stock.
    */
-  private async variantItemFor(product: Product): Promise<SetItem[]> {
-    await this.setComponents();
-    const moq = readCache(this.moqCache, "all")?.get(product.id) ?? 1;
-    const tiers = await this.priceTiers([product.id]);
+  private async variantItemFor(
+    product: Product,
+    tiers: Map<string, PriceTier[]>,
+  ): Promise<SetItem[]> {
+    const moq = (await this.setsOrNone()).moqs.get(product.id) ?? 1;
     return toSetItems([{ "cenik@ref": product.id, mnozMj: moq }], (id) =>
       id === product.id
         ? {
@@ -431,7 +455,7 @@ export class ProductsService {
   private async variantIds(visible: Product[]): Promise<Set<string>> {
     const visibleIds = new Set(visible.map((product) => product.id));
     const ids = new Set<string>();
-    for (const [parent, components] of await this.setComponents()) {
+    for (const [parent, components] of (await this.setsOrNone()).components) {
       if (!visibleIds.has(parent)) {
         continue;
       }
@@ -454,7 +478,7 @@ export class ProductsService {
   ): Promise<Map<string, number | null>> {
     const byId = new Map(visible.map((product) => [product.id, product]));
     const result = new Map<string, number | null>();
-    for (const [parent, components] of await this.setComponents()) {
+    for (const [parent, components] of (await this.setsOrNone()).components) {
       if (!byId.has(parent)) {
         continue;
       }
@@ -474,19 +498,15 @@ export class ProductsService {
    * Label dictionary (číselník štítků). Name, description and the SVG icon
    * (from the label note) come from the same record. Cached like the other lists.
    */
-  private async labelDefinitions(): Promise<Map<string, LabelDefinition>> {
-    const cached = readCache(this.labelCache, "all");
-    if (cached) {
-      return cached;
-    }
-
-    const rows = await this.flexibee.list(LABEL_ENTITY, {
-      detail: LABEL_DETAIL,
-      limit: "0",
-    });
-    const definitions = toLabelDefinitions(rows);
-    writeCache(this.labelCache, "all", definitions);
-    return definitions;
+  private labelDefinitions(): Promise<Map<string, LabelDefinition>> {
+    return this.cache.get("labels", CODE_LISTS, async () =>
+      toLabelDefinitions(
+        await this.flexibee.list(LABEL_ENTITY, {
+          detail: LABEL_DETAIL,
+          limit: "0",
+        }),
+      ),
+    );
   }
 
   /**
@@ -497,77 +517,25 @@ export class ProductsService {
    */
   private async setItemsFor(
     productId: string,
-    warehouseId: string | null,
-    rules: ProductRule[],
+    visible: Product[],
+    tiers: Map<string, PriceTier[]>,
   ): Promise<SetItem[]> {
-    if (!/^\d{1,18}$/.test(productId)) {
-      return [];
-    }
-    try {
-      const rows = await this.flexibee.list(
-        `${PRODUCTS_ENTITY}/(id=${productId})`,
-        { detail: "full" },
-      );
-      const set = rows[0]?.["sady-a-komplety"];
-      if (!Array.isArray(set) || set.length === 0) {
-        return [];
-      }
-
-      const visible = new Map(
-        (await this.visibleProducts(warehouseId, rules)).map((product) => [
-          product.id,
-          product,
-        ]),
-      );
-
-      const itemIds = set
-        .map((row) => idFromRef((row as Record<string, unknown>)["cenik@ref"]))
-        .filter((id): id is string => id !== null && visible.has(id));
-      const tiers = await this.priceTiers(itemIds);
-
-      return toSetItems(set, (id) => {
-        const product = visible.get(id);
-        return product
-          ? {
-              name: product.name,
-              unit: product.unit,
-              stock: product.stock,
-              unitPrice: product.unitPrice,
-              tiers: tiers.get(id) ?? [],
-            }
-          : undefined;
-      });
-    } catch {
-      return [];
-    }
-  }
-
-  /** Tiers of one product; a read error gives [] so the detail page still opens. */
-  private async tiersOf(productId: string): Promise<PriceTier[]> {
-    try {
-      return (await this.priceTiers([productId])).get(productId) ?? [];
-    } catch {
-      return [];
-    }
-  }
-
-  /** Quantity price tiers of the given price list ids, read in one request. */
-  private async priceTiers(ids: string[]): Promise<Map<string, PriceTier[]>> {
-    const tiers = new Map<string, PriceTier[]>();
-    const safeIds = ids.filter((id) => /^\d{1,18}$/.test(id));
-    if (safeIds.length === 0) {
-      return tiers;
-    }
-
-    const filter = safeIds.map((id) => `id=${id}`).join(" or ");
-    const rows = await this.flexibee.list(`${PRODUCTS_ENTITY}/(${filter})`, {
-      detail: PRICE_TIER_DETAIL,
-      limit: "0",
+    const rows = (await this.setsOrNone()).rows.filter(
+      (row) => idFromRef(row["cenikSada@ref"]) === productId,
+    );
+    const byId = new Map(visible.map((product) => [product.id, product]));
+    return toSetItems(rows, (id) => {
+      const product = byId.get(id);
+      return product
+        ? {
+            name: product.name,
+            unit: product.unit,
+            stock: product.stock,
+            unitPrice: product.unitPrice,
+            tiers: tiers.get(id) ?? [],
+          }
+        : undefined;
     });
-    for (const row of rows) {
-      tiers.set(String(row.id ?? ""), toPriceTiers(row));
-    }
-    return tiers;
   }
 
   /**
@@ -583,28 +551,23 @@ export class ProductsService {
     }
   }
 
-  private async priceListTree(): Promise<PriceListTree> {
-    const cached = readCache(this.treeCache, "all");
-    if (cached) {
-      return cached;
-    }
-
-    const [nodeRows, assignmentRows] = await Promise.all([
-      this.flexibee.list(FLEXIBEE_TREE.nodes, {
-        detail: TREE_NODE_DETAIL,
-        limit: "0",
-      }),
-      this.flexibee.list(FLEXIBEE_TREE.assignments, {
-        detail: TREE_ASSIGNMENT_DETAIL,
-        limit: "0",
-      }),
-    ]);
-    const tree = {
-      nodes: toTreeNodes(nodeRows),
-      assignments: toAssignments(assignmentRows),
-    };
-    writeCache(this.treeCache, "all", tree);
-    return tree;
+  private priceListTree(): Promise<PriceListTree> {
+    return this.cache.get("tree", CODE_LISTS, async () => {
+      const [nodeRows, assignmentRows] = await Promise.all([
+        this.flexibee.list(FLEXIBEE_TREE.nodes, {
+          detail: TREE_NODE_DETAIL,
+          limit: "0",
+        }),
+        this.flexibee.list(FLEXIBEE_TREE.assignments, {
+          detail: TREE_ASSIGNMENT_DETAIL,
+          limit: "0",
+        }),
+      ]);
+      return {
+        nodes: toTreeNodes(nodeRows),
+        assignments: toAssignments(assignmentRows),
+      };
+    });
   }
 
   /** Goods groups of the whole price list, most products first (admin template settings). */
@@ -725,68 +688,78 @@ export class ProductsService {
     };
   }
 
-  /** Every product of the warehouse (only those with a stock card) or of the price list. */
-  private async allProducts(warehouseId: string | null): Promise<Product[]> {
-    const key = `all:${warehouseId ?? "global"}`;
-    const cached = readCache(this.listCache, key);
-    if (cached) {
-      return cached;
-    }
-
-    const products = warehouseId
-      ? await this.warehouseProducts(warehouseId)
-      : await this.globalProducts();
-
-    writeCache(this.listCache, key, products);
-    return products;
+  /** The whole price list in one request, the source of every product view. */
+  private priceList(options: ReadOptions = {}): Promise<PriceList> {
+    return this.cache.get(
+      "price-list",
+      PRICES_AND_STOCK,
+      async () => {
+        const rows = await this.flexibee.list(PRODUCTS_ENTITY, {
+          detail: PRICE_LIST_DETAIL,
+          limit: "0",
+        });
+        return {
+          products: rows.map(mapFlexibeeProduct),
+          tiers: new Map(
+            rows.map((row) => [String(row.id ?? ""), toPriceTiers(row)]),
+          ),
+        };
+      },
+      options,
+    );
   }
 
   /**
-   * Products that pass the admin rules, sorted by id. The full set is built
-   * first so paging stays correct, then cached for a short time.
+   * Every product of the warehouse (only those with a stock card, with its
+   * stock) or of the price list (with the total quantity on hand).
+   */
+  private async allProducts(
+    warehouseId: string | null,
+    options: ReadOptions = {},
+  ): Promise<Product[]> {
+    const { products } = await this.priceList(options);
+    if (!warehouseId) {
+      return this.withImages(products);
+    }
+
+    const stockByProduct = await this.warehouseStock(warehouseId, options);
+    return this.withImages(
+      products.flatMap((product) => {
+        const entry = stockByProduct.get(product.id);
+        return entry
+          ? [
+              {
+                ...product,
+                stock: entry.quantity,
+                stockStatus: toStockStatus(entry.quantity),
+                minStock: entry.minQuantity,
+              },
+            ]
+          : [];
+      }),
+    );
+  }
+
+  /**
+   * Products that pass the admin rules, sorted by id. The URL slug is unique
+   * over the whole price list, so a product keeps the same slug whichever
+   * warehouse or filter is selected.
    */
   private async visibleProducts(
     warehouseId: string | null,
     rules: ProductRule[],
+    options: ReadOptions = {},
   ): Promise<Product[]> {
-    const key = JSON.stringify([warehouseId, rules]);
-    const cached = readCache(this.listCache, key);
-    if (cached) {
-      return cached;
-    }
+    const products = await this.allProducts(warehouseId, options);
+    const slugs = uniqueSlugs((await this.priceList(options)).products);
 
-    const products = warehouseId
-      ? await this.warehouseProducts(warehouseId)
-      : await this.globalProducts();
-
-    const visible = products
+    return products
       .filter((product) => isVisibleOnWeb(product, rules))
-      .sort((a, b) => Number(a.id) - Number(b.id));
-
-    writeCache(this.listCache, key, visible);
-    return visible;
-  }
-
-  /**
-   * Adds the URL slug. Uniqueness is decided over the whole price list, so a
-   * product keeps the same slug whichever warehouse or filter is selected.
-   */
-  private async withSlugs(products: Product[]): Promise<Product[]> {
-    const slugs = uniqueSlugs(await this.allProducts(null));
-    return products.map((product) => ({
-      ...product,
-      slug: slugs.get(product.id) ?? product.slug,
-    }));
-  }
-
-  /** Global stock: the total quantity on hand from the price list. */
-  private async globalProducts(): Promise<Product[]> {
-    const rows = await this.flexibee.list(PRODUCTS_ENTITY, {
-      detail: FLEXIBEE_PRODUCT_DETAIL,
-      limit: "0",
-    });
-
-    return this.withImages(rows.map(mapFlexibeeProduct));
+      .sort((a, b) => Number(a.id) - Number(b.id))
+      .map((product) => ({
+        ...product,
+        slug: slugs.get(product.id) ?? product.slug,
+      }));
   }
 
   /** Adds the photo URL from the product attachments. */
@@ -798,21 +771,26 @@ export class ProductsService {
     });
   }
 
-  /** Product id -> photo URL, from all attachments, cached like the other lists. */
-  private async productImages(): Promise<Map<string, string[]>> {
-    const cached = readCache(this.imageCache, "all");
-    if (cached) {
-      return cached;
-    }
-
-    const rows = await this.flexibee.list(FLEXIBEE_ATTACHMENT.entity, {
-      detail: FLEXIBEE_ATTACHMENT_DETAIL,
-      limit: "0",
+  /**
+   * Product id -> photo URLs, from all attachments. Our own file names are
+   * looked up more often than the attachments are read, because a new name
+   * may take a moment to be known.
+   */
+  private productImages(): Promise<Map<string, string[]>> {
+    return this.cache.get("image-urls", PRICES_AND_STOCK, async () => {
+      const attached = await this.cache.get(
+        "attachments",
+        PHOTOS_AND_SETS,
+        async () =>
+          toImagesByProductId(
+            await this.flexibee.list(FLEXIBEE_ATTACHMENT.entity, {
+              detail: FLEXIBEE_ATTACHMENT_DETAIL,
+              limit: "0",
+            }),
+          ),
+      );
+      return this.withLocalUrls(attached);
     });
-    const images = await this.withLocalUrls(toImagesByProductId(rows));
-    writeCache(this.imageCache, "all", images);
-
-    return images;
   }
 
   /** Google Drive photos under our own domain: `/images/<file name>`. */
@@ -831,73 +809,29 @@ export class ProductsService {
     );
   }
 
-  /** Only products that have a stock card in the selected warehouse. */
-  private async warehouseProducts(warehouseId: string): Promise<Product[]> {
-    const stockByProduct = await this.warehouseStock(warehouseId);
-    const ids = [...stockByProduct.keys()];
-    const rows: Record<string, unknown>[] = [];
-
-    for (let index = 0; index < ids.length; index += ID_CHUNK_SIZE) {
-      const chunk = ids.slice(index, index + ID_CHUNK_SIZE);
-      const filter = chunk.map((id) => `id=${id}`).join(" or ");
-      rows.push(
-        ...(await this.flexibee.list(`${PRODUCTS_ENTITY}/(${filter})`, {
-          detail: FLEXIBEE_PRODUCT_DETAIL,
-          limit: "0",
-        })),
-      );
-    }
-
-    const products = rows.map(mapFlexibeeProduct).map((product) => {
-      const entry = stockByProduct.get(product.id);
-      const stock = entry?.quantity ?? 0;
-      return {
-        ...product,
-        stock,
-        stockStatus: toStockStatus(stock),
-        minStock: entry?.minQuantity ?? null,
-      };
-    });
-
-    return this.withImages(products);
-  }
-
   /** Product id -> quantity on hand in one warehouse. */
-  private async warehouseStock(
+  private warehouseStock(
     warehouseId: string,
+    options: ReadOptions,
   ): Promise<Map<string, StockEntry>> {
-    const cached = readCache(this.stockCache, warehouseId);
-    if (cached) {
-      return cached;
-    }
-
-    const cards = await this.flexibee.list(stockCardsPath(warehouseId), {
-      detail: "full",
-      limit: "0",
-    });
-    const entries = toStockEntries(cards);
-    writeCache(this.stockCache, warehouseId, entries);
-
-    return entries;
+    return this.cache.get(
+      `stock:${warehouseId}`,
+      PRICES_AND_STOCK,
+      async () =>
+        toStockEntries(
+          await this.flexibee.list(stockCardsPath(warehouseId), {
+            detail: "full",
+            limit: "0",
+          }),
+        ),
+      options,
+    );
   }
 }
 
 /** Size and gramáž labels are shown in the specs, so they are not repeated as tags. */
 const isDisplayLabel = (label: string): boolean =>
   !GSM_LABEL.test(label) && !WIDTH_LABEL.test(label);
-
-const readCache = <T>(cache: Map<string, Cached<T>>, key: string): T | null => {
-  const entry = cache.get(key);
-  return entry && entry.expiresAt > Date.now() ? entry.value : null;
-};
-
-const writeCache = <T>(
-  cache: Map<string, Cached<T>>,
-  key: string,
-  value: T,
-): void => {
-  cache.set(key, { expiresAt: Date.now() + CACHE_TTL_MS, value });
-};
 
 const clamp = (value: number, min: number, max: number): number =>
   Math.min(Math.max(value, min), max);

@@ -5,6 +5,7 @@ import {
   fetchSettings,
   type InquirySettingsUpdate,
   type ProductRule,
+  refreshCatalog,
   saveSettings,
 } from "@/lib/admin-api";
 import { getAdminUser } from "@/lib/admin-session";
@@ -18,6 +19,23 @@ import {
 export type SaveState = {
   status: "idle" | "saved" | "error";
   message?: string;
+};
+
+/** Makes the API read the catalogue from Flexibee again. */
+export const refreshCatalogAction = async (
+  _previous: SaveState,
+): Promise<SaveState> => {
+  if (!(await getAdminUser())) {
+    return notSignedIn();
+  }
+
+  const result = await refreshCatalog();
+  if (result.status !== "ok") {
+    return unavailable(result.status);
+  }
+
+  revalidatePath("/", "layout");
+  return { status: "saved" };
 };
 
 /** Saves the warehouse and keeps the rules that are currently stored. */

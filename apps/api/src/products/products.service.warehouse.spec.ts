@@ -46,10 +46,7 @@ const setup = async (rules: ProductRule[] = []) => {
     if (entity === stockCardsPath("38")) {
       return cards;
     }
-    const ids = [...entity.matchAll(/id=(\d+)/g)].map((m) => m[1]);
-    return ids
-      .map((id) => products[id as keyof typeof products])
-      .filter(Boolean);
+    return entity === "cenik" ? Object.values(products) : [];
   });
   const module: TestingModule = await Test.createTestingModule({
     providers: [

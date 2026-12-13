@@ -124,6 +124,9 @@ const adminRequest = async <T>(
   }
 };
 
+export const refreshCatalog = () =>
+  adminRequest<{ refreshed: boolean }>("/cache/refresh", { method: "POST" });
+
 export const fetchWarehouses = () => adminRequest<Warehouse[]>("/warehouses");
 
 export const fetchSettings = () => adminRequest<AppSettings>("/settings");
