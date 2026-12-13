@@ -1,4 +1,4 @@
-import { Injectable, Optional } from "@nestjs/common";
+import { BadGatewayException, Injectable, Optional } from "@nestjs/common";
 import { type CachePolicy, CatalogCache } from "../catalog-cache/catalog-cache";
 import { FlexibeeClient } from "../flexibee/flexibee.client";
 import { ImageNamesService } from "../images/image-names.service";
@@ -52,8 +52,12 @@ import {
   toTreeNodes,
 } from "./product-tree";
 import {
+  FLEXIBEE_PERIOD,
+  PERIOD_DETAIL,
   STOCK_CARD_DETAIL,
+  type StockCardRow,
   type StockEntry,
+  startedPeriodIds,
   stockCardsPath,
   toStockEntries,
 } from "./warehouse-stock";
@@ -818,21 +822,50 @@ export class ProductsService {
     return this.cache.get(
       `stock:${warehouseId}`,
       PRICES_AND_STOCK,
-      async () =>
-        toStockEntries(
-          await this.flexibee.list(stockCardsPath(warehouseId), {
-            detail: STOCK_CARD_DETAIL,
-            limit: "0",
-          }),
-        ),
+      async () => toStockEntries(await this.stockCards(warehouseId)),
       options,
     );
+  }
+
+  /**
+   * Stock cards of the current accounting period. A new year has no cards
+   * until Flexibee carries the stock over, so until then the previous period
+   * is still the stock on hand.
+   */
+  private async stockCards(warehouseId: string): Promise<StockCardRow[]> {
+    const periods = startedPeriodIds(
+      await this.flexibee.list(FLEXIBEE_PERIOD.entity, {
+        detail: PERIOD_DETAIL,
+        limit: "0",
+      }),
+      todayInPrague(),
+    );
+    if (periods.length === 0) {
+      throw new BadGatewayException("Flexibee has no accounting period");
+    }
+
+    for (const periodId of periods.slice(0, 2)) {
+      const cards = await this.flexibee.list(
+        stockCardsPath(warehouseId, periodId),
+        { detail: STOCK_CARD_DETAIL, limit: "0" },
+      );
+      if (cards.length > 0) {
+        return cards;
+      }
+    }
+    return [];
   }
 }
 
 /** Size and gramáž labels are shown in the specs, so they are not repeated as tags. */
 const isDisplayLabel = (label: string): boolean =>
   !GSM_LABEL.test(label) && !WIDTH_LABEL.test(label);
+
+/** Today as `YYYY-MM-DD`; the server may run in UTC. */
+const todayInPrague = (): string =>
+  new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Prague" }).format(
+    new Date(),
+  );
 
 const clamp = (value: number, min: number, max: number): number =>
   Math.min(Math.max(value, min), max);
