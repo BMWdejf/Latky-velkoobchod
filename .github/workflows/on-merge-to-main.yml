@@ -7,7 +7,6 @@ on:
 
 permissions:
   contents: write
-  packages: write
 
 jobs:
   build:
@@ -20,7 +19,6 @@ jobs:
         uses: actions/checkout@v5
         with:
           fetch-depth: 0
-          ssh-key: ${{ secrets.DEPLOY_SSH_KEY }}
 
       - name: Configure Git identity
         run: |
