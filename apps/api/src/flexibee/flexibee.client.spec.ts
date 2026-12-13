@@ -1,4 +1,4 @@
-import { FlexibeeClient } from "./flexibee.client";
+import { BULK_TIMEOUT_MS, FlexibeeClient } from "./flexibee.client";
 
 describe("FlexibeeClient", () => {
   const config = {
@@ -31,6 +31,18 @@ describe("FlexibeeClient", () => {
     expect(rows).toEqual([{ id: "619" }]);
     const requested = String(fetchMock.mock.calls[0]?.[0]);
     expect(requested).toContain("/c/firma/skladova-karta/(sklad=38).json");
+  });
+
+  it("gives a whole evidence more time than a single read", async () => {
+    jest
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(async () => new Response("{}", { status: 200 }));
+    const timeout = jest.spyOn(AbortSignal, "timeout");
+
+    await new FlexibeeClient().list("cenik", { limit: "0" }, config);
+    await new FlexibeeClient().list("cenik", { limit: "1" }, config);
+
+    expect(timeout.mock.calls).toEqual([[BULK_TIMEOUT_MS], [5_000]]);
   });
 
   it("creates a record with PUT and returns the new id", async () => {

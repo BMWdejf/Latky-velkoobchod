@@ -10,6 +10,8 @@ import { RequestLogService } from "../traffic/request-log.service";
 import { type FlexibeeConfig, loadFlexibeeConfig } from "./flexibee.config";
 
 const REQUEST_TIMEOUT_MS = 5_000;
+/** A whole evidence (`limit: "0"`, e.g. the price list) takes Flexibee longer. */
+export const BULK_TIMEOUT_MS = 20_000;
 const USER_AGENT = "loci-api/0.1.4";
 
 type FlexibeeRow = Record<string, unknown>;
@@ -80,7 +82,9 @@ export class FlexibeeClient {
           // The public Flexibee demo rejects Node's default `node` User-Agent with 403.
           "User-Agent": USER_AGENT,
         },
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        signal: AbortSignal.timeout(
+          query.limit === "0" ? BULK_TIMEOUT_MS : REQUEST_TIMEOUT_MS,
+        ),
       });
     } catch (error) {
       this.logger.error(`Flexibee unreachable: ${String(error)}`);
