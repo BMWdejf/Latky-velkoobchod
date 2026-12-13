@@ -3,6 +3,7 @@ import { AdminModule } from "./admin/admin.module";
 import { AppController } from "./app.controller";
 import { AppService } from "./app.service";
 import { CartModule } from "./cart/cart.module";
+import { ContentModule } from "./content/content.module";
 import { CustomersModule } from "./customers/customers.module";
 import { DatabaseModule } from "./database/database.module";
 import { ImagesModule } from "./images/images.module";
@@ -20,6 +21,7 @@ import { TrafficModule } from "./traffic/traffic.module";
     InquiriesModule,
     CustomersModule,
     CartModule,
+    ContentModule,
     OrdersModule,
     AdminModule,
   ],

@@ -1,6 +1,8 @@
 import { render, screen } from "@testing-library/react";
 
 const redirectCalls: string[] = [];
+// The footer loads its texts on the server, which jest cannot render.
+jest.mock("../_components/site-footer", () => ({ SiteFooter: () => null }));
 jest.mock("next/navigation", () => ({
   redirect: (url: string) => {
     redirectCalls.push(url);

@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { formatCzk } from "@/lib/format";
 import type { ProductDetail, SetItem } from "@/lib/products";
+import { track } from "@/lib/tracking";
 import { addToCartAction } from "../kosik/actions";
 import { InquiryButton } from "./inquiry-button";
 
@@ -74,6 +75,12 @@ export function SetConfigurator({
           })),
       );
       if (result.status === "ok") {
+        track({
+          name: "add_to_cart",
+          items: items
+            .filter((item) => quantityOf(item) > 0)
+            .map((item) => ({ id: item.id, quantity: quantityOf(item) })),
+        });
         setQuantities({});
         setAdded({ ok: true, text: "Přidáno do košíku." });
       } else {

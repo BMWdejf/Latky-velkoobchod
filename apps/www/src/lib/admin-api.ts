@@ -2,6 +2,7 @@ import type { CheckoutSettings, FlexibeeForms } from "./checkout-settings";
 import "server-only";
 
 import type { ProductTemplateSettings } from "./product-templates";
+import type { SiteContent } from "./site-content";
 
 export type Warehouse = {
   id: string;
@@ -147,6 +148,13 @@ export const saveSettings = (
       inquiry,
       checkout,
     }),
+  });
+
+/** Saves the footer or a legal page; only the parts sent are replaced. */
+export const saveContent = (patch: Partial<SiteContent>) =>
+  adminRequest<SiteContent>("/content", {
+    method: "PUT",
+    body: JSON.stringify(patch),
   });
 
 /** Forms of transport and payment from Flexibee, to choose what the cart offers. */

@@ -26,7 +26,8 @@ export const sanitizeDescription = (html: string): string =>
       "a",
     ],
     allowedAttributes: { a: ["href", "title"] },
-    allowedSchemes: ["https", "mailto"],
+    allowedSchemes: ["https", "mailto", "tel"],
+    allowProtocolRelative: false,
     // The page already has one h1 (the product name), so a description h1 becomes an h2.
     transformTags: {
       h1: "h2",

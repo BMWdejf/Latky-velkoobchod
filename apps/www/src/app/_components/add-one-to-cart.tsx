@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { track } from "@/lib/tracking";
 import { addToCartAction } from "../kosik/actions";
 
 /** "Přidat do objednávky": puts one piece of a product without variants in the cart. */
@@ -16,6 +17,12 @@ export function AddOneToCart({ productId }: { productId: string }) {
       const result = await addToCartAction([
         { productId, quantity: 1, step: 1 },
       ]);
+      if (result.status === "ok") {
+        track({
+          name: "add_to_cart",
+          items: [{ id: productId, quantity: 1 }],
+        });
+      }
       setMessage(
         result.status === "ok"
           ? { ok: true, text: "Přidáno do košíku." }

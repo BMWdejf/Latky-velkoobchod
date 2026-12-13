@@ -9,6 +9,7 @@ import { fetchOrder } from "@/lib/orders";
 import { getViewerTier } from "@/lib/viewer";
 import { SiteFooter } from "../../_components/site-footer";
 import { SiteHeader } from "../../_components/site-header";
+import { TrackEvent } from "../../_components/track-event";
 
 export const metadata: Metadata = {
   title: "Objednávka | Látky Velkoobchod",
@@ -21,8 +22,11 @@ const eyebrow =
 /** An order of the signed-in customer: what was ordered, the delivery and the totals. */
 export default async function OrderPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ number: string }>;
+  /** `nova=1` right after the order was sent: counted once as a purchase. */
+  searchParams?: Promise<{ nova?: string }>;
 }) {
   if ((await getViewerTier()) !== "approved") {
     redirect("/prihlaseni");
@@ -33,9 +37,25 @@ export default async function OrderPage({
     notFound();
   }
 
+  const isNew = (await searchParams)?.nova === "1";
+
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <SiteHeader />
+      {isNew && (
+        <TrackEvent
+          event={{
+            name: "purchase",
+            orderId: order.number,
+            value: order.net,
+            items: order.items.map((item) => ({
+              id: item.productId,
+              name: item.name,
+              quantity: item.quantity,
+            })),
+          }}
+        />
+      )}
       <main className="flex-1 bg-[#fff8f5]">
         <div className="mx-auto flex w-full max-w-[960px] flex-col gap-6 px-4 py-8 sm:px-8">
           <header className="flex flex-col gap-2">
