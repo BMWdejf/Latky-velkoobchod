@@ -5,9 +5,9 @@ import {
   Logger,
 } from "@nestjs/common";
 import { CartService } from "../cart/cart.service";
-import { effectiveInquiryConfig } from "../inquiries/inquiry-settings";
 import { CustomersService } from "../customers/customers.service";
 import { FlexibeeClient } from "../flexibee/flexibee.client";
+import { effectiveInquiryConfig } from "../inquiries/inquiry-settings";
 import { SettingsService } from "../settings/settings.service";
 import { buildFlexibeeOrder } from "./flexibee-order";
 import {
@@ -44,10 +44,13 @@ export class OrderSubmissionService {
       throw new ForbiddenException("Only an approved customer can order");
     }
 
-    const cart = await this.cart.view(customer.id, customer, {
-      shipping: choice.shipping,
-      payment: choice.payment,
-    });
+    const cart = await this.cart.view(
+      customer.id,
+      customer,
+      { shipping: choice.shipping, payment: choice.payment },
+      // Prices and stock of an order are never an old cached copy.
+      { fresh: true },
+    );
     if (cart.items.length === 0) {
       throw new ConflictException({
         code: "cart_empty",
