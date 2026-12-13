@@ -7,6 +7,7 @@ import {
   useState,
   useTransition,
 } from "react";
+import { track } from "@/lib/tracking";
 import { TurnstileWidget } from "../_components/turnstile-widget";
 import {
   type CompanyCheck,
@@ -176,6 +177,7 @@ export function RegistrationForm({ siteKey }: RegistrationFormProps) {
       password: String(data.get("password") ?? ""),
     });
     if (result.status === "ok") {
+      track({ name: "sign_up" });
       setDone(true);
     } else {
       setError(result.message);
@@ -606,8 +608,27 @@ export function RegistrationForm({ siteKey }: RegistrationFormProps) {
                 required
                 className="mt-1"
               />
-              Souhlasím s Obchodními podmínkami pro velkoobchod a se Zásadami
-              zpracování osobních údajů. *
+              <span>
+                Souhlasím s{" "}
+                <a
+                  href="/podminky"
+                  target="_blank"
+                  className="underline"
+                  rel="noopener"
+                >
+                  Obchodními podmínkami pro velkoobchod
+                </a>{" "}
+                a beru na vědomí{" "}
+                <a
+                  href="/soukromi"
+                  target="_blank"
+                  className="underline"
+                  rel="noopener"
+                >
+                  Zásady zpracování osobních údajů
+                </a>
+                . *
+              </span>
             </label>
             <label className="flex items-start gap-3 text-sm text-[#414845]">
               <input type="checkbox" name="marketingConsent" className="mt-1" />

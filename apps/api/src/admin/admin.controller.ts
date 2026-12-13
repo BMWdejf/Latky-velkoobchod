@@ -12,7 +12,6 @@ import {
   type FlexibeeForms,
   FlexibeeFormsService,
 } from "../checkout/flexibee-forms.service";
-import { parseFooterSettings } from "../footer/footer-settings";
 import {
   InquiriesService,
   type StoredInquiry,
@@ -64,7 +63,6 @@ export type UpdateSettingsBody = {
   productTemplates?: unknown;
   inquiry?: unknown;
   checkout?: unknown;
-  footer?: unknown;
 };
 
 /** Settings as the admin sees them: the inquiry secrets are replaced by "is it set". */
@@ -153,9 +151,6 @@ export class AdminController {
         : {}),
       ...(body?.checkout !== undefined
         ? { checkout: parseCheckoutSettings(body.checkout) }
-        : {}),
-      ...(body?.footer !== undefined
-        ? { footer: parseFooterSettings(body.footer) }
         : {}),
       ...(body?.inquiry !== undefined
         ? {

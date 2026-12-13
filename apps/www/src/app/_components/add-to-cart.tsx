@@ -2,6 +2,7 @@
 
 import { Minus, Plus } from "lucide-react";
 import { useState, useTransition } from "react";
+import { track } from "@/lib/tracking";
 import { addToCartAction } from "../kosik/actions";
 
 type AddToCartProps = {
@@ -30,6 +31,12 @@ export function AddToCart({
     startTransition(async () => {
       setMessage(null);
       const result = await addToCartAction([{ productId, quantity, step }]);
+      if (result.status === "ok") {
+        track({
+          name: "add_to_cart",
+          items: [{ id: productId, name: productName, quantity }],
+        });
+      }
       setMessage(
         result.status === "ok"
           ? { ok: true, text: "Přidáno do košíku." }

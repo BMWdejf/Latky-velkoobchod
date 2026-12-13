@@ -1,8 +1,8 @@
 import type { CheckoutSettings, FlexibeeForms } from "./checkout-settings";
 import "server-only";
 
-import type { FooterSettings } from "./footer";
 import type { ProductTemplateSettings } from "./product-templates";
+import type { SiteContent } from "./site-content";
 
 export type Warehouse = {
   id: string;
@@ -62,7 +62,6 @@ export type AppSettings = {
   productTemplates: ProductTemplateSettings;
   inquiry: InquirySettingsView;
   checkout: CheckoutSettings;
-  footer: FooterSettings;
 };
 
 /** Goods group (`skupZboz`) of the price list with the number of its products. */
@@ -139,7 +138,6 @@ export const saveSettings = (
   productTemplates?: ProductTemplateSettings,
   inquiry?: InquirySettingsUpdate,
   checkout?: CheckoutSettings,
-  footer?: FooterSettings,
 ) =>
   adminRequest<AppSettings>("/settings", {
     method: "PUT",
@@ -149,8 +147,14 @@ export const saveSettings = (
       productTemplates,
       inquiry,
       checkout,
-      footer,
     }),
+  });
+
+/** Saves the footer or a legal page; only the parts sent are replaced. */
+export const saveContent = (patch: Partial<SiteContent>) =>
+  adminRequest<SiteContent>("/content", {
+    method: "PUT",
+    body: JSON.stringify(patch),
   });
 
 /** Forms of transport and payment from Flexibee, to choose what the cart offers. */

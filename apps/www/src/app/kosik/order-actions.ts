@@ -69,5 +69,5 @@ export const placeOrderAction = async (
   revalidatePath("/kosik");
   revalidatePath("/ucet");
   revalidatePath("/", "layout");
-  redirect(`/objednavky/${encodeURIComponent(number)}`);
+  redirect(`/objednavky/${encodeURIComponent(number)}?nova=1`);
 };
