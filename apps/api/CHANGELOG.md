@@ -1,3 +1,15 @@
+## 0.2.1 (2026-12-13)
+
+### 🩹 Fixes
+
+- **api:** read only the needed fields of stock cards ([bc83a49](https://github.com/BMWdejf/Latky-velkoobchod/commit/bc83a49))
+- **api:** warm up the catalogue cache at start ([b268243](https://github.com/BMWdejf/Latky-velkoobchod/commit/b268243))
+
+### ❤️ Thank You
+
+- BMWdejf @BMWdejf
+- Claude Sonnet 5.5
+
 ## 0.2.0 (2026-12-13)
 
 ### 🚀 Features
