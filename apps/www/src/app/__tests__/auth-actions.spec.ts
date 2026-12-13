@@ -7,6 +7,10 @@ jest.mock("next/navigation", () => ({
 jest.mock("@/lib/admin-session", () => ({
   currentOrigin: async () => "http://localhost:3001",
 }));
+const checkCaptcha = jest.fn();
+jest.mock("@/lib/captcha", () => ({
+  checkCaptcha: (...args: unknown[]) => checkCaptcha(...args),
+}));
 const storeCustomerSession = jest.fn();
 jest.mock("@/lib/customer-session", () => ({
   clearCustomerSession: jest.fn(),
@@ -44,7 +48,29 @@ const form = (values: Record<string, string>): FormData => {
 };
 const idle = { status: "idle" } as const;
 
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => {
+  jest.clearAllMocks();
+  checkCaptcha.mockResolvedValue("ok");
+});
+
+describe("captcha on sign-in and forgotten password", () => {
+  it.each(["failed", "limited", "unavailable"])(
+    "does not call Neon when the check ends with %s",
+    async (outcome) => {
+      checkCaptcha.mockResolvedValue(outcome);
+      const data = form({
+        email: "a@firma.cz",
+        password: "x",
+        "cf-turnstile-response": "token",
+      });
+      expect((await signInCustomerAction(idle, data)).status).toBe("error");
+      expect((await requestResetAction(idle, data)).status).toBe("error");
+      expect(checkCaptcha).toHaveBeenCalledWith("token");
+      expect(signInWithEmail).not.toHaveBeenCalled();
+      expect(requestPasswordReset).not.toHaveBeenCalled();
+    },
+  );
+});
 
 describe("signInCustomerAction", () => {
   it("stores the session and opens the account page", async () => {

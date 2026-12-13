@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { type ReactNode, useState } from "react";
+import { imageAlt } from "@/lib/image-alt";
 
 type ProductGalleryProps = {
   name: string;
@@ -36,7 +37,7 @@ export function ProductGallery({
         {current ? (
           <Image
             src={current}
-            alt={name}
+            alt={imageAlt(current, name)}
             fill
             sizes="(min-width: 1024px) 576px, 100vw"
             unoptimized

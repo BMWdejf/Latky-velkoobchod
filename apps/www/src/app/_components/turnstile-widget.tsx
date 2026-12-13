@@ -10,6 +10,7 @@ type TurnstileApi = {
       language: string;
       callback: (token: string) => void;
       "error-callback": () => void;
+      "expired-callback"?: () => void;
     },
   ) => string;
   remove: (widgetId: string) => void;
@@ -28,6 +29,8 @@ type TurnstileWidgetProps = {
   siteKey: string;
   onToken: (token: string) => void;
   onError: () => void;
+  /** The token is no longer valid; Turnstile then gets a new one by itself. */
+  onExpire?: () => void;
 };
 
 /** Cloudflare Turnstile: usually verifies on its own, without a puzzle. */
@@ -35,10 +38,11 @@ export function TurnstileWidget({
   siteKey,
   onToken,
   onError,
+  onExpire,
 }: TurnstileWidgetProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const callbacks = useRef({ onToken, onError });
-  callbacks.current = { onToken, onError };
+  const callbacks = useRef({ onToken, onError, onExpire });
+  callbacks.current = { onToken, onError, onExpire };
 
   useEffect(() => {
     let widgetId: string | null = null;
@@ -54,6 +58,7 @@ export function TurnstileWidget({
         language: "cs",
         callback: (token) => callbacks.current.onToken(token),
         "error-callback": () => callbacks.current.onError(),
+        "expired-callback": () => callbacks.current.onExpire?.(),
       });
     };
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { type FormEvent, useEffect, useRef, useState } from "react";
+import { track } from "@/lib/tracking";
 import { type InquiryKind, submitInquiryAction } from "./inquiry-actions";
 
 const TURNSTILE_SCRIPT =
@@ -70,6 +71,7 @@ export function InquiryButton({
       captchaToken,
     });
     if (result.status === "ok") {
+      track({ name: "generate_lead" });
       setStep("done");
     } else {
       setError(result.message);

@@ -1,6 +1,8 @@
 import "./globals.css";
 import type { Metadata } from "next";
 import { Newsreader, Plus_Jakarta_Sans } from "next/font/google";
+import { Suspense } from "react";
+import { Tracking } from "@/app/_components/tracking";
 import { ThemeProvider } from "@/components/theme-switcher";
 
 const plusJakarta = Plus_Jakarta_Sans({
@@ -64,6 +66,9 @@ export default function RootLayout({
         >
           {children}
         </ThemeProvider>
+        <Suspense>
+          <Tracking />
+        </Suspense>
       </body>
     </html>
   );

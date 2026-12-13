@@ -1,5 +1,6 @@
 import { Search, User } from "lucide-react";
 import { CartLink } from "./cart-link";
+import { MobileSearch } from "./mobile-search";
 
 const navigation = [
   { label: "Vše v katalogu", href: "#katalog" },
@@ -56,6 +57,7 @@ export function SiteHeader({ query = "" }: { query?: string }) {
         </form>
 
         <div className="ml-auto flex items-center gap-2">
+          <MobileSearch query={query} />
           <CartLink />
           <a
             href="/ucet"

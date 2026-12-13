@@ -1,8 +1,11 @@
 export const dynamic = "force-dynamic";
 
 import { notFound } from "next/navigation";
+import { AutoRetry } from "@/app/_components/auto-retry";
 import { SiteFooter } from "@/app/_components/site-footer";
 import { SiteHeader } from "@/app/_components/site-header";
+import { ProductDetailSkeleton } from "@/app/_components/skeleton";
+import { TrackEvent } from "@/app/_components/track-event";
 import { fetchProductDetail } from "@/lib/products";
 import { ProductDetailView } from "../_product-templates/product-detail-view";
 
@@ -23,11 +26,21 @@ export default async function ProductDetailPage({ params }: PageProps) {
       <SiteHeader />
       <main className="flex-1">
         {result.status === "ok" ? (
-          <ProductDetailView product={result.product} />
+          <>
+            <TrackEvent
+              key={result.product.id}
+              event={{
+                name: "view_item",
+                items: [{ id: result.product.id, name: result.product.name }],
+              }}
+            />
+            <ProductDetailView product={result.product} />
+          </>
         ) : (
-          <p role="alert" className="mx-auto max-w-6xl px-4 py-8 text-sm">
-            Produkt se nepodařilo načíst. Zkuste to prosím později.
-          </p>
+          <AutoRetry
+            placeholder={<ProductDetailSkeleton />}
+            message="Produkt se nepodařilo načíst. Zkuste to prosím znovu."
+          />
         )}
       </main>
       <SiteFooter />

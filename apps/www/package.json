@@ -21,16 +21,20 @@
   "dependencies": {
     "@radix-ui/react-dropdown-menu": "2.1.16",
     "@radix-ui/react-slot": "1.2.3",
+    "@tiptap/pm": "^3.35.2",
+    "@tiptap/react": "^3.35.2",
+    "@tiptap/starter-kit": "^3.35.2",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
     "lucide-react": "0.544.0",
-    "next": "16.2.6",
+    "next": "16.4.6",
     "next-themes": "0.4.6",
     "react": "19.2.6",
     "react-dom": "19.2.6",
     "sanitize-html": "^2.18.2",
     "server-only": "^0.0.1",
-    "tailwind-merge": "3.3.1"
+    "tailwind-merge": "3.3.1",
+    "vanilla-cookieconsent": "^3.3.1"
   },
   "devDependencies": {
     "@biomejs/biome": "catalog:",

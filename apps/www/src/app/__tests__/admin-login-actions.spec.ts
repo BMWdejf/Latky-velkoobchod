@@ -16,6 +16,11 @@ jest.mock("@/lib/neon-auth", () => ({
   signInWithEmail: (...args: unknown[]) => signInWithEmail(...args),
 }));
 
+const checkCaptcha = jest.fn();
+jest.mock("@/lib/captcha", () => ({
+  checkCaptcha: (token: string) => checkCaptcha(token),
+}));
+
 import { signInAction } from "../admin/login/actions";
 
 const form = (values: Record<string, string>): FormData => {
@@ -31,6 +36,9 @@ const credentials = { email: "admin@firma.cz", password: "x" };
 beforeEach(() => {
   signInWithEmail.mockReset();
   storeAdminSession.mockReset();
+  checkCaptcha.mockReset();
+  checkCaptcha.mockResolvedValue("ok");
+  delete process.env.ADMIN_CAPTCHA_DISABLED;
 });
 
 describe("admin signInAction", () => {
@@ -67,6 +75,25 @@ describe("admin signInAction", () => {
       "Neplatné přihlašovací údaje.",
     );
     expect(storeAdminSession).not.toHaveBeenCalled();
+  });
+
+  it.each(["failed", "limited", "unavailable"])(
+    "does not ask Neon when the captcha check ends with %s",
+    async (outcome) => {
+      checkCaptcha.mockResolvedValue(outcome);
+      const result = await signInAction(idle, form(credentials));
+      expect(result.status).toBe("error");
+      expect(signInWithEmail).not.toHaveBeenCalled();
+    },
+  );
+
+  it("skips the captcha when the emergency switch is on", async () => {
+    process.env.ADMIN_CAPTCHA_DISABLED = "true";
+    checkCaptcha.mockResolvedValue("unavailable");
+    signInWithEmail.mockResolvedValue({ status: "invalid" });
+    const result = await signInAction(idle, form(credentials));
+    expect(result.message).toBe("Neplatné přihlašovací údaje.");
+    expect(checkCaptcha).not.toHaveBeenCalled();
   });
 
   it("signs an allowed admin in", async () => {

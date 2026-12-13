@@ -1,6 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import {
   Activity,
+  FileText,
   Package,
   Search,
   ShoppingCart,
@@ -62,6 +63,15 @@ export const ADMIN_NAV: AdminNavGroup[] = [
     icon: Activity,
     href: "/admin/logy",
     items: [],
+  },
+  {
+    title: "Obsah webu",
+    icon: FileText,
+    items: [
+      { label: "Patička", href: "/admin/paticka" },
+      { label: "Právní stránky", href: "/admin/stranky" },
+      { label: "Měření a cookies", href: "/admin/mereni" },
+    ],
   },
   {
     title: "Nastavení & řízení portálu",

@@ -1,5 +1,6 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable, Optional } from "@nestjs/common";
 import { FlexibeeClient } from "../flexibee/flexibee.client";
+import { ImageNamesService } from "../images/image-names.service";
 import { effectiveInquiryConfig } from "../inquiries/inquiry-settings";
 import { SettingsService } from "../settings/settings.service";
 import {
@@ -111,6 +112,8 @@ export type ProductDetail = PublicProduct & {
   turnstileSiteKey: string | null;
   /** Items of a set (size variants) with real stock, MOQ and base price; empty for a normal product. */
   setItems: SetItem[];
+  /** Quantity price tiers of the product itself (metered fabric), lowest quantity first; empty without a discount. */
+  tiers: PriceTier[];
 };
 
 /** A product as the cart prices it. */
@@ -204,6 +207,8 @@ export class ProductsService {
   constructor(
     private readonly flexibee: FlexibeeClient,
     private readonly settings: SettingsService,
+    /** Absent in unit tests: photos then keep their Google URLs. */
+    @Optional() private readonly imageNames?: ImageNamesService,
   ) {}
 
   async list(options: ListProductsOptions = {}): Promise<ProductPage> {
@@ -338,6 +343,7 @@ export class ProductsService {
       turnstileSiteKey:
         effectiveInquiryConfig(inquiry).turnstileSiteKey || null,
       setItems: await this.setItemsOf(product, variantIds, warehouseId, rules),
+      tiers: await this.tiersOf(product.id),
       template: templateForGroup(product.group, productTemplates),
     };
   }
@@ -531,6 +537,15 @@ export class ProductsService {
             }
           : undefined;
       });
+    } catch {
+      return [];
+    }
+  }
+
+  /** Tiers of one product; a read error gives [] so the detail page still opens. */
+  private async tiersOf(productId: string): Promise<PriceTier[]> {
+    try {
+      return (await this.priceTiers([productId])).get(productId) ?? [];
     } catch {
       return [];
     }
@@ -794,10 +809,26 @@ export class ProductsService {
       detail: FLEXIBEE_ATTACHMENT_DETAIL,
       limit: "0",
     });
-    const images = toImagesByProductId(rows);
+    const images = await this.withLocalUrls(toImagesByProductId(rows));
     writeCache(this.imageCache, "all", images);
 
     return images;
+  }
+
+  /** Google Drive photos under our own domain: `/images/<file name>`. */
+  private async withLocalUrls(
+    images: Map<string, string[]>,
+  ): Promise<Map<string, string[]>> {
+    if (!this.imageNames) {
+      return images;
+    }
+    const local = await this.imageNames.localUrls([...images.values()].flat());
+    return new Map(
+      [...images].map(([id, urls]) => [
+        id,
+        urls.map((url) => local.get(url) ?? url),
+      ]),
+    );
   }
 
   /** Only products that have a stock card in the selected warehouse. */

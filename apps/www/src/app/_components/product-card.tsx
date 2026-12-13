@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { formatCzk, formatQuantity } from "@/lib/format";
+import { imageAlt } from "@/lib/image-alt";
 import type { Product, StockStatus } from "@/lib/products";
 import { AddOneToCart } from "./add-one-to-cart";
 
@@ -54,7 +55,7 @@ export function ProductCard({
         {product.imageUrl ? (
           <Image
             src={product.imageUrl}
-            alt={product.name}
+            alt={imageAlt(product.imageUrl, product.name)}
             fill
             sizes="(min-width: 768px) 33vw, 100vw"
             unoptimized

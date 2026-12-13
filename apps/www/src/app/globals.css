@@ -91,3 +91,98 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* Facebook-style loading placeholder: a light band sweeps over a grey block. */
+@keyframes skeleton-shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background-color: #ece9e4;
+}
+
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background-image: linear-gradient(
+    90deg,
+    transparent,
+    rgb(255 255 255 / 0.65),
+    transparent
+  );
+  animation: skeleton-shimmer 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton::after {
+    animation: none;
+  }
+}
+
+/* Text written in the admin editor (footer, legal pages) and the editor itself. */
+@layer components {
+  .rich-text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    overflow-wrap: anywhere;
+  }
+  .rich-text ul {
+    list-style: none;
+  }
+  .rich-text li {
+    margin-block: 0.25rem;
+  }
+  .rich-text a {
+    text-decoration: underline;
+  }
+  .rich-text h2 {
+    font-size: 1.25rem;
+    font-weight: 600;
+    margin-top: 1rem;
+  }
+  .rich-text h3 {
+    font-size: 1.05rem;
+    font-weight: 600;
+    margin-top: 0.5rem;
+  }
+  .rich-text-document ul {
+    list-style: disc;
+    padding-left: 1.25rem;
+  }
+  .rich-text ol {
+    list-style: decimal;
+    padding-left: 1.25rem;
+  }
+}
+
+/* Cookie bar in the colours of the shop; the id outranks the library defaults. */
+:root #cc-main {
+  --cc-font-family: var(--font-plus-jakarta), sans-serif;
+  --cc-btn-primary-bg: #052920;
+  --cc-btn-primary-border-color: #052920;
+  --cc-btn-primary-hover-bg: #1e3f35;
+  --cc-btn-primary-hover-border-color: #1e3f35;
+  --cc-toggle-on-bg: #052920;
+}
+
+/* On a phone the two equal buttons share a row, so the bar stays low. */
+@media (max-width: 640px) {
+  :root #cc-main .cm .cm__btns .cm__btn-group:first-child {
+    /* The library stacks the buttons with !important. */
+    /* biome-ignore lint/complexity/noImportantStyles: beats the library */
+    flex-direction: row !important;
+    gap: 8px;
+  }
+  :root #cc-main .cm .cm__btns .cm__btn-group:first-child .cm__btn {
+    flex: 1;
+    /* biome-ignore lint/complexity/noImportantStyles: beats the library */
+    margin: 0 !important;
+  }
+}

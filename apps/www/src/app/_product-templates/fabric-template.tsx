@@ -1,5 +1,4 @@
-import { AddToCart } from "@/app/_components/add-to-cart";
-import { formatCzk } from "@/lib/format";
+import { formatCzk, formatQuantity } from "@/lib/format";
 import type { ProductDetail } from "@/lib/products";
 import {
   Breadcrumb,
@@ -8,6 +7,8 @@ import {
   PriceHidden,
   stockText,
 } from "./detail-parts";
+import { FabricOrder } from "./fabric-order";
+import { QuantityDiscounts } from "./fabric-tiers";
 import { ProductGallery } from "./product-gallery";
 
 /**
@@ -19,6 +20,20 @@ import { ProductGallery } from "./product-gallery";
  */
 export function FabricTemplate({ product }: { product: ProductDetail }) {
   const unit = product.unit ?? "ks";
+  const params = [
+    ["Složení", product.composition],
+    ["Gramáž", product.weight],
+    ["Šířka", product.width],
+    ...product.details.map((d) => [d.name, d.description] as const),
+  ].filter((row): row is [string, string] => Boolean(row[1]));
+  const identity = [
+    product.sku ? `SKU: ${product.sku}` : null,
+    product.ean ? `EAN: ${product.ean}` : null,
+  ].filter(Boolean);
+  const stockBadge =
+    product.stock !== null && product.stockStatus !== "out_of_stock"
+      ? `Skladem: ${formatQuantity(product.stock)} ${unit}`
+      : null;
 
   return (
     <div className="w-full bg-[#fff8f5]">
@@ -31,13 +46,29 @@ export function FabricTemplate({ product }: { product: ProductDetail }) {
             imageUrls={product.imageUrls}
             mainClassName="aspect-square lg:h-[576px] lg:aspect-auto"
             thumbsClassName="grid grid-cols-4 gap-3 lg:h-[184px]"
+            overlay={
+              <div className="absolute left-3 top-3 flex flex-wrap gap-2">
+                {stockBadge ? (
+                  <span className="rounded-sm bg-[#052920] px-2 py-1 text-[11px] font-semibold uppercase text-white">
+                    {stockBadge}
+                  </span>
+                ) : null}
+                {product.width ? (
+                  <span className="rounded-sm bg-white px-2 py-1 text-[11px] font-semibold text-[#052920]">
+                    {product.width}
+                  </span>
+                ) : null}
+              </div>
+            }
           />
 
           <div className="flex flex-col gap-5">
-            <div className="flex flex-col gap-2 lg:min-h-[164px]">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.55px] text-[#414845]">
-                SKU: {product.sku}
-              </p>
+            <div className="flex flex-col gap-2">
+              {identity.length > 0 ? (
+                <p className="text-[10px] font-semibold uppercase tracking-[0.55px] text-[#414845]">
+                  {identity.join(" · ")}
+                </p>
+              ) : null}
               <h1 className="font-[family-name:var(--font-newsreader)] text-[32px] leading-10 text-[#052920]">
                 {product.name}
               </h1>
@@ -57,56 +88,46 @@ export function FabricTemplate({ product }: { product: ProductDetail }) {
                   </span>
                 </p>
               )}
+              {!stockBadge && stockText(product) ? (
+                <p className="text-sm text-[#052920]">{stockText(product)}</p>
+              ) : null}
               <LabelChips labels={product.labels} />
             </div>
 
-            <div className="flex flex-col gap-3 rounded-[8px] bg-[#faf2ee] p-5 lg:min-h-[150px]">
-              <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
-                {[
-                  ["Šířka", product.width],
-                  ["Gramáž", product.weight],
-                  ["Složení", product.composition],
-                  ["EAN", product.ean],
-                  ...product.details.map(
-                    (detail) => [detail.name, detail.description] as const,
-                  ),
-                ].map(([label, value]) =>
-                  value ? (
-                    <div key={label} className="contents">
-                      <dt className="text-[#414845]">{label}</dt>
-                      <dd className="text-[#052920]">{value}</dd>
+            {params.length > 0 ? (
+              <section className="flex flex-col gap-3">
+                <h2 className="text-[11px] font-semibold uppercase tracking-[0.55px] text-[#052920]">
+                  Technické parametry
+                </h2>
+                <dl className="grid grid-cols-2 gap-2">
+                  {params.map(([label, value]) => (
+                    <div
+                      key={label}
+                      className="flex flex-col gap-1 rounded-[8px] bg-[#faf2ee] p-3"
+                    >
+                      <dt className="text-xs text-[#414845]">{label}</dt>
+                      <dd className="text-sm font-semibold text-[#052920]">
+                        {value}
+                      </dd>
                     </div>
-                  ) : null,
-                )}
-              </dl>
-            </div>
+                  ))}
+                </dl>
+              </section>
+            ) : null}
 
-            <div className="flex flex-col gap-3 rounded-[8px] bg-white p-5 shadow-[0_1px_2px_0_rgba(0,0,0,0.05)] lg:min-h-[154px]">
-              {stockText(product) ? (
-                <p className="text-sm text-[#052920]">{stockText(product)}</p>
-              ) : null}
-              {product.minOrder ? (
-                <p className="text-sm text-[#414845]">
-                  Minimální odběr: {product.minOrder} {unit}
-                </p>
-              ) : null}
-            </div>
+            <QuantityDiscounts
+              basePrice={product.unitPrice}
+              tiers={product.tiers}
+              unit={unit}
+              firstFrom={product.minOrder ?? 1}
+            />
 
-            <div className="flex flex-col gap-3 rounded-[8px] bg-white p-5 shadow-[0_1px_2px_0_rgba(0,0,0,0.05)] lg:min-h-[254px]">
-              <Description html={product.description} />
-            </div>
+            <FabricOrder product={product} />
 
-            {product.viewer === "approved" ? (
-              <AddToCart
-                productId={product.id}
-                productName={product.name}
-                unit={product.unit}
-                step={product.minOrder ?? 1}
-              />
-            ) : product.viewer === "pending" ? (
-              <p className="rounded-sm bg-[#fdf3e0] px-3 py-2.5 text-sm text-[#8a5a00]">
-                Objednávat můžete po schválení účtu.
-              </p>
+            {product.description ? (
+              <div className="flex flex-col gap-3 rounded-[8px] bg-white p-5 shadow-[0_1px_2px_0_rgba(0,0,0,0.05)]">
+                <Description html={product.description} />
+              </div>
             ) : null}
           </div>
         </div>
