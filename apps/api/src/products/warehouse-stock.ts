@@ -13,6 +13,15 @@ export const FLEXIBEE_STOCK_CARD = {
   minQuantityField: "minMJ",
 } as const;
 
+/** Only the fields read below: whole stock cards are several times larger. */
+export const STOCK_CARD_DETAIL = `custom:${[
+  "id",
+  // Answered as `cenik@ref`.
+  "cenik",
+  FLEXIBEE_STOCK_CARD.quantityField,
+  FLEXIBEE_STOCK_CARD.minQuantityField,
+].join(",")}`;
+
 export type StockCardRow = Record<string, unknown>;
 
 /** Path for the stock cards of one warehouse, e.g. `skladova-karta/(sklad=38)`. */
