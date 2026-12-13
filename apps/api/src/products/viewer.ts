@@ -126,6 +126,12 @@ export const setItemForViewer = (
   return tier === "pending" ? { ...item, tiers: [] } : item;
 };
 
+/** Quantity tiers of the product itself: only an approved customer sees them. */
+export const tiersForViewer = (
+  tiers: PriceTier[],
+  tier: ViewerTier,
+): PriceTier[] => (tier === "approved" ? tiers : []);
+
 /**
  * Filters and sorts that work on price or stock would reveal them by the
  * result order, so an anonymous search ignores them.

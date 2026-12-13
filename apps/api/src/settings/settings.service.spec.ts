@@ -1,6 +1,7 @@
-import { DEFAULT_CHECKOUT_SETTINGS } from "../checkout/checkout-settings";
 import { randomBytes } from "node:crypto";
 import type { Pool } from "pg";
+import { DEFAULT_CHECKOUT_SETTINGS } from "../checkout/checkout-settings";
+import { DEFAULT_FOOTER_SETTINGS } from "../footer/footer-settings";
 import { DEFAULT_INQUIRY_SETTINGS } from "../inquiries/inquiry-settings";
 import { DEFAULT_PRODUCT_TEMPLATE_SETTINGS } from "../products/product-templates";
 import { SettingsService } from "./settings.service";
@@ -31,6 +32,7 @@ describe("SettingsService (Postgres)", () => {
       productTemplates: DEFAULT_PRODUCT_TEMPLATE_SETTINGS,
       inquiry: DEFAULT_INQUIRY_SETTINGS,
       checkout: DEFAULT_CHECKOUT_SETTINGS,
+      footer: DEFAULT_FOOTER_SETTINGS,
     });
   });
 
@@ -40,6 +42,25 @@ describe("SettingsService (Postgres)", () => {
     expect(query.mock.calls[0]?.[0]).toMatch(
       /CREATE TABLE IF NOT EXISTS app_settings/,
     );
+  });
+
+  it("stores the footer texts and keeps them when another setting changes", async () => {
+    let value: unknown;
+    query.mockImplementation(async (sql: string, params?: string[]) => {
+      if (sql.startsWith("INSERT")) {
+        value = JSON.parse(params?.[1] ?? "null");
+      }
+      return { rows: sql.startsWith("SELECT") && value ? [{ value }] : [] };
+    });
+    const footer = {
+      ...DEFAULT_FOOTER_SETTINGS,
+      helpdesk: { ...DEFAULT_FOOTER_SETTINGS.helpdesk, phone: "+420 1" },
+    };
+
+    await service.update({ footer });
+    await service.update({ warehouseId: "9" });
+
+    await expect(service.get()).resolves.toMatchObject({ footer });
   });
 
   it("upserts the warehouse id", async () => {
@@ -57,6 +78,7 @@ describe("SettingsService (Postgres)", () => {
       productTemplates: DEFAULT_PRODUCT_TEMPLATE_SETTINGS,
       inquiry: DEFAULT_INQUIRY_SETTINGS,
       checkout: DEFAULT_CHECKOUT_SETTINGS,
+      footer: DEFAULT_FOOTER_SETTINGS,
     });
 
     const upsert = query.mock.calls.find(([sql]) =>
@@ -70,6 +92,7 @@ describe("SettingsService (Postgres)", () => {
         productTemplates: DEFAULT_PRODUCT_TEMPLATE_SETTINGS,
         inquiry: DEFAULT_INQUIRY_SETTINGS,
         checkout: DEFAULT_CHECKOUT_SETTINGS,
+        footer: DEFAULT_FOOTER_SETTINGS,
       }),
     ]);
   });
@@ -88,6 +111,7 @@ describe("SettingsService (Postgres)", () => {
       productTemplates: DEFAULT_PRODUCT_TEMPLATE_SETTINGS,
       inquiry: DEFAULT_INQUIRY_SETTINGS,
       checkout: DEFAULT_CHECKOUT_SETTINGS,
+      footer: DEFAULT_FOOTER_SETTINGS,
     });
   });
 
@@ -100,6 +124,7 @@ describe("SettingsService (Postgres)", () => {
       productTemplates: DEFAULT_PRODUCT_TEMPLATE_SETTINGS,
       inquiry: DEFAULT_INQUIRY_SETTINGS,
       checkout: DEFAULT_CHECKOUT_SETTINGS,
+      footer: DEFAULT_FOOTER_SETTINGS,
     });
   });
 
@@ -114,6 +139,7 @@ describe("SettingsService (Postgres)", () => {
       productTemplates: DEFAULT_PRODUCT_TEMPLATE_SETTINGS,
       inquiry: DEFAULT_INQUIRY_SETTINGS,
       checkout: DEFAULT_CHECKOUT_SETTINGS,
+      footer: DEFAULT_FOOTER_SETTINGS,
     });
   });
 

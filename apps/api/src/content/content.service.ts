@@ -6,6 +6,7 @@ import {
 import type { Pool } from "pg";
 import { DATABASE_POOL } from "../database/database.module";
 import { DEFAULT_SITE_CONTENT } from "./default-content";
+import { legacyFooterColumns } from "./legacy-footer";
 import {
   type LegalPage,
   parseFooter,
@@ -34,7 +35,24 @@ export class ContentService {
       "SELECT value FROM app_settings WHERE key = $1",
       [CONTENT_KEY],
     );
-    return normalize(result.rows[0]?.value);
+    const stored = result.rows[0]?.value;
+    const content = normalize(stored);
+    if ((stored as { footer?: unknown } | undefined)?.footer !== undefined) {
+      return content;
+    }
+    const columns = await this.legacyColumns();
+    return columns
+      ? { ...content, footer: { ...content.footer, columns } }
+      : content;
+  }
+
+  /** Columns saved before the whole footer became editable. */
+  private async legacyColumns() {
+    const result = await this.pool.query<{ value: { footer?: unknown } }>(
+      "SELECT value FROM app_settings WHERE key = $1",
+      ["app"],
+    );
+    return legacyFooterColumns(result.rows[0]?.value?.footer);
   }
 
   /** Replaces the given parts in one statement, so two editors do not undo each other's other parts. */
