@@ -41,9 +41,18 @@ const cards = [
   { "cenik@ref": "/c/demo/cenik/3.json", stavMJ: "5.0" },
 ];
 
+const periods = [
+  { id: "1", platiOdData: "2000-01-01+01:00", platiDoData: "2000-12-31+01:00" },
+  { id: "6", platiOdData: "2001-01-01+01:00", platiDoData: "2001-12-31+01:00" },
+  { id: "7", platiOdData: "2999-01-01+01:00", platiDoData: "2999-12-31+01:00" },
+];
+
 const setup = async (rules: ProductRule[] = []) => {
   const list = jest.fn(async (entity: string) => {
-    if (entity === stockCardsPath("38")) {
+    if (entity === "ucetni-obdobi") {
+      return periods;
+    }
+    if (entity === stockCardsPath("38", "6")) {
       return cards;
     }
     return entity === "cenik" ? Object.values(products) : [];
@@ -69,10 +78,10 @@ describe("ProductsService with a selected warehouse", () => {
     const { service, list } = await setup();
     const page = await service.list({ limit: 10, start: 0 });
 
-    expect(list).toHaveBeenCalledWith("skladova-karta/(sklad=38)", {
-      detail: "custom:id,cenik,stavMJ,minMJ",
-      limit: "0",
-    });
+    expect(list).toHaveBeenCalledWith(
+      "skladova-karta/(sklad=38 and ucetObdobi=6)",
+      { detail: "custom:id,cenik,stavMJ,minMJ", limit: "0" },
+    );
     expect(page.items.map((item) => item.id)).toEqual(["1", "3"]);
   });
 
@@ -110,16 +119,45 @@ describe("ProductsService with a selected warehouse", () => {
 
   it("returns an empty page when the warehouse has no stock cards", async () => {
     const { service, list } = await setup();
-    list.mockResolvedValueOnce([]);
+    list.mockImplementation(async (entity: string) => {
+      if (entity === "ucetni-obdobi") {
+        return periods;
+      }
+      return entity === "cenik" ? Object.values(products) : [];
+    });
 
     await expect(service.list()).resolves.toMatchObject({ items: [] });
+  });
+
+  it("falls back to the previous period until the new one has cards", async () => {
+    const { service, list } = await setup();
+    list.mockImplementation(async (entity: string) => {
+      if (entity === "ucetni-obdobi") {
+        return periods;
+      }
+      if (entity === stockCardsPath("38", "1")) {
+        return cards;
+      }
+      return entity === "cenik" ? Object.values(products) : [];
+    });
+
+    const page = await service.list();
+
+    expect(page.items.map((item) => item.id)).toEqual(["1", "3"]);
   });
 });
 
 describe("warehouse stock helpers", () => {
   it("builds the path only for numeric warehouse ids", () => {
-    expect(stockCardsPath("38")).toBe("skladova-karta/(sklad=38)");
-    expect(() => stockCardsPath("38 or 1=1")).toThrow("Invalid warehouse id");
+    expect(stockCardsPath("38", "6")).toBe(
+      "skladova-karta/(sklad=38 and ucetObdobi=6)",
+    );
+    expect(() => stockCardsPath("38 or 1=1", "6")).toThrow(
+      "Invalid warehouse id",
+    );
+    expect(() => stockCardsPath("38", "")).toThrow(
+      "Invalid accounting period id",
+    );
   });
 
   it("extracts the product id from a cenik reference", () => {
