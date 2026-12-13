@@ -1,3 +1,14 @@
+## 0.2.2 (2026-12-13)
+
+### 🩹 Fixes
+
+- **api:** read stock cards of the current accounting period only ([4399331](https://github.com/BMWdejf/Latky-velkoobchod/commit/4399331))
+
+### ❤️ Thank You
+
+- BMWdejf @BMWdejf
+- Claude Sonnet 5.5
+
 ## 0.2.1 (2026-12-13)
 
 ### 🩹 Fixes
