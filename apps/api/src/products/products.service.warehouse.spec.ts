@@ -70,7 +70,7 @@ describe("ProductsService with a selected warehouse", () => {
     const page = await service.list({ limit: 10, start: 0 });
 
     expect(list).toHaveBeenCalledWith("skladova-karta/(sklad=38)", {
-      detail: "full",
+      detail: "custom:id,cenik,stavMJ,minMJ",
       limit: "0",
     });
     expect(page.items.map((item) => item.id)).toEqual(["1", "3"]);

@@ -52,6 +52,7 @@ import {
   toTreeNodes,
 } from "./product-tree";
 import {
+  STOCK_CARD_DETAIL,
   type StockEntry,
   stockCardsPath,
   toStockEntries,
@@ -820,7 +821,7 @@ export class ProductsService {
       async () =>
         toStockEntries(
           await this.flexibee.list(stockCardsPath(warehouseId), {
-            detail: "full",
+            detail: STOCK_CARD_DETAIL,
             limit: "0",
           }),
         ),
