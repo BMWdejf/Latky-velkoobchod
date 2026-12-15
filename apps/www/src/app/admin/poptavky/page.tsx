@@ -1,13 +1,16 @@
 export const dynamic = "force-dynamic";
 
-import { fetchSettings } from "@/lib/admin-api";
+import { fetchEmailDomains, fetchSettings } from "@/lib/admin-api";
 import { requireAdminUser } from "@/lib/admin-session";
 import { InquiryForm } from "./inquiry-form";
 
 export default async function AdminPage() {
   await requireAdminUser();
 
-  const settings = await fetchSettings();
+  const [settings, domains] = await Promise.all([
+    fetchSettings(),
+    fetchEmailDomains(),
+  ]);
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
@@ -22,7 +25,10 @@ export default async function AdminPage() {
       </header>
 
       {settings.status === "ok" ? (
-        <InquiryForm settings={settings.data.inquiry} />
+        <InquiryForm
+          settings={settings.data.inquiry}
+          domains={domains.status === "ok" ? domains.data : { status: "error" }}
+        />
       ) : (
         <p
           role="alert"

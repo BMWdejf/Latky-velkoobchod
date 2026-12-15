@@ -1,7 +1,8 @@
 "use client";
 
 import { useActionState } from "react";
-import type { InquirySettingsView } from "@/lib/admin-api";
+import type { EmailDomains, InquirySettingsView } from "@/lib/admin-api";
+import { parseSender } from "@/lib/sender";
 import { type SaveState, saveInquirySettingsAction } from "../actions";
 
 const initialState: SaveState = { status: "idle" };
@@ -9,7 +10,13 @@ const initialState: SaveState = { status: "idle" };
 const inputClass =
   "rounded-[4px] border border-[#e2ddd5] bg-white px-3 py-2 text-sm";
 
-export function InquiryForm({ settings }: { settings: InquirySettingsView }) {
+export function InquiryForm({
+  settings,
+  domains,
+}: {
+  settings: InquirySettingsView;
+  domains: EmailDomains;
+}) {
   const [state, formAction, isPending] = useActionState(
     saveInquirySettingsAction,
     initialState,
@@ -78,15 +85,7 @@ export function InquiryForm({ settings }: { settings: InquirySettingsView }) {
           label="API klíč Resend"
           isSet={settings.resendApiKeySet}
         />
-        <label className="flex flex-col gap-1 text-sm font-medium">
-          Odesílatel (např. Látky &lt;poptavky@firma.cz&gt;)
-          <input
-            name="emailFrom"
-            defaultValue={settings.emailFrom}
-            autoComplete="off"
-            className={inputClass}
-          />
-        </label>
+        <SenderField emailFrom={settings.emailFrom} domains={domains} />
         <label className="flex flex-col gap-1 text-sm font-medium">
           E-mail příjemce poptávek
           <input
@@ -146,6 +145,94 @@ function SecretField({
           <input type="checkbox" name={`clear:${name}`} />
           Odstranit uložený klíč
         </label>
+      ) : null}
+    </div>
+  );
+}
+
+const DOMAIN_HINT: Record<Exclude<EmailDomains["status"], "ok">, string> = {
+  not_set:
+    "Po uložení API klíče se tady nabídnou vaše ověřené domény z Resendu.",
+  restricted:
+    "Uložený klíč smí jen odesílat, domény z něj nejde načíst. Pro výběr vytvořte klíč s oprávněním Full access, nebo napište odesílatele ručně.",
+  error:
+    "Domény se z Resendu nepodařilo načíst. Zkontrolujte API klíč, nebo napište odesílatele ručně.",
+};
+
+/** A picker of verified domains; a free text field when they cannot be listed. */
+function SenderField({
+  emailFrom,
+  domains,
+}: {
+  emailFrom: string;
+  domains: EmailDomains;
+}) {
+  if (domains.status !== "ok" || domains.domains.length === 0) {
+    return (
+      <label className="flex flex-col gap-1 text-sm font-medium">
+        Odesílatel (např. Látky &lt;poptavky@firma.cz&gt;)
+        <input
+          name="emailFrom"
+          defaultValue={emailFrom}
+          autoComplete="off"
+          className={inputClass}
+        />
+        <span className="font-normal text-[#57534e]">
+          {domains.status === "ok"
+            ? "V Resendu zatím není žádná ověřená doména."
+            : DOMAIN_HINT[domains.status]}
+        </span>
+      </label>
+    );
+  }
+
+  const sender = parseSender(emailFrom);
+  const isListed = domains.domains.includes(sender.domain);
+
+  return (
+    <div className="flex flex-col gap-3">
+      <label className="flex flex-col gap-1 text-sm font-medium">
+        Jméno odesílatele
+        <input
+          name="senderName"
+          defaultValue={sender.name}
+          placeholder="Látky Velkoobchod"
+          autoComplete="off"
+          className={inputClass}
+        />
+      </label>
+      <div className="flex flex-wrap items-end gap-2 text-sm">
+        <label className="flex flex-col gap-1 font-medium">
+          Adresa odesílatele
+          <input
+            name="senderLocal"
+            defaultValue={sender.local}
+            placeholder="poptavky"
+            autoComplete="off"
+            className={inputClass}
+          />
+        </label>
+        <span className="py-2">@</span>
+        <label className="flex flex-col gap-1 font-medium">
+          Doména
+          <select
+            name="senderDomain"
+            defaultValue={isListed ? sender.domain : domains.domains[0]}
+            className={inputClass}
+          >
+            {domains.domains.map((domain) => (
+              <option key={domain} value={domain}>
+                {domain}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      {sender.domain && !isListed ? (
+        <p className="text-sm text-[#b3261e]">
+          Uložená adresa {sender.local}@{sender.domain} nepatří k ověřené
+          doméně. Uložením ji nahradíte.
+        </p>
       ) : null}
     </div>
   );
