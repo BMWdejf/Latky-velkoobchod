@@ -19,10 +19,15 @@ import {
   type StoredInquiry,
 } from "../inquiries/inquiries.service";
 import {
+  effectiveInquiryConfig,
   type InquirySettingsView,
   mergeInquirySettings,
   toInquiryView,
 } from "../inquiries/inquiry-settings";
+import {
+  listResendDomains,
+  type ResendDomains,
+} from "../inquiries/resend-domains";
 import { parseRules } from "../products/product-rules";
 import { parseProductTemplates } from "../products/product-templates";
 import {
@@ -141,6 +146,13 @@ export class AdminController {
     @Query() query: Record<string, unknown>,
   ): Promise<AdminProductPage> {
     return this.products.adminList(parseProductQuery(query));
+  }
+
+  /** Sender domains offered in the e-mail settings. */
+  @Get("email-domains")
+  async listEmailDomains(): Promise<ResendDomains> {
+    const { inquiry } = await this.settings.get();
+    return listResendDomains(effectiveInquiryConfig(inquiry).resendApiKey);
   }
 
   @Get("settings")

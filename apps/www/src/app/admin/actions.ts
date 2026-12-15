@@ -15,6 +15,7 @@ import {
   type ProductTemplate,
   type ProductTemplateSettings,
 } from "@/lib/product-templates";
+import { buildSender } from "@/lib/sender";
 
 export type SaveState = {
   status: "idle" | "saved" | "error";
@@ -149,7 +150,14 @@ export const saveInquirySettingsAction = async (
 
   const inquiry: InquirySettingsUpdate = {
     turnstileSiteKey: text("turnstileSiteKey"),
-    emailFrom: text("emailFrom"),
+    // The domain picker sends the sender in parts, the fallback as one field.
+    emailFrom: formData.has("senderDomain")
+      ? buildSender({
+          name: text("senderName"),
+          local: text("senderLocal"),
+          domain: text("senderDomain"),
+        })
+      : text("emailFrom"),
     emailTo: text("emailTo"),
     turnstileSecretKey: text("turnstileSecretKey"),
     resendApiKey: text("resendApiKey"),

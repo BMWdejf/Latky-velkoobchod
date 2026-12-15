@@ -56,6 +56,13 @@ export type InquirySettingsUpdate = {
   clearSecrets?: Array<"turnstileSecretKey" | "resendApiKey">;
 };
 
+/** Verified Resend domains, or why they cannot be listed. */
+export type EmailDomains =
+  | { status: "ok"; domains: string[] }
+  | { status: "not_set" }
+  | { status: "restricted" }
+  | { status: "error" };
+
 export type AppSettings = {
   warehouseId: string | null;
   rules: ProductRule[];
@@ -161,6 +168,9 @@ export const saveContent = (patch: Partial<SiteContent>) =>
   });
 
 /** Forms of transport and payment from Flexibee, to choose what the cart offers. */
+export const fetchEmailDomains = () =>
+  adminRequest<EmailDomains>("/email-domains");
+
 export const fetchFlexibeeForms = () =>
   adminRequest<FlexibeeForms>("/flexibee-forms");
 
