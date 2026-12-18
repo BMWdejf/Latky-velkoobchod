@@ -3,7 +3,6 @@ import { getViewerTier } from "@/lib/viewer";
 import { AutoRetry } from "./auto-retry";
 import { ProductCard } from "./product-card";
 import { ProductGridSkeleton, Skeleton } from "./skeleton";
-import { StaleNotice } from "./stale-notice";
 
 const PAGE_SIZE = 6;
 
@@ -56,10 +55,6 @@ export async function ProductCatalog() {
           ))}
         </div>
       </div>
-
-      {result.status === "ok" && result.stale ? (
-        <StaleNotice className="mt-6" />
-      ) : null}
 
       {result.status === "ok" && result.page.items.length > 0 ? (
         <ul className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2 md:gap-4 lg:grid-cols-3 lg:gap-6">
