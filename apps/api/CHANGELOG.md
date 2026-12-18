@@ -1,3 +1,18 @@
+## 0.2.3 (2026-12-18)
+
+### 🚀 Features
+
+- **admin:** pick the sender e-mail from verified Resend domains ([19b8257](https://github.com/BMWdejf/Latky-velkoobchod/commit/19b8257))
+
+### 🧱 Updated Dependencies
+
+- Updated @loci/config to 0.2.1
+
+### ❤️ Thank You
+
+- BMWdejf @BMWdejf
+- Claude Sonnet 5.5
+
 ## 0.2.2 (2026-12-13)
 
 ### 🩹 Fixes

@@ -1,3 +1,7 @@
+## 0.2.1 (2026-12-18)
+
+This was a version bump only for @loci/config to align it with other projects, there were no code changes.
+
 ## 0.2.0 (2026-12-13)
 
 This was a version bump only for @loci/config to align it with other projects, there were no code changes.

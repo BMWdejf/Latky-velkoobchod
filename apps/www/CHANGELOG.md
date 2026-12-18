@@ -1,3 +1,24 @@
+## 0.3.0 (2026-12-18)
+
+### 🚀 Features
+
+- **www:** show last saved catalogue copy while the API is down ([f42ce1c](https://github.com/BMWdejf/Latky-velkoobchod/commit/f42ce1c))
+- **admin:** pick the sender e-mail from verified Resend domains ([19b8257](https://github.com/BMWdejf/Latky-velkoobchod/commit/19b8257))
+
+### 🩹 Fixes
+
+- **www:** keep the optional Blob token out of the CI env check ([f0d0954](https://github.com/BMWdejf/Latky-velkoobchod/commit/f0d0954))
+- **www:** bound snapshot storage and expire saved customer status ([9e12e34](https://github.com/BMWdejf/Latky-velkoobchod/commit/9e12e34))
+
+### 🧱 Updated Dependencies
+
+- Updated @loci/config to 0.2.1
+
+### ❤️ Thank You
+
+- BMWdejf @BMWdejf
+- Claude Sonnet 5.5
+
 ## 0.2.0 (2026-12-13)
 
 ### 🚀 Features
