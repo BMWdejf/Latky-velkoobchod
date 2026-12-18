@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { StaleNotice } from "@/app/_components/stale-notice";
 import { type SearchParamValues, searchProducts } from "@/lib/products";
 import { getViewerTier } from "@/lib/viewer";
 import { AutoRetry } from "../_components/auto-retry";
@@ -50,6 +51,7 @@ export default async function SearchPage({ searchParams }: PageProps) {
       <main className="mx-auto flex w-full max-w-[1280px] flex-1 flex-col gap-6 px-4 py-6 md:px-6 lg:px-8">
         <Breadcrumbs state={state} />
 
+        {result.status === "ok" && result.stale ? <StaleNotice /> : null}
         {result.status === "ok" ? (
           <Results
             state={state}

@@ -4,7 +4,8 @@ jest.mock("@/lib/customer-session", () => ({
   getCustomerUser: async () => user,
 }));
 jest.mock("@/lib/customer-profile", () => ({
-  fetchCustomerProfile: async () => profile,
+  fetchCustomerStatus: async () =>
+    (profile as { status?: string } | null)?.status ?? null,
 }));
 jest.mock("@/lib/internal-api", () => ({
   internalHeaders: async () => ({ "x-admin-token": "t" }),
