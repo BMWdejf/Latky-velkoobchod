@@ -1,3 +1,14 @@
+## 0.3.1 (2026-12-18)
+
+### 🩹 Fixes
+
+- **www:** do not tell visitors that saved data is shown ([01037cb](https://github.com/BMWdejf/Latky-velkoobchod/commit/01037cb))
+
+### ❤️ Thank You
+
+- BMWdejf @BMWdejf
+- Claude Sonnet 5.5
+
 ## 0.3.0 (2026-12-18)
 
 ### 🚀 Features
