@@ -54,27 +54,31 @@ export const fetchCustomerProfile = async (
 const statusSnapshotName = (authUserId: string): string =>
   `customer-status/${authUserId}`;
 
+/** A saved status older than this is not trusted any more. */
+const STATUS_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+
 /**
  * Registration status (`approved`, `pending`, ...) of a signed-in account, or
  * null without a registration. While the API is down the last known status is
  * used, so a customer who was approved keeps seeing prices from the saved
- * catalogue. Only the status is stored, none of the company data.
+ * catalogue. Only the status is stored, none of the company data. Every answer
+ * of the API overwrites it (also "no registration"), and a copy older than
+ * a day is ignored, so a withdrawn approval does not outlive an outage.
  */
 export const fetchCustomerStatus = async (
   authUserId: string,
 ): Promise<string | null> => {
   const lookup = await lookupProfile(authUserId);
-  if (lookup.kind === "found") {
-    saveSnapshotLater(statusSnapshotName(authUserId), {
-      status: lookup.profile.status,
-    });
-    return lookup.profile.status;
+  if (lookup.kind !== "unavailable") {
+    const status = lookup.kind === "found" ? lookup.profile.status : null;
+    saveSnapshotLater(statusSnapshotName(authUserId), { status });
+    return status;
   }
-  if (lookup.kind === "missing") {
-    return null;
-  }
-  const saved = await readSnapshot<{ status: string }>(
+  const saved = await readSnapshot<{ status: string | null }>(
     statusSnapshotName(authUserId),
   );
-  return saved?.data.status ?? null;
+  if (!saved || Date.now() - Date.parse(saved.savedAt) > STATUS_MAX_AGE_MS) {
+    return null;
+  }
+  return saved.data.status;
 };

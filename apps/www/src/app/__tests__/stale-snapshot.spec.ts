@@ -110,14 +110,24 @@ describe("saved copies while the API is down", () => {
     expect(await fetchProductDetail("gone")).toEqual({ status: "notFound" });
   });
 
-  it("serves a search that was made before", async () => {
-    const result = { items: [item(1)], total: 1 };
-    saved.set("search/anonymous/k-q=bavlna", result);
-    apiDown();
-    expect(await searchProducts({ q: "bavlna" })).toMatchObject({
-      status: "ok",
-      stale: true,
+  it("searches the saved catalogue while the API is down", async () => {
+    saved.set("catalog/anonymous", {
+      items: [
+        { ...item(1), name: "Úplet bavlněný", sku: "U1" },
+        { ...item(2), name: "Len přírodní", sku: "L2" },
+      ],
+      limit: 2,
+      start: 0,
     });
+    apiDown();
+    const result = await searchProducts({ q: "uplet" });
+    expect(result).toMatchObject({ status: "ok", stale: true });
+    expect(result.status === "ok" && result.result.total).toBe(1);
+    expect(written).toHaveLength(0);
+  });
+
+  it("is unavailable without a saved catalogue", async () => {
+    apiDown();
     expect(await searchProducts({ q: "len" })).toEqual({
       status: "unavailable",
     });

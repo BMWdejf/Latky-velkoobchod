@@ -34,6 +34,8 @@ export const snapshotKey = (text: string): string =>
 
 /** Last write per name on this instance: hash of the data and when it went out. */
 const lastWrite = new Map<string, { hash: string; at: number }>();
+/** The map only avoids repeated writes; when it grows too big it starts over. */
+const LAST_WRITE_LIMIT = 2000;
 
 export const readSnapshot = async <T>(
   name: string,
@@ -93,6 +95,9 @@ export const writeSnapshot = async (
       addRandomSuffix: false,
       abortSignal: AbortSignal.timeout(WRITE_TIMEOUT_MS),
     });
+    if (lastWrite.size >= LAST_WRITE_LIMIT) {
+      lastWrite.clear();
+    }
     lastWrite.set(name, { hash, at: now });
   } catch (error) {
     console.error(`snapshot write failed for ${name}`, error);

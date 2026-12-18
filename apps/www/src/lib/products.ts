@@ -2,7 +2,6 @@ import {
   readSnapshot,
   runAfterResponse,
   saveSnapshotLater,
-  snapshotKey,
   snapshotsEnabled,
   writeSnapshot,
 } from "./snapshot-store";
@@ -169,8 +168,6 @@ const DETAIL_CONCURRENCY = 4;
 const catalogSnapshot = (tier: ViewerTier): string => `catalog/${tier}`;
 const detailSnapshot = (tier: ViewerTier, slug: string): string =>
   `detail/${tier}/${slug}`;
-const searchSnapshot = (tier: ViewerTier, query: string): string =>
-  `search/${tier}/${snapshotKey(query)}`;
 
 /** Headers for a call made without a visitor request, e.g. after the response went out. */
 const tierHeaders = (tier: ViewerTier): Record<string, string> | null => {
@@ -342,10 +339,63 @@ const toQueryString = (params: SearchParamValues): string => {
   return search.toString();
 };
 
+const textOf = (value: string | string[] | undefined): string =>
+  (Array.isArray(value) ? value.join(" ") : (value ?? "")).trim();
+
+const wholeNumber = (
+  value: string | string[] | undefined,
+  fallback: number,
+) => {
+  const parsed = Number.parseInt(textOf(value), 10);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback;
+};
+
+const withoutAccents = (text: string): string =>
+  text
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase();
+
+/**
+ * Stand-in for the search while the API is down: the words of the query are
+ * looked up in the saved catalogue. Filters and counts are not available then.
+ * No copy is kept per query, so nobody can fill the store with searches.
+ */
+const searchSavedCatalog = (
+  catalog: ProductPage,
+  params: SearchParamValues,
+): SearchResult => {
+  const words = withoutAccents(textOf(params.q)).split(/\s+/).filter(Boolean);
+  const matching = catalog.items.filter((item) => {
+    const haystack = withoutAccents(
+      [item.name, item.sku, item.composition].filter(Boolean).join(" "),
+    );
+    return words.every((word) => haystack.includes(word));
+  });
+  const limit = Math.min(wholeNumber(params.limit, 24) || 24, 100);
+  const start = wholeNumber(params.start, 0);
+  return {
+    items: matching.slice(start, start + limit),
+    total: matching.length,
+    limit,
+    start,
+    categories: [],
+    facets: {
+      availability: [],
+      fabricType: [],
+      gsm: [],
+      widthCm: [],
+      certification: [],
+      size: [],
+      price: null,
+    },
+  };
+};
+
 /**
  * Loads search results from apps/api on the server. Never throws: the page
- * renders an error state instead of failing the whole request. A search that
- * was made before is served from its saved copy while the API is down.
+ * renders an error state instead of failing the whole request. While the API
+ * is down the saved catalogue is searched instead (`stale`).
  */
 export const searchProducts = async (
   params: SearchParamValues,
@@ -359,17 +409,19 @@ export const searchProducts = async (
     );
 
     if (response.ok) {
-      const result = (await response.json()) as SearchResult;
-      saveSnapshotLater(searchSnapshot(tier, query), result);
-      return { status: "ok", result };
+      return { status: "ok", result: (await response.json()) as SearchResult };
     }
   } catch {
-    // Falls through to the saved copy below.
+    // Falls through to the saved catalogue below.
   }
 
-  const saved = await readSnapshot<SearchResult>(searchSnapshot(tier, query));
+  const saved = await readSnapshot<ProductPage>(catalogSnapshot(tier));
   return saved
-    ? { status: "ok", result: saved.data, stale: true }
+    ? {
+        status: "ok",
+        result: searchSavedCatalog(saved.data, params),
+        stale: true,
+      }
     : { status: "unavailable" };
 };
 
