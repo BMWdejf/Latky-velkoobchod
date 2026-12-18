@@ -119,6 +119,7 @@ jobs:
           WWW_NEON_AUTH_BASE_URL: ${{ secrets.WWW_NEON_AUTH_BASE_URL }}
           WWW_ADMIN_EMAIL: ${{ secrets.WWW_ADMIN_EMAIL }}
           WWW_ADMIN_TOKEN: ${{ secrets.WWW_ADMIN_TOKEN }}
+          WWW_BLB_READ_WRITE_TOKEN: ${{ secrets.WWW_BLB_READ_WRITE_TOKEN }}
 
       - name: Run E2E Tests for ${{ matrix.app }}
         run: docker compose -f docker-compose.prod.yaml --profile e2e up --exit-code-from ${{ matrix.app }}-e2e ${{ matrix.app }}-e2e
