@@ -1,7 +1,7 @@
 import "server-only";
 
 import { cache } from "react";
-import { fetchCustomerProfile } from "./customer-profile";
+import { fetchCustomerStatus } from "./customer-profile";
 import { getCustomerUser } from "./customer-session";
 import { internalHeaders } from "./internal-api";
 
@@ -18,11 +18,11 @@ export const getViewerTier = cache(async (): Promise<ViewerTier> => {
   if (!user) {
     return "anonymous";
   }
-  const profile = await fetchCustomerProfile(user.id);
-  if (profile?.status === "approved") {
+  const status = await fetchCustomerStatus(user.id);
+  if (status === "approved") {
     return "approved";
   }
-  return profile?.status === "pending" ? "pending" : "anonymous";
+  return status === "pending" ? "pending" : "anonymous";
 });
 
 /** Headers for the product API: it trusts the tier only with the admin token that goes along. */
