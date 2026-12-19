@@ -161,7 +161,7 @@ export function Description({ html }: { html: string | null }) {
   );
 }
 
-/** Breadcrumb: Katalog, the categories from the Flexibee tree, then the product name. */
+/** Breadcrumb: the categories from the Flexibee tree, then the product name. */
 export function Breadcrumb({
   categories,
   name,
@@ -171,7 +171,7 @@ export function Breadcrumb({
   name: string;
   separatorClassName?: string;
 }) {
-  const items = ["Katalog", ...categories];
+  const items = categories;
   return (
     <nav
       aria-label="Drobečková navigace"

@@ -22,6 +22,20 @@ const nodes = toTreeNodes([
     hladina: 2,
   },
   {
+    id: "8",
+    kod: "PRIPOJ",
+    nazev: "Připojené položky",
+    "otec@ref": "/c/demo/strom/1.json",
+    hladina: 1,
+  },
+  {
+    id: "7",
+    kod: "LATKY",
+    nazev: "Látky",
+    "otec@ref": "/c/demo/strom/8.json",
+    hladina: 2,
+  },
+  {
     id: "9",
     kod: "",
     nazev: "Nepřipojené položky",
@@ -60,6 +74,11 @@ describe("price list tree", () => {
       "Ložní prádlo & povlečení",
       "Hotelová a ateliérová kolekce",
     ]);
+  });
+
+  it("leaves out the connected items container", () => {
+    const assignments = toAssignments([{ idZaznamu: "10", uzel: "7" }]);
+    expect(categoryPath("10", nodes, assignments)).toEqual(["Látky"]);
   });
 
   it("returns an empty path for a product that is not in the tree", () => {
