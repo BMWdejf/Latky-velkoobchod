@@ -16,6 +16,12 @@ export const TREE_ASSIGNMENT_DETAIL = "custom:idZaznamu,uzel";
 /** Code of the tree root ("Strom ceníku"). It is not shown in the breadcrumb. */
 export const TREE_ROOT_CODE = "STR_CEN";
 
+/**
+ * Flexibee system containers ("Připojené položky", "Nepřipojené položky") that
+ * wrap the real categories. They are never part of the breadcrumb.
+ */
+const SYSTEM_NODE_NAME = /^(ne)?připojen[eé] položky$/i;
+
 export type TreeNode = {
   id: string;
   /** System nodes such as "Nepřipojené položky" have no code. */
@@ -100,7 +106,7 @@ export const categoryPath = (
   let node: TreeNode | undefined = candidates[0];
   while (node && !seen.has(node.id)) {
     seen.add(node.id);
-    if (node.code !== TREE_ROOT_CODE) {
+    if (node.code !== TREE_ROOT_CODE && !SYSTEM_NODE_NAME.test(node.name)) {
       path.unshift(node.name);
     }
     node = node.parentId ? nodes.get(node.parentId) : undefined;
