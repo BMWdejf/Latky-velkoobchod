@@ -1,3 +1,14 @@
+## 0.3.2 (2026-12-19)
+
+### 🩹 Fixes
+
+- **www:** drop Katalog and Připojené položky from breadcrumb ([25d570e](https://github.com/BMWdejf/Latky-velkoobchod/commit/25d570e))
+
+### ❤️ Thank You
+
+- BMWdejf @BMWdejf
+- Claude Sonnet 5.5
+
 ## 0.3.1 (2026-12-18)
 
 ### 🩹 Fixes
