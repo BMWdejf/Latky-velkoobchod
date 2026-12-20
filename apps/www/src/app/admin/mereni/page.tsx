@@ -1,12 +1,51 @@
 export const dynamic = "force-dynamic";
 
+import { cookies } from "next/headers";
 import { requireAdminUser } from "@/lib/admin-session";
 import { fetchSiteContent } from "@/lib/content";
+import {
+  GA_TOKEN_COOKIE,
+  gaCredentials,
+  listAccounts,
+} from "@/lib/google-analytics";
+import type { GoogleState } from "./google-picker";
 import { TrackingForm } from "./tracking-form";
 
-export default async function AdminTrackingPage() {
+const NOTICES: Record<string, string> = {
+  zruseno: "Přihlášení ke Googlu se nezdařilo nebo bylo zrušeno.",
+  chyba: "Google nepotvrdil přihlášení. Zkontrolujte údaje OAuth.",
+};
+
+const googleState = async (
+  result: string | undefined,
+): Promise<GoogleState> => {
+  if (!gaCredentials()) {
+    return { status: "not-configured" };
+  }
+  const token = (await cookies()).get(GA_TOKEN_COOKIE)?.value;
+  if (!token) {
+    return { status: "disconnected", notice: result && NOTICES[result] };
+  }
+  const accounts = await listAccounts(token);
+  if (accounts.status === "ok") {
+    return { status: "connected", accounts: accounts.data };
+  }
+  return accounts.status === "expired"
+    ? { status: "disconnected", notice: "Přihlášení ke Googlu vypršelo." }
+    : { status: "error", message: accounts.message };
+};
+
+export default async function AdminTrackingPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ google?: string }>;
+}) {
   await requireAdminUser();
-  const content = await fetchSiteContent();
+  const [content, { google }] = await Promise.all([
+    fetchSiteContent(),
+    searchParams,
+  ]);
+  const googleStatus = await googleState(google);
 
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
@@ -21,7 +60,7 @@ export default async function AdminTrackingPage() {
       </header>
 
       {content ? (
-        <TrackingForm tracking={content.tracking} />
+        <TrackingForm tracking={content.tracking} google={googleStatus} />
       ) : (
         <p
           role="alert"
