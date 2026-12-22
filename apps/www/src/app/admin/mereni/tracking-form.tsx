@@ -18,9 +18,8 @@ type Field = {
 const GROUPS: Array<{ title: string; fields: Field[] }> = [
   {
     title: "Google Analytics 4",
-    fields: [
-      { name: "ga4Id", label: "ID měření", placeholder: "G-XXXXXXXXXX" },
-    ],
+    // The measurement ID has no field: it is filled in by the Google sign-in.
+    fields: [],
   },
   {
     title: "Google Ads",
