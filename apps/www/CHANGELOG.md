@@ -1,3 +1,15 @@
+## 0.4.0 (2026-12-24)
+
+### 🚀 Features
+
+- **www:** simplify the Google Analytics connection in the admin ([13ae56f](https://github.com/BMWdejf/Latky-velkoobchod/commit/13ae56f))
+- **www:** pick the Google Analytics measurement ID in the admin ([35e594d](https://github.com/BMWdejf/Latky-velkoobchod/commit/35e594d))
+
+### ❤️ Thank You
+
+- BMWdejf @BMWdejf
+- Claude Sonnet 5.5
+
 ## 0.3.2 (2026-12-19)
 
 ### 🩹 Fixes
