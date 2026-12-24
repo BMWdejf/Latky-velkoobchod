@@ -3,6 +3,8 @@
  * the signed-in Google user, so the admin can pick a measurement ID instead of
  * copying it by hand. Read-only; nothing is created or changed in Google.
  */
+import type { ApiResult } from "./api-result";
+
 export const GA_SCOPE = "https://www.googleapis.com/auth/analytics.readonly";
 export const GA_TOKEN_COOKIE = "ga_access_token";
 export const GA_STATE_COOKIE = "ga_oauth_state";
@@ -31,12 +33,13 @@ export const buildAuthUrl = (
   clientId: string,
   redirectUri: string,
   state: string,
+  scope: string = GA_SCOPE,
 ): string => {
   const params = new URLSearchParams({
     client_id: clientId,
     redirect_uri: redirectUri,
     response_type: "code",
-    scope: GA_SCOPE,
+    scope,
     state,
     prompt: "select_account",
   });
@@ -160,15 +163,10 @@ export const parseWebStreams = (data: unknown): GaStream[] => {
   return result;
 };
 
-export type GaResult<T> =
-  | { status: "ok"; data: T }
-  | { status: "expired" }
-  | { status: "error"; message: string };
-
 const adminGet = async (
   path: string,
   accessToken: string,
-): Promise<GaResult<unknown>> => {
+): Promise<ApiResult<unknown>> => {
   try {
     const response = await fetch(`${ADMIN_API}${path}`, {
       headers: { authorization: `Bearer ${accessToken}` },
@@ -194,7 +192,7 @@ const adminGet = async (
 
 export const listAccounts = async (
   accessToken: string,
-): Promise<GaResult<GaAccount[]>> => {
+): Promise<ApiResult<GaAccount[]>> => {
   const result = await adminGet("/accountSummaries?pageSize=200", accessToken);
   return result.status === "ok"
     ? { status: "ok", data: parseAccountSummaries(result.data) }
@@ -204,7 +202,7 @@ export const listAccounts = async (
 export const listWebStreams = async (
   accessToken: string,
   propertyId: string,
-): Promise<GaResult<GaStream[]>> => {
+): Promise<ApiResult<GaStream[]>> => {
   if (!/^\d+$/.test(propertyId)) {
     return { status: "error", message: "Neplatná vlastnost." };
   }
