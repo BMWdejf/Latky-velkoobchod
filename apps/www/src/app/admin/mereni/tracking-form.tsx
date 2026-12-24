@@ -5,6 +5,7 @@ import type { TrackingSettings } from "@/lib/site-content";
 import { ContentSaveBar, contentInput } from "../_components/content-save-bar";
 import type { SaveState } from "../actions";
 import { saveContentAction } from "../content-actions";
+import { GooglePicker, type GoogleState } from "./google-picker";
 
 const initialState: SaveState = { status: "idle" };
 
@@ -17,9 +18,8 @@ type Field = {
 const GROUPS: Array<{ title: string; fields: Field[] }> = [
   {
     title: "Google Analytics 4",
-    fields: [
-      { name: "ga4Id", label: "ID měření", placeholder: "G-XXXXXXXXXX" },
-    ],
+    // The measurement ID has no field: it is filled in by the Google sign-in.
+    fields: [],
   },
   {
     title: "Google Ads",
@@ -76,7 +76,13 @@ const GROUPS: Array<{ title: string; fields: Field[] }> = [
 const section =
   "flex flex-col gap-3 rounded-[8px] border border-[#e2ddd5] bg-white p-4";
 
-export function TrackingForm({ tracking }: { tracking: TrackingSettings }) {
+export function TrackingForm({
+  tracking,
+  google,
+}: {
+  tracking: TrackingSettings;
+  google: GoogleState;
+}) {
   const [state, formAction, isPending] = useActionState(
     saveContentAction,
     initialState,
@@ -107,6 +113,12 @@ export function TrackingForm({ tracking }: { tracking: TrackingSettings }) {
               />
             </label>
           ))}
+          {group.title === "Google Analytics 4" && (
+            <GooglePicker
+              google={google}
+              onPick={(measurementId) => set("ga4Id", measurementId)}
+            />
+          )}
         </section>
       ))}
 
