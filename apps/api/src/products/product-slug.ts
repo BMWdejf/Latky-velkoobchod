@@ -20,6 +20,8 @@ export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
   "kosik",
   "objednavky",
   "images",
+  // Route of the API next to `/products/:slug`.
+  "categories",
 ]);
 
 export const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;

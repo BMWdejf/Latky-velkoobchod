@@ -8,7 +8,12 @@ import {
 import type { CartLine, CartView } from "@/lib/cart";
 import type { CustomerProfile } from "@/lib/customer-profile";
 import type { CustomerOrder } from "@/lib/orders";
-import type { Product, ProductDetail, SearchResult } from "@/lib/products";
+import type {
+  Product,
+  ProductCategory,
+  ProductDetail,
+  SearchResult,
+} from "@/lib/products";
 import { CATALOG, type CatalogProduct } from "./catalog";
 
 /**
@@ -59,12 +64,28 @@ const withoutAccents = (text: string): string =>
 
 /** The same as the API: an anonymous visitor gets neither price nor stock. */
 const publicProduct = (
-  { gsm: _gsm, tiers: _tiers, ...product }: CatalogProduct,
+  {
+    gsm: _gsm,
+    tiers: _tiers,
+    categories: _categories,
+    ...product
+  }: CatalogProduct,
   tier: ProductDetail["viewer"],
 ): Product =>
   tier === "anonymous"
     ? { ...product, unitPrice: null, stock: null, stockStatus: null }
     : product;
+
+const countCategories = (
+  products: readonly CatalogProduct[],
+): ProductCategory[] => {
+  const counts = new Map<string, ProductCategory>();
+  for (const category of products.flatMap((product) => product.categories)) {
+    const count = (counts.get(category.key)?.count ?? 0) + 1;
+    counts.set(category.key, { ...category, count });
+  }
+  return [...counts.values()];
+};
 
 const search = (
   query: URLSearchParams,
@@ -79,8 +100,13 @@ const search = (
     ),
   );
   const weights = (query.get("gsm") ?? "").split(",").filter(Boolean);
-  const items = found.filter(
+  const weighed = found.filter(
     (product) => weights.length === 0 || weights.includes(String(product.gsm)),
+  );
+  const category = query.get("category");
+  const items = weighed.filter(
+    (product) =>
+      !category || product.categories.some((item) => item.key === category),
   );
   if (query.get("sort") === "price_asc") {
     items.sort((a, b) => a.unitPrice - b.unitPrice);
@@ -95,7 +121,13 @@ const search = (
     limit,
     start,
     categories: [
-      { key: "all", label: "Všechny výsledky", count: items.length },
+      {
+        key: "all",
+        label: "Všechny výsledky",
+        parentKey: null,
+        count: weighed.length,
+      },
+      ...countCategories(weighed),
     ],
     facets: {
       availability: [],
@@ -417,6 +449,9 @@ const createBackend = () => {
       }
       if (path[1] === "search") {
         return ok(search(url.searchParams, tier));
+      }
+      if (path[1] === "categories") {
+        return ok(countCategories(CATALOG));
       }
       const product = CATALOG.find((item) => item.slug === path[1]);
       return product ? ok(detail(product, tier)) : fail(404);

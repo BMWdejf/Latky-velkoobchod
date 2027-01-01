@@ -1,4 +1,4 @@
-import type { PriceTier, Product } from "@/lib/products";
+import type { PriceTier, Product, ProductCategory } from "@/lib/products";
 
 /** A product of the fake catalogue: what the API returns plus its quantity tiers. */
 export type CatalogProduct = Product & {
@@ -6,7 +6,16 @@ export type CatalogProduct = Product & {
   stock: number;
   gsm: number;
   tiers: PriceTier[];
+  categories: Omit<ProductCategory, "count">[];
 };
+
+const FABRICS = { key: "latky", label: "Látky", parentKey: null };
+export const SWEATSHIRT_FABRICS = {
+  key: "latky-teplakoviny",
+  label: "Teplákoviny",
+  parentKey: "latky",
+};
+const KNITS = { key: "latky-uplety", label: "Úplety", parentKey: "latky" };
 
 const fabric = (
   id: string,
@@ -30,6 +39,7 @@ const fabric = (
   hasVariants: false,
   fromPrice: null,
   tiers: [],
+  categories: [FABRICS, SWEATSHIRT_FABRICS],
   ...values,
 });
 
@@ -51,6 +61,7 @@ export const CHEAPEST_FABRIC = fabric("102", "Teplákovina Béžová", {
 export const KNIT_FABRIC = fabric("108", "Úplet Žebrovaný", {
   unitPrice: 250,
   gsm: 220,
+  categories: [FABRICS, KNITS],
 });
 
 /** Seven sweatshirt fabrics, so the search for them takes two pages of six. */

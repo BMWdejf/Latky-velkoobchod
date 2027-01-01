@@ -5,6 +5,7 @@ import {
   type StockStatus,
   WIDTH_LABEL,
 } from "./product.mapper";
+import type { ProductCategory } from "./product-tree";
 
 /**
  * Pure search over already-visible products: no Nest or Flexibee dependencies.
@@ -31,20 +32,6 @@ export const SEARCH_MAX_LIMIT = 100;
  */
 export const FABRIC_TYPE_PREFIX = "typ_";
 export const CERTIFICATION_PREFIX = "cert_";
-
-/**
- * Category pills and the group codes (`skupZboz`) behind them.
- * The codes are not known yet, so until they are filled in a category has no products.
- */
-export const SEARCH_CATEGORIES: ReadonlyArray<{
-  key: string;
-  label: string;
-  groups: readonly string[];
-}> = [
-  { key: "metraz", label: "Metráž & Teplákoviny v rolích", groups: [] },
-  { key: "uplety", label: "Úplety a lemy", groups: [] },
-  { key: "doplnky", label: "Doplňky & ložní prádlo", groups: [] },
-];
 
 const ALL_CATEGORY_KEY = "all";
 const ALL_CATEGORY_LABEL = "Všechny výsledky";
@@ -78,6 +65,7 @@ export type SearchQuery = {
   certification: string[];
   priceMin: number | null;
   priceMax: number | null;
+  /** Key of a category of the price list tree, e.g. `latky-teplakoviny`. */
   category: string | null;
   sort: SearchSort;
   limit: number;
@@ -150,9 +138,7 @@ export const parseSearchQuery = (params: SearchParams): SearchQuery => {
     certification: prefixedList(CERTIFICATION_PREFIX, params.certification),
     priceMin: numberParam(params.priceMin),
     priceMax: numberParam(params.priceMax),
-    category: SEARCH_CATEGORIES.some((item) => item.key === category)
-      ? category
-      : null,
+    category: category === "" ? null : category,
     sort: (SEARCH_SORTS as readonly string[]).includes(sort)
       ? (sort as SearchSort)
       : "relevance",
@@ -209,10 +195,14 @@ type FacetKey =
   | "category"
   | "size";
 
+/** Categories of a product; they come from the price list tree, not the product. */
+export type CategoriesOf = (product: Product) => ProductCategory[];
+
 /** Whether the product passes every filter except the ones in `skip`. */
 const matches = (
   product: Product,
   query: SearchQuery,
+  categoriesOf: CategoriesOf,
   skip: ReadonlySet<FacetKey> = new Set(),
 ): boolean => {
   const on = (key: FacetKey) => !skip.has(key);
@@ -269,15 +259,38 @@ const matches = (
   ) {
     return false;
   }
-  if (on("category") && query.category !== null) {
-    const category = SEARCH_CATEGORIES.find(
-      (item) => item.key === query.category,
-    );
-    if (!category || !category.groups.includes(product.group ?? "")) {
-      return false;
-    }
+  if (
+    on("category") &&
+    query.category !== null &&
+    !categoriesOf(product).some((item) => item.key === query.category)
+  ) {
+    return false;
   }
   return true;
+};
+
+export type CategoryCount = ProductCategory & { count: number };
+
+/**
+ * Categories of the products with how many products each has: a top category is
+ * followed by the ones below it, the fullest first.
+ */
+export const countCategories = (
+  products: Product[],
+  categoriesOf: CategoriesOf,
+): CategoryCount[] => {
+  const counts = new Map<string, CategoryCount>();
+  for (const category of products.flatMap(categoriesOf)) {
+    const entry = counts.get(category.key) ?? { ...category, count: 0 };
+    entry.count += 1;
+    counts.set(category.key, entry);
+  }
+  const under = (parentKey: string | null): CategoryCount[] =>
+    [...counts.values()]
+      .filter((category) => category.parentKey === parentKey)
+      .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, "cs"))
+      .flatMap((category) => [category, ...under(category.key)]);
+  return under(null);
 };
 
 export type FacetValue<T> = { value: T; count: number };
@@ -290,7 +303,7 @@ export type SearchResult = {
   total: number;
   limit: number;
   start: number;
-  categories: Array<{ key: string; label: string; count: number }>;
+  categories: CategoryCount[];
   facets: {
     availability: FacetValue<StockStatus>[];
     fabricType: LabelFacet[];
@@ -419,29 +432,41 @@ const sizeFacet = (products: Product[]): FacetValue<string>[] => {
 export const searchProducts = (
   products: Product[],
   query: SearchQuery,
+  categoriesOf: CategoriesOf = () => [],
 ): SearchResult => {
   const matching = sortProducts(
-    products.filter((product) => matches(product, query)),
+    products.filter((product) => matches(product, query, categoriesOf)),
     query,
   );
 
   const candidates = (...skip: FacetKey[]) =>
-    products.filter((product) => matches(product, query, new Set(skip)));
+    products.filter((product) =>
+      matches(product, query, categoriesOf, new Set(skip)),
+    );
 
   const categoryCandidates = candidates("category");
+  const counts = new Map(
+    countCategories(categoryCandidates, categoriesOf).map((category) => [
+      category.key,
+      category.count,
+    ]),
+  );
   const categories = [
     {
       key: ALL_CATEGORY_KEY,
       label: ALL_CATEGORY_LABEL,
+      parentKey: null,
       count: categoryCandidates.length,
     },
-    ...SEARCH_CATEGORIES.map((category) => ({
-      key: category.key,
-      label: category.label,
-      count: categoryCandidates.filter((product) =>
-        category.groups.includes(product.group ?? ""),
-      ).length,
-    })),
+    // In the order of the whole catalogue, so they do not move while filtering.
+    ...countCategories(products, categoriesOf)
+      .map((category) => ({
+        ...category,
+        count: counts.get(category.key) ?? 0,
+      }))
+      .filter(
+        (category) => category.count > 0 || category.key === query.category,
+      ),
   ];
 
   const priceCandidates = candidates("price");

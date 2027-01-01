@@ -369,3 +369,82 @@ describe("ProductsService search of sets and their variants", () => {
     expect(Array.isArray(detail?.tiers)).toBe(true);
   });
 });
+
+describe("ProductsService categories", () => {
+  const products = [
+    ...catalogue,
+    { ...catalogue[1], id: 3, kod: "POV-3", nazev: "Povlečení 140×200 cm" },
+  ];
+  const answers: Record<string, unknown[]> = {
+    cenik: products,
+    "sady-a-komplety": [
+      {
+        "cenikSada@ref": "/c/firma/cenik/1.json",
+        "cenik@ref": "/c/firma/cenik/3.json",
+      },
+    ],
+    strom: [
+      { id: 1, kod: "STR_CEN", nazev: "Strom ceníku", hladina: 0 },
+      { id: 2, kod: "LATKY", nazev: "Látky", otec: "1", hladina: 1 },
+      { id: 3, kod: "LOZNI", nazev: "Ložní prádlo", otec: "1", hladina: 1 },
+      { id: 4, kod: "PRAZDNA", nazev: "Prázdná", otec: "1", hladina: 1 },
+    ],
+    "strom-cenik": [
+      { idZaznamu: "2", uzel: "2" },
+      { idZaznamu: "1", uzel: "3" },
+    ],
+  };
+  const build = async (broken: string[] = []) => {
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        ProductsService,
+        {
+          provide: FlexibeeClient,
+          // A plain function: the jest config resets jest.fn() mocks.
+          useValue: {
+            list: async (entity: string) => {
+              if (broken.includes(entity)) {
+                throw new Error("Flexibee is down");
+              }
+              return answers[entity] ?? [];
+            },
+          },
+        },
+        {
+          provide: SettingsService,
+          useValue: { get: async () => ({ warehouseId: null, rules: [] }) },
+        },
+      ],
+    }).compile();
+    return module.get(ProductsService);
+  };
+
+  it("lists the categories with a product, without the variants of a set", async () => {
+    const categories = await (await build()).categories();
+
+    expect(categories).toEqual([
+      { key: "latky", label: "Látky", parentKey: null, count: 1 },
+      { key: "lozni-pradlo", label: "Ložní prádlo", parentKey: null, count: 1 },
+    ]);
+  });
+
+  it("finds the variants of a set in the category of the set", async () => {
+    const result = await (await build()).search(
+      parseSearchQuery({ category: "lozni-pradlo", size: "140×200" }),
+    );
+
+    expect(result.items.map((item) => item.id)).toEqual(["3"]);
+  });
+
+  it("searches without categories when the tree cannot be read", async () => {
+    const service = await build(["strom"]);
+
+    const result = await service.search(parseSearchQuery({}));
+    expect(result.total).toBe(2);
+    expect(result.categories.map((category) => category.key)).toEqual(["all"]);
+    // An error, not "nothing found": the category itself may be fine.
+    await expect(
+      service.search(parseSearchQuery({ category: "latky" })),
+    ).rejects.toThrow();
+  });
+});

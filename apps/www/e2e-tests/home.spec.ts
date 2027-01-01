@@ -1,4 +1,6 @@
 import { expect, test } from "@playwright/test";
+import { KNIT_FABRIC, SWEATSHIRT_FABRICS } from "./support/catalog";
+import { productCard } from "./support/shop";
 
 test.describe("Home Page", () => {
   test("renders the header, hero, value propositions and footer", async ({
@@ -43,14 +45,42 @@ test.describe("Home Page", () => {
     await expect(cards.first().or(status)).toBeVisible();
   });
 
-  test("links the category navigation to the catalog", async ({ page }) => {
-    await page.goto("/");
+  test("opens a category from the main menu, also from another page", async ({
+    page,
+  }) => {
+    await page.goto("/prihlaseni");
+    await page
+      .getByRole("navigation", { name: "Hlavní navigace" })
+      .getByRole("link", { name: SWEATSHIRT_FABRICS.label })
+      .click();
 
-    const navigation = page.getByRole("navigation", {
-      name: "Hlavní navigace",
-    });
+    await expect(page).toHaveURL(/\/hledat\?category=latky-teplakoviny$/);
     await expect(
-      navigation.getByRole("link", { name: "Látky – metráž" }),
-    ).toHaveAttribute("href", "#katalog");
+      page.getByRole("heading", { name: SWEATSHIRT_FABRICS.label, level: 1 }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("Nalezeno 7 položek", { exact: true }),
+    ).toBeVisible();
+  });
+
+  test("opens a category from the catalog and returns to all products", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await expect(page.locator("#katalog")).toHaveCount(1);
+    await page
+      .getByRole("navigation", { name: "Kategorie katalogu" })
+      .getByRole("link", { name: "Úplety" })
+      .click();
+
+    await expect(page).toHaveURL(/\/hledat\?category=latky-uplety$/);
+    await expect(page.getByRole("article")).toHaveCount(1);
+    await expect(productCard(page, KNIT_FABRIC.name)).toBeVisible();
+
+    await page
+      .getByRole("navigation", { name: "Kategorie", exact: true })
+      .getByRole("link", { name: "Všechny výsledky (8)" })
+      .click();
+    await expect(page.getByText("Nalezeno 8 položek")).toBeVisible();
   });
 });
