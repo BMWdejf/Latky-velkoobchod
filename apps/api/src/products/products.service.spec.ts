@@ -248,8 +248,12 @@ describe("ProductsService search of sets and their variants", () => {
         {
           provide: FlexibeeClient,
           useValue: {
-            list: async (entity: string) =>
-              entity === "sady-a-komplety" ? sets : products,
+            list: async (entity: string) => {
+              if (entity.startsWith("strom")) {
+                return [];
+              }
+              return entity === "sady-a-komplety" ? sets : products;
+            },
           },
         },
         {
@@ -426,6 +430,35 @@ describe("ProductsService categories", () => {
       { key: "latky", label: "Látky", parentKey: null, count: 1 },
       { key: "lozni-pradlo", label: "Ložní prádlo", parentKey: null, count: 1 },
     ]);
+  });
+
+  it("leaves out a category whose products are not exported to the e-shop", async () => {
+    answers.cenik = products.map((product) => ({
+      ...(product as object),
+      exportNaEshop: (product as { id: unknown }).id !== catalogue[0]?.id,
+    }));
+    const categories = await (await build()).categories();
+    answers.cenik = products;
+
+    expect(categories.map((category) => category.key)).toEqual([
+      "lozni-pradlo",
+    ]);
+  });
+
+  it("gives a product named like a main category another address", async () => {
+    answers.cenik = [
+      ...products,
+      { ...catalogue[1], id: 9, kod: "LATKY-9", nazev: "Látky" },
+    ];
+    const service = await build();
+    const [byCategory, byId] = [
+      await service.detail("latky"),
+      (await service.search(parseSearchQuery({ q: "LATKY-9" }))).items,
+    ];
+    answers.cenik = products;
+
+    expect(byCategory).toBeNull();
+    expect(byId.map((item) => item.slug)).toEqual(["latky-9"]);
   });
 
   it("finds the variants of a set in the category of the set", async () => {

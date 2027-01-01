@@ -53,7 +53,7 @@ export async function ProductCatalog() {
           {categories.map((category) => (
             <Link
               key={category.key}
-              href={categoryHref(category.key)}
+              href={categoryHref(category)}
               className="rounded-sm border border-hairline bg-card px-3 py-1.5 text-xs font-semibold text-foreground hover:border-brand"
             >
               {category.label}

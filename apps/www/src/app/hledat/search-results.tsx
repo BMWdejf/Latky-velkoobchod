@@ -4,6 +4,7 @@ import { ProductCard } from "../_components/product-card";
 import { HiddenStateInputs } from "./hidden-state-inputs";
 import {
   buildHref,
+  clearFilters,
   hasFilters,
   SEARCH_PAGE_SIZE,
   type SearchState,
@@ -30,7 +31,7 @@ export function SearchSortBar({
   return (
     <div className="flex flex-col gap-3 border-b border-hairline pb-4 sm:flex-row sm:items-center sm:justify-between">
       <p className="text-sm text-ink-muted">Zobrazeno {total} výsledků</p>
-      <form action="/hledat" method="get" className="flex items-center gap-2">
+      <form action={state.path} method="get" className="flex items-center gap-2">
         <label className="flex items-center gap-2 text-sm text-foreground">
           <span className="font-semibold">Řadit:</span>
           <select
@@ -70,19 +71,7 @@ export function SearchEmpty({ state }: { state: SearchState }) {
       </p>
       {hasFilters(state) ? (
         <Link
-          href={buildHref({
-            ...state,
-            size: [],
-            availability: [],
-            fabricType: [],
-            gsm: [],
-            widthCm: [],
-            certification: [],
-            priceMin: "",
-            priceMax: "",
-            category: "",
-            page: 1,
-          })}
+          href={buildHref(clearFilters(state))}
           className="self-start text-sm font-semibold text-brand underline"
         >
           Zrušit filtry

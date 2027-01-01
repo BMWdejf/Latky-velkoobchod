@@ -1,20 +1,21 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { type SearchParamValues, searchProducts } from "@/lib/products";
+import { redirect } from "next/navigation";
+import {
+  fetchCategories,
+  type SearchParamValues,
+  type SearchResult,
+  searchProducts,
+} from "@/lib/products";
 import { getViewerTier } from "@/lib/viewer";
 import { AutoRetry } from "../_components/auto-retry";
 import { SiteFooter } from "../_components/site-footer";
 import { SiteHeader } from "../_components/site-header";
-import { SearchFilters } from "./search-filters";
-import {
-  SearchEmpty,
-  SearchGrid,
-  SearchPagination,
-  SearchSortBar,
-} from "./search-results";
+import { ProductListing } from "./product-listing";
 import { SearchResultsSkeleton } from "./search-skeleton";
 import {
   buildHref,
+  categoryHref,
   readSearchState,
   type SearchState,
   toApiParams,
@@ -38,6 +39,15 @@ const categoriesPhrase = (count: number): string =>
 
 export default async function SearchPage({ searchParams }: PageProps) {
   const state: SearchState = readSearchState(await searchParams);
+  // A category without a query has its own page; old links lead there.
+  if (state.category && !state.q) {
+    const category = (await fetchCategories()).find(
+      (item) => item.key === state.category,
+    );
+    if (category) {
+      redirect(buildHref({ ...state, path: categoryHref(category) }));
+    }
+  }
   const result = await searchProducts(toApiParams(state));
   // Price and stock filters and sorts only make sense for a signed-in customer.
   const tier = await getViewerTier();
@@ -95,11 +105,6 @@ function Breadcrumbs({ state }: { state: SearchState }) {
   );
 }
 
-type Result = Extract<
-  Awaited<ReturnType<typeof searchProducts>>,
-  { status: "ok" }
->["result"];
-
 function Results({
   state,
   result,
@@ -107,7 +112,7 @@ function Results({
   canOrder,
 }: {
   state: SearchState;
-  result: Result;
+  result: SearchResult;
   showPrices: boolean;
   canOrder: boolean;
 }) {
@@ -166,33 +171,12 @@ function Results({
         })}
       </nav>
 
-      <div className="grid gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
-        <SearchFilters
-          state={state}
-          facets={result.facets}
-          showPrices={showPrices}
-        />
-
-        <section
-          aria-labelledby="vysledky-nadpis"
-          className="flex min-w-0 flex-col gap-6"
-        >
-          <h2 id="vysledky-nadpis" className="sr-only">
-            Produkty
-          </h2>
-          <SearchSortBar
-            state={state}
-            total={result.total}
-            showPrices={showPrices}
-          />
-          {result.items.length > 0 ? (
-            <SearchGrid items={result.items} canOrder={canOrder} />
-          ) : (
-            <SearchEmpty state={state} />
-          )}
-          <SearchPagination state={state} total={result.total} />
-        </section>
-      </div>
+      <ProductListing
+        state={state}
+        result={result}
+        showPrices={showPrices}
+        canOrder={canOrder}
+      />
     </>
   );
 }

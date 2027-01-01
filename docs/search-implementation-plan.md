@@ -14,7 +14,7 @@ Implementováno (nezcommitováno, větev `claude/search-implementation-plan-ace8
 
 Zatím neimplementováno nebo otevřeno:
 - Flexibee: název pole pro štítky (`stitky`) a přesné texty štítků typu metráže a certifikací musí sedět s reálnou instancí. Dokud ne, filtry typu a certifikací zůstanou prázdné.
-- Kategorie (pilulky, hlavní menu, filtry na úvodní stránce) se čtou ze stromu ceníku ve Flexibee: první dvě úrovně, jen kategorie s viditelným produktem. Skupiny `skupZboz` se pro ně nepoužívají.
+- Kategorie (pilulky, hlavní menu, filtry na úvodní stránce) se čtou ze stromu ceníku ve Flexibee: první dvě úrovně, jen kategorie s viditelným produktem. Flexibee má příznak „Export na e-shop“ jen u položek ceníku, ne u uzlů stromu, proto se kategorie bez exportovaného produktu nezobrazí. Hlavní menu obsahuje jen hlavní kategorie; kategorie má vlastní stránku (`/latky`, `/latky/teplakoviny`) a `/hledat?category=…` bez dotazu na ni přesměruje. Skupiny `skupZboz` se pro ně nepoužívají.
 - Režim „B2B řádky“, mobilní šuplík filtrů, Playwright test `search.spec.ts`: nejsou hotové.
 - Název skladu v odpovědi API (`warehouse`) není vrácen.
 

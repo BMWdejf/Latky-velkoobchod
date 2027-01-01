@@ -19,6 +19,8 @@ export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
   "overeni-emailu",
   "kosik",
   "objednavky",
+  "podminky",
+  "soukromi",
   "images",
   // Route of the API next to `/products/:slug`.
   "categories",
@@ -37,9 +39,13 @@ export const slugify = (text: string): string => {
   return slug.length > 0 ? slug : "produkt";
 };
 
-/** Slug for each product id. Duplicated or reserved slugs get `-<id>` appended. */
+/**
+ * Slug for each product id. Duplicated or reserved slugs get `-<id>` appended;
+ * so do the slugs in `taken`, which belong to the pages of the main categories.
+ */
 export const uniqueSlugs = (
   products: ReadonlyArray<{ id: string; name: string }>,
+  taken: ReadonlySet<string> = new Set(),
 ): Map<string, string> => {
   const counts = new Map<string, number>();
   for (const product of products) {
@@ -50,7 +56,10 @@ export const uniqueSlugs = (
   const slugs = new Map<string, string>();
   for (const product of products) {
     const base = slugify(product.name);
-    const clashes = (counts.get(base) ?? 0) > 1 || RESERVED_SLUGS.has(base);
+    const clashes =
+      (counts.get(base) ?? 0) > 1 ||
+      RESERVED_SLUGS.has(base) ||
+      taken.has(base);
     slugs.set(product.id, clashes ? `${base}-${product.id}` : base);
   }
   return slugs;

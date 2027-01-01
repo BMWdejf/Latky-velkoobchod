@@ -49,6 +49,7 @@ import {
   FLEXIBEE_TREE,
   idFromRef,
   productCategories,
+  topCategoryKeys,
   TREE_ASSIGNMENT_DETAIL,
   TREE_NODE_DETAIL,
   type TreeNode,
@@ -602,6 +603,15 @@ export class ProductsService {
     };
   }
 
+  /** Addresses taken by the main categories; none when the tree cannot be read. */
+  private async mainCategoryKeys(): Promise<Set<string>> {
+    try {
+      return topCategoryKeys((await this.priceListTree()).nodes);
+    } catch {
+      return new Set();
+    }
+  }
+
   private priceListTree(): Promise<PriceListTree> {
     return this.cache.get("tree", CODE_LISTS, async () => {
       const [nodeRows, assignmentRows] = await Promise.all([
@@ -802,7 +812,10 @@ export class ProductsService {
     options: ReadOptions = {},
   ): Promise<Product[]> {
     const products = await this.allProducts(warehouseId, options);
-    const slugs = uniqueSlugs((await this.priceList(options)).products);
+    const slugs = uniqueSlugs(
+      (await this.priceList(options)).products,
+      await this.mainCategoryKeys(),
+    );
 
     return products
       .filter((product) => isVisibleOnWeb(product, rules))
