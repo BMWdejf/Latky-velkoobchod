@@ -10,7 +10,7 @@ const hrefs = () =>
     .map((link) => [link.textContent, link.getAttribute("href")]);
 
 describe("main menu", () => {
-  it("links every category to its search results", () => {
+  it("links only the main categories, each to its own page", () => {
     render(
       <NavigationLinks
         categories={[
@@ -27,8 +27,7 @@ describe("main menu", () => {
 
     expect(hrefs()).toEqual([
       ["Vše v katalogu", "/hledat"],
-      ["Látky", "/hledat?category=latky"],
-      ["Teplákoviny", "/hledat?category=latky-teplakoviny"],
+      ["Látky", "/latky"],
     ]);
   });
 

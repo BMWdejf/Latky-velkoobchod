@@ -7,8 +7,8 @@ import { MobileSearch } from "./mobile-search";
 
 /**
  * Search is a plain GET form to /hledat, so it works without JavaScript.
- * The menu lists the categories of the Flexibee price list tree that have a
- * product on the web.
+ * The menu lists the main categories of the Flexibee price list tree that have
+ * a product exported to the e-shop; the ones below them are on their pages.
  */
 export function SiteHeader({ query = "" }: { query?: string }) {
   return (
@@ -82,10 +82,12 @@ export function NavigationLinks({
 }) {
   const links = [
     { label: "Vše v katalogu", href: "/hledat" },
-    ...categories.map((category) => ({
-      label: category.label,
-      href: categoryHref(category.key),
-    })),
+    ...categories
+      .filter((category) => category.parentKey === null)
+      .map((category) => ({
+        label: category.label,
+        href: categoryHref(category),
+      })),
   ];
   return (
     <ul className="mx-auto flex max-w-[1280px] gap-6 overflow-x-auto px-4 py-2.5 text-xs font-semibold text-[#414845] md:px-6 lg:px-8">

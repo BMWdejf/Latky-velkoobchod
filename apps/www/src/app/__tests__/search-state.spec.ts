@@ -1,5 +1,7 @@
 import {
   buildHref,
+  categoryHref,
+  clearFilters,
   hasFilters,
   readSearchState,
   toApiParams,
@@ -51,6 +53,29 @@ describe("search state", () => {
     expect(buildHref(state)).toBe(
       `/hledat?q=${encodeURIComponent("povlečení")}&size=${encodeURIComponent("140×200")}`,
     );
+  });
+
+  it("keeps filters, paging and clearing on the page of a category", () => {
+    expect(categoryHref({ key: "latky", parentKey: null })).toBe("/latky");
+    const path = categoryHref({
+      key: "latky-teplakoviny",
+      parentKey: "latky",
+    });
+    expect(path).toBe("/latky/teplakoviny");
+
+    const state = {
+      ...readSearchState({ strana: "2" }),
+      path,
+      category: "latky-teplakoviny",
+    };
+    expect(buildHref(state)).toBe("/latky/teplakoviny?strana=2");
+    expect(toApiParams(state).category).toBe("latky-teplakoviny");
+    expect(hasFilters(state)).toBe(false);
+
+    const filtered = toggleValue(state, "gsm", "240");
+    expect(buildHref(filtered)).toBe("/latky/teplakoviny?gsm=240");
+    expect(hasFilters(filtered)).toBe(true);
+    expect(buildHref(clearFilters(filtered))).toBe("/latky/teplakoviny");
   });
 
   it("toggles a size, resets the page and counts it as a filter", () => {

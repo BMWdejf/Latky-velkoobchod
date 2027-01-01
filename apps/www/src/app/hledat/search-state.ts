@@ -1,4 +1,6 @@
-import type { SearchParamValues } from "@/lib/products";
+import type { ProductCategory, SearchParamValues } from "@/lib/products";
+
+export const SEARCH_PATH = "/hledat";
 
 /** Products per results page; matches the API default. */
 export const SEARCH_PAGE_SIZE = 6;
@@ -13,6 +15,8 @@ export const SORT_OPTIONS = [
 
 /** Everything the results page reads from the URL. Lists are repeated parameters. */
 export type SearchState = {
+  /** Page the list is on: `/hledat`, or a category page such as `/latky`. */
+  path: string;
   q: string;
   /** Variant sizes (`140×200`); with one chosen the results are the variants of that size. */
   size: string[];
@@ -50,6 +54,7 @@ export const readSearchState = (params: SearchParamValues): SearchState => {
   const page = Number.parseInt(first(params.strana), 10);
 
   return {
+    path: SEARCH_PATH,
     q: first(params.q),
     size: list(params.size),
     availability: list(params.availability),
@@ -82,14 +87,18 @@ export const toApiParams = (state: SearchState): SearchParamValues => ({
   start: String((state.page - 1) * SEARCH_PAGE_SIZE),
 });
 
-/** `/hledat?...` for a state. Empty values are left out of the URL. */
+/** True on a category page, where the address itself says the category. */
+export const isCategoryPage = (state: SearchState): boolean =>
+  state.path !== SEARCH_PATH;
+
+/** `/hledat?...` or `/latky?...` for a state. Empty values are left out of the URL. */
 export const buildHref = (state: SearchState): string => {
   const search = new URLSearchParams();
   const scalars: Array<[string, string]> = [
     ["q", state.q],
     ["priceMin", state.priceMin],
     ["priceMax", state.priceMax],
-    ["category", state.category],
+    ["category", isCategoryPage(state) ? "" : state.category],
     ["sort", state.sort],
   ];
   for (const [key, value] of scalars) {
@@ -114,12 +123,15 @@ export const buildHref = (state: SearchState): string => {
     search.set("strana", String(state.page));
   }
   const query = search.toString();
-  return query ? `/hledat?${query}` : "/hledat";
+  return query ? `${state.path}?${query}` : state.path;
 };
 
-/** Results page of one category: `/hledat?category=latky-teplakoviny`. */
-export const categoryHref = (key: string): string =>
-  buildHref({ ...readSearchState({}), category: key });
+/** Page of a category: `/latky`, and `/latky/teplakoviny` for one below it. */
+export const categoryHref = ({
+  key,
+  parentKey,
+}: Pick<ProductCategory, "key" | "parentKey">): string =>
+  parentKey ? `/${parentKey}/${key.slice(parentKey.length + 1)}` : `/${key}`;
 
 /** Adds the value to a list filter, or removes it when already selected. Resets the page. */
 export const toggleValue = (
@@ -144,4 +156,19 @@ export const hasFilters = (state: SearchState): boolean =>
   state.certification.length > 0 ||
   state.priceMin !== "" ||
   state.priceMax !== "" ||
-  state.category !== "";
+  (state.category !== "" && !isCategoryPage(state));
+
+/** Same page and query without filters; a category page keeps its category. */
+export const clearFilters = (state: SearchState): SearchState => ({
+  ...state,
+  size: [],
+  availability: [],
+  fabricType: [],
+  gsm: [],
+  widthCm: [],
+  certification: [],
+  priceMin: "",
+  priceMax: "",
+  category: isCategoryPage(state) ? state.category : "",
+  page: 1,
+});
