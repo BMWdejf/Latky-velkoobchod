@@ -1,3 +1,18 @@
+## 0.3.0 (2027-01-01)
+
+### 🚀 Features
+
+- link the menu and catalog filters to real categories ([30a6d01](https://github.com/BMWdejf/Latky-velkoobchod/commit/30a6d01))
+
+### 🧱 Updated Dependencies
+
+- Updated @loci/config to 0.2.2
+
+### ❤️ Thank You
+
+- BMWdejf @BMWdejf
+- Claude Opus 5.6
+
 ## 0.2.4 (2026-12-19)
 
 ### 🩹 Fixes

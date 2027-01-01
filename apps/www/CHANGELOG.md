@@ -1,3 +1,24 @@
+## 0.5.0 (2027-01-01)
+
+### 🚀 Features
+
+- link the menu and catalog filters to real categories ([30a6d01](https://github.com/BMWdejf/Latky-velkoobchod/commit/30a6d01))
+- **www:** connect Google Ads, Meta and Sklik from the admin ([da213c5](https://github.com/BMWdejf/Latky-velkoobchod/commit/da213c5))
+
+### 🩹 Fixes
+
+- **www:** keep saved API answers in MongoDB instead of Vercel Blob ([8264b92](https://github.com/BMWdejf/Latky-velkoobchod/commit/8264b92))
+
+### 🧱 Updated Dependencies
+
+- Updated @loci/config to 0.2.2
+
+### ❤️ Thank You
+
+- BMWdejf @BMWdejf
+- Claude Opus 5.6
+- Claude Sonnet 5.6
+
 ## 0.4.0 (2026-12-24)
 
 ### 🚀 Features
