@@ -1,3 +1,5 @@
+import { unstable_rethrow } from "next/navigation";
+import { cache } from "react";
 import {
   readSnapshot,
   runAfterResponse,
@@ -126,13 +128,22 @@ export type SearchFacetValue<T> = { value: T; count: number };
 /** Prefixed label facet: `value` goes into the query, `label` is shown. */
 export type SearchLabelFacet = { value: string; label: string; count: number };
 
+/** A category of the price list tree. Mirrors `CategoryCount` in apps/api. */
+export type ProductCategory = {
+  key: string;
+  label: string;
+  /** Key of the category above; null for a top category. */
+  parentKey: string | null;
+  count: number;
+};
+
 /** Mirrors `GET /products/search` in apps/api. */
 export type SearchResult = {
   items: Product[];
   total: number;
   limit: number;
   start: number;
-  categories: Array<{ key: string; label: string; count: number }>;
+  categories: ProductCategory[];
   facets: {
     availability: SearchFacetValue<StockStatus>[];
     fabricType: SearchLabelFacet[];
@@ -326,6 +337,32 @@ export const fetchProducts = async (limit: number): Promise<ProductsResult> => {
     stale: true,
   };
 };
+
+const CATEGORIES_SNAPSHOT = "categories";
+
+/**
+ * Categories with products, for the menu and the home page; read once per
+ * request. Never throws: while the API is down the last saved ones are used,
+ * and without them the list is empty.
+ */
+export const fetchCategories = cache(async (): Promise<ProductCategory[]> => {
+  try {
+    const response = await fetch(`${apiBaseUrl()}/products/categories`, {
+      cache: "no-store",
+    });
+    if (response.ok) {
+      const categories = (await response.json()) as ProductCategory[];
+      saveSnapshotLater(CATEGORIES_SNAPSHOT, categories);
+      return categories;
+    }
+  } catch (error) {
+    // Next signals with a throw that the page cannot be built ahead of time.
+    unstable_rethrow(error);
+  }
+  return (
+    (await readSnapshot<ProductCategory[]>(CATEGORIES_SNAPSHOT))?.data ?? []
+  );
+});
 
 /** Builds the API query string; repeated values become comma-separated lists. */
 const toQueryString = (params: SearchParamValues): string => {

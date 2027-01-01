@@ -1,16 +1,19 @@
-import { fetchProducts } from "@/lib/products";
+import Link from "next/link";
+import { fetchCategories, fetchProducts } from "@/lib/products";
 import { getViewerTier } from "@/lib/viewer";
+import { categoryHref } from "../hledat/search-state";
 import { AutoRetry } from "./auto-retry";
 import { ProductCard } from "./product-card";
 import { ProductGridSkeleton, Skeleton } from "./skeleton";
 
 const PAGE_SIZE = 6;
 
-const categories = ["Všechny materiály", "Teplákovina", "Úplety", "Povlečení"];
-
 /** Server component: loads the catalog from apps/api and renders it. */
 export async function ProductCatalog() {
-  const result = await fetchProducts(PAGE_SIZE);
+  const [result, categories] = await Promise.all([
+    fetchProducts(PAGE_SIZE),
+    fetchCategories(),
+  ]);
   const canOrder = (await getViewerTier()) === "approved";
 
   return (
@@ -34,26 +37,29 @@ export async function ProductCatalog() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <nav
+          aria-label="Kategorie katalogu"
+          className="flex flex-wrap items-center gap-2"
+        >
           <span className="mr-1 text-xs font-semibold text-ink-muted">
             Filtr:
           </span>
-          {categories.map((category, index) => (
-            <button
-              key={category}
-              type="button"
-              disabled
-              aria-pressed={index === 0}
-              className={`rounded-sm border px-3 py-1.5 text-xs font-semibold disabled:cursor-not-allowed ${
-                index === 0
-                  ? "border-brand bg-brand text-primary-foreground"
-                  : "border-hairline bg-card text-foreground"
-              }`}
+          <Link
+            href="/hledat"
+            className="rounded-sm border border-brand bg-brand px-3 py-1.5 text-xs font-semibold text-primary-foreground"
+          >
+            Všechny materiály
+          </Link>
+          {categories.map((category) => (
+            <Link
+              key={category.key}
+              href={categoryHref(category.key)}
+              className="rounded-sm border border-hairline bg-card px-3 py-1.5 text-xs font-semibold text-foreground hover:border-brand"
             >
-              {category}
-            </button>
+              {category.label}
+            </Link>
           ))}
-        </div>
+        </nav>
       </div>
 
       {result.status === "ok" && result.page.items.length > 0 ? (
@@ -104,8 +110,8 @@ export function ProductCatalogSkeleton({
           <Skeleton className="h-5 w-full max-w-sm" />
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {categories.map((category) => (
-            <Skeleton key={category} className="h-[30px] w-24" />
+          {["a", "b", "c", "d"].map((key) => (
+            <Skeleton key={key} className="h-[30px] w-24" />
           ))}
         </div>
       </div>

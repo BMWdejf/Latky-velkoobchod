@@ -111,12 +111,19 @@ function Results({
   showPrices: boolean;
   canOrder: boolean;
 }) {
+  // A category with others below it only groups them, so it is not counted.
   const categoryCount = result.categories.filter(
-    (category) => category.key !== "all" && category.count > 0,
+    (category) =>
+      category.key !== "all" &&
+      category.count > 0 &&
+      !result.categories.some((other) => other.parentKey === category.key),
   ).length;
+  const category = result.categories.find(
+    (item) => item.key === state.category,
+  );
   const heading = state.q
     ? `Výsledky vyhledávání pro „${state.q}“`
-    : "Všechny produkty";
+    : (category?.label ?? "Všechny produkty");
 
   return (
     <>
@@ -126,7 +133,9 @@ function Results({
         </h1>
         <p className="text-sm text-ink-muted">
           Nalezeno {result.total} položek
-          {categoryCount > 0 ? ` ${categoriesPhrase(categoryCount)}` : ""}
+          {categoryCount > 0 && !state.category
+            ? ` ${categoriesPhrase(categoryCount)}`
+            : ""}
         </p>
       </header>
 
