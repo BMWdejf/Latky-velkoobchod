@@ -31,7 +31,11 @@ export function SearchSortBar({
   return (
     <div className="flex flex-col gap-3 border-b border-hairline pb-4 sm:flex-row sm:items-center sm:justify-between">
       <p className="text-sm text-ink-muted">Zobrazeno {total} výsledků</p>
-      <form action={state.path} method="get" className="flex items-center gap-2">
+      <form
+        action={state.path}
+        method="get"
+        className="flex items-center gap-2"
+      >
         <label className="flex items-center gap-2 text-sm text-foreground">
           <span className="font-semibold">Řadit:</span>
           <select

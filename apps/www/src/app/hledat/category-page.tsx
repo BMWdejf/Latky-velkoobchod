@@ -73,7 +73,10 @@ export async function CategoryPage({
             {parent ? (
               <>
                 <li>
-                  <Link href={categoryHref(parent)} className="hover:text-brand">
+                  <Link
+                    href={categoryHref(parent)}
+                    className="hover:text-brand"
+                  >
                     {parent.label}
                   </Link>
                 </li>
