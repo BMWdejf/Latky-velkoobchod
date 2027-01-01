@@ -1,0 +1,14 @@
+# Added to docker-compose.yaml or docker-compose.prod.yaml for E2E tests: the
+# web talks to the fake backend that runs inside www-e2e (see
+# apps/www/e2e-tests/support), never to the real API, Neon Auth or MongoDB.
+services:
+  www:
+    environment:
+      API_URL: http://www-e2e:4010
+      NEON_AUTH_BASE_URL: http://www-e2e:4010/auth
+      ADMIN_TOKEN: e2e
+      MONGODB_URI: ""
+
+  www-e2e:
+    environment:
+      E2E_BACKEND_PORT: "4010"
