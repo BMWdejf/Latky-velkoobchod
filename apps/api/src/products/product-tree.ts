@@ -157,3 +157,15 @@ export const productCategories = (
   }
   return [...found.values()];
 };
+
+/** Keys of the main categories; each has its own page (`/latky`). */
+export const topCategoryKeys = (nodes: Map<string, TreeNode>): Set<string> => {
+  const keys = new Set<string>();
+  for (const node of nodes.values()) {
+    const names = namesDownTo(node, nodes);
+    if (names.length === 1 && names[0]) {
+      keys.add(slugify(names[0]));
+    }
+  }
+  return keys;
+};

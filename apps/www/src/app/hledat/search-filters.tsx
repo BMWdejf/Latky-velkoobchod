@@ -2,6 +2,7 @@ import type { SearchResult } from "@/lib/products";
 import { HiddenStateInputs } from "./hidden-state-inputs";
 import {
   buildHref,
+  clearFilters,
   hasFilters,
   type ListKey,
   type SearchState,
@@ -17,20 +18,6 @@ const AVAILABILITY_LABELS: Record<string, string> = {
 };
 
 type Option = { value: string; label: string; count: number };
-
-const clearedState = (state: SearchState): SearchState => ({
-  ...state,
-  size: [],
-  availability: [],
-  fabricType: [],
-  gsm: [],
-  widthCm: [],
-  certification: [],
-  priceMin: "",
-  priceMax: "",
-  category: "",
-  page: 1,
-});
 
 /**
  * Zero-count options are hidden unless selected, so the list only offers real choices.
@@ -139,7 +126,7 @@ export function SearchFilters({
         <h2 className="font-serif text-lg text-foreground">Filtry</h2>
         {hasFilters(state) ? (
           <a
-            href={buildHref(clearedState(state))}
+            href={buildHref(clearFilters(state))}
             className="text-xs font-semibold text-brand underline"
           >
             Zrušit filtry
@@ -179,7 +166,7 @@ export function SearchFilters({
 
       {showPrices ? (
         <form
-          action="/hledat"
+          action={state.path}
           method="get"
           className="flex flex-col gap-2 border-t border-hairline pt-4"
         >

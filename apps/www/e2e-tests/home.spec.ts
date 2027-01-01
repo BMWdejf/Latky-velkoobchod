@@ -45,25 +45,46 @@ test.describe("Home Page", () => {
     await expect(cards.first().or(status)).toBeVisible();
   });
 
-  test("opens a category from the main menu, also from another page", async ({
+  test("opens a main category from the menu and then a subcategory", async ({
     page,
   }) => {
     await page.goto("/prihlaseni");
+    const menu = page.getByRole("navigation", { name: "Hlavní navigace" });
+    await expect(menu.getByRole("link")).toHaveText([
+      "Vše v katalogu",
+      "Látky",
+    ]);
+    await menu.getByRole("link", { name: "Látky" }).click();
+
+    await expect(page).toHaveURL(/\/latky$/);
+    await expect(page).toHaveTitle("Látky | Látky Velkoobchod");
+    await expect(
+      page.getByRole("heading", { name: "Látky", level: 1 }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("Zobrazeno 8 výsledků", { exact: true }),
+    ).toBeVisible();
+
     await page
-      .getByRole("navigation", { name: "Hlavní navigace" })
+      .getByRole("navigation", { name: "Podkategorie" })
       .getByRole("link", { name: SWEATSHIRT_FABRICS.label })
       .click();
 
-    await expect(page).toHaveURL(/\/hledat\?category=latky-teplakoviny$/);
+    await expect(page).toHaveURL(/\/latky\/teplakoviny$/);
     await expect(
       page.getByRole("heading", { name: SWEATSHIRT_FABRICS.label, level: 1 }),
     ).toBeVisible();
     await expect(
-      page.getByText("Nalezeno 7 položek", { exact: true }),
+      page.getByText("Zobrazeno 7 výsledků", { exact: true }),
     ).toBeVisible();
+
+    // Paging stays on the page of the category.
+    await page.getByRole("link", { name: "Další" }).click();
+    await expect(page).toHaveURL(/\/latky\/teplakoviny\?strana=2$/);
+    await expect(page.getByRole("article")).toHaveCount(1);
   });
 
-  test("opens a category from the catalog and returns to all products", async ({
+  test("opens a category from the catalog and returns to the main one", async ({
     page,
   }) => {
     await page.goto("/");
@@ -73,14 +94,25 @@ test.describe("Home Page", () => {
       .getByRole("link", { name: "Úplety" })
       .click();
 
-    await expect(page).toHaveURL(/\/hledat\?category=latky-uplety$/);
+    await expect(page).toHaveURL(/\/latky\/uplety$/);
     await expect(page.getByRole("article")).toHaveCount(1);
     await expect(productCard(page, KNIT_FABRIC.name)).toBeVisible();
 
     await page
-      .getByRole("navigation", { name: "Kategorie", exact: true })
-      .getByRole("link", { name: "Všechny výsledky (8)" })
+      .getByRole("navigation", { name: "Drobečková navigace" })
+      .getByRole("link", { name: "Látky" })
       .click();
-    await expect(page.getByText("Nalezeno 8 položek")).toBeVisible();
+    await expect(page).toHaveURL(/\/latky$/);
+  });
+
+  test("leads old category links to the new address", async ({ page }) => {
+    await page.goto("/hledat?category=latky-teplakoviny&sort=name_asc");
+    await expect(page).toHaveURL(/\/latky\/teplakoviny\?sort=name_asc$/);
+
+    await page.goto("/latky/neexistuje");
+    await expect(
+      page.getByRole("heading", { name: SWEATSHIRT_FABRICS.label }),
+    ).toHaveCount(0);
+    await expect(page.getByText("404")).toBeVisible();
   });
 });

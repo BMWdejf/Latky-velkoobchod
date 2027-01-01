@@ -14,15 +14,25 @@ export function SearchResultsSkeleton() {
           <Skeleton key={index} className="h-[30px] w-28" />
         ))}
       </div>
-      <div className="grid gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
-        <Skeleton className="hidden h-[520px] lg:block" />
-        <div className="flex min-w-0 flex-col gap-6">
-          <div className="flex items-center justify-between border-b border-hairline pb-4">
-            <Skeleton className="h-5 w-40" />
-            <Skeleton className="h-9 w-56" />
-          </div>
-          <ProductGridSkeleton count={6} className="" />
+      <ProductListingSkeleton />
+    </div>
+  );
+}
+
+/** Placeholder for the filters and the products below the heading. */
+export function ProductListingSkeleton() {
+  return (
+    <div
+      aria-hidden="true"
+      className="grid gap-6 lg:grid-cols-[280px_minmax(0,1fr)]"
+    >
+      <Skeleton className="hidden h-[520px] lg:block" />
+      <div className="flex min-w-0 flex-col gap-6">
+        <div className="flex items-center justify-between border-b border-hairline pb-4">
+          <Skeleton className="h-5 w-40" />
+          <Skeleton className="h-9 w-56" />
         </div>
+        <ProductGridSkeleton count={6} className="" />
       </div>
     </div>
   );

@@ -1,4 +1,4 @@
-import type { ListKey, SearchState } from "./search-state";
+import { isCategoryPage, type ListKey, type SearchState } from "./search-state";
 
 type Props = {
   state: SearchState;
@@ -22,7 +22,7 @@ export function HiddenStateInputs({ state, omit = [] }: Props) {
     ["q", state.q],
     ["priceMin", state.priceMin],
     ["priceMax", state.priceMax],
-    ["category", state.category],
+    ["category", isCategoryPage(state) ? "" : state.category],
     ["sort", state.sort],
   ];
 
