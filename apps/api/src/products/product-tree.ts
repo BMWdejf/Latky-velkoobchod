@@ -1,3 +1,5 @@
+import { slugify } from "./product-slug";
+
 /**
  * Price list tree (strom ceníku) for the breadcrumb. Flexibee describes it with
  * two evidences: `strom` (nodes with a parent `otec`) and `strom-cenik` (which
@@ -85,6 +87,37 @@ export const toAssignments = (
   return assignments;
 };
 
+/** Names of the real categories from the top one down to the node. */
+const namesDownTo = (
+  start: TreeNode | undefined,
+  nodes: Map<string, TreeNode>,
+): string[] => {
+  const names: string[] = [];
+  const seen = new Set<string>();
+  let node = start;
+  while (node && !seen.has(node.id)) {
+    seen.add(node.id);
+    if (node.code !== TREE_ROOT_CODE && !SYSTEM_NODE_NAME.test(node.name)) {
+      names.unshift(node.name);
+    }
+    node = node.parentId ? nodes.get(node.parentId) : undefined;
+  }
+  return names;
+};
+
+/** Nodes with a code the product is assigned to, deepest first. */
+const nodesOf = (
+  productId: string,
+  nodes: Map<string, TreeNode>,
+  assignments: Map<string, string[]>,
+): TreeNode[] =>
+  (assignments.get(productId) ?? [])
+    .map((id) => nodes.get(id))
+    .filter(
+      (node): node is TreeNode => node !== undefined && node.code !== null,
+    )
+    .sort((a, b) => b.level - a.level);
+
 /**
  * Category names from the top category to the product's node, without the tree
  * root. A product in several nodes uses the deepest node that has a code.
@@ -93,23 +126,34 @@ export const categoryPath = (
   productId: string,
   nodes: Map<string, TreeNode>,
   assignments: Map<string, string[]>,
-): string[] => {
-  const candidates = (assignments.get(productId) ?? [])
-    .map((id) => nodes.get(id))
-    .filter(
-      (node): node is TreeNode => node !== undefined && node.code !== null,
-    )
-    .sort((a, b) => b.level - a.level);
+): string[] => namesDownTo(nodesOf(productId, nodes, assignments)[0], nodes);
 
-  const path: string[] = [];
-  const seen = new Set<string>();
-  let node: TreeNode | undefined = candidates[0];
-  while (node && !seen.has(node.id)) {
-    seen.add(node.id);
-    if (node.code !== TREE_ROOT_CODE && !SYSTEM_NODE_NAME.test(node.name)) {
-      path.unshift(node.name);
+/** A category as the menu and the search use it. */
+export type ProductCategory = {
+  /** Used in the address: `latky-teplakoviny`. Built from the names of the path. */
+  key: string;
+  label: string;
+  /** Key of the category above; null for a top category. */
+  parentKey: string | null;
+};
+
+/** The menu and the search offer the top categories and the ones right below them. */
+const CATEGORY_LEVELS = 2;
+
+/** Every category the product belongs to, across all nodes it is assigned to. */
+export const productCategories = (
+  productId: string,
+  nodes: Map<string, TreeNode>,
+  assignments: Map<string, string[]>,
+): ProductCategory[] => {
+  const found = new Map<string, ProductCategory>();
+  for (const node of nodesOf(productId, nodes, assignments)) {
+    let parentKey: string | null = null;
+    for (const label of namesDownTo(node, nodes).slice(0, CATEGORY_LEVELS)) {
+      const key: string = [parentKey, slugify(label)].filter(Boolean).join("-");
+      found.set(key, { key, label, parentKey });
+      parentKey = key;
     }
-    node = node.parentId ? nodes.get(node.parentId) : undefined;
   }
-  return path;
+  return [...found.values()];
 };

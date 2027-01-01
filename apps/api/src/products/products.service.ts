@@ -28,6 +28,9 @@ import {
 } from "./product-labels";
 import { isVisibleOnWeb, noticeFor, type ProductRule } from "./product-rules";
 import {
+  type CategoriesOf,
+  type CategoryCount,
+  countCategories,
   type SearchQuery,
   type SearchResult,
   searchProducts,
@@ -45,6 +48,7 @@ import {
   categoryPath,
   FLEXIBEE_TREE,
   idFromRef,
+  productCategories,
   TREE_ASSIGNMENT_DETAIL,
   TREE_NODE_DETAIL,
   type TreeNode,
@@ -315,17 +319,19 @@ export class ProductsService {
       (product) => !variantIds.has(product.id),
     );
 
+    const categoriesOf = await this.categoriesOf(query.category !== null);
+
     const found = searchProducts(
       query.size.length > 0 ? variantProducts : mainProducts,
       query,
+      categoriesOf,
     );
     // The sizes on offer are those of the variants that pass the other filters.
-    const sizes = searchProducts(variantProducts, {
-      ...query,
-      size: [],
-      limit: 1,
-      start: 0,
-    }).facets.size;
+    const sizes = searchProducts(
+      variantProducts,
+      { ...query, size: [], limit: 1, start: 0 },
+      categoriesOf,
+    ).facets.size;
     const result = { ...found, facets: { ...found.facets, size: sizes } };
     const variants = await this.productsWithVariants(visible);
 
@@ -335,6 +341,17 @@ export class ProductsService {
         toPublic(product, rules, variants.get(product.id)),
       ),
     };
+  }
+
+  /** Categories that have a product on the web, for the menu and the home page. */
+  async categories(): Promise<CategoryCount[]> {
+    const { warehouseId, rules } = await this.settings.get();
+    const visible = await this.visibleProducts(warehouseId, rules);
+    const variantIds = await this.variantIds(visible);
+    return countCategories(
+      visible.filter((product) => !variantIds.has(product.id)),
+      await this.categoriesOf(true),
+    );
   }
 
   /**
@@ -554,6 +571,35 @@ export class ProductsService {
     } catch {
       return [];
     }
+  }
+
+  /**
+   * Categories of a product from the same tree; the variant of a set also has
+   * those of the set. When the tree cannot be read, products have no category,
+   * unless the caller needs it (`required`): then the error is passed on.
+   */
+  private async categoriesOf(required: boolean): Promise<CategoriesOf> {
+    let tree: PriceListTree;
+    try {
+      tree = await this.priceListTree();
+    } catch (error) {
+      if (required) {
+        throw error;
+      }
+      return () => [];
+    }
+    const setsOfVariant = new Map<string, string[]>();
+    for (const [parent, components] of (await this.setsOrNone()).components) {
+      for (const id of components) {
+        setsOfVariant.set(id, [...(setsOfVariant.get(id) ?? []), parent]);
+      }
+    }
+    return (product) => {
+      const categories = [product.id, ...(setsOfVariant.get(product.id) ?? [])]
+        .flatMap((id) => productCategories(id, tree.nodes, tree.assignments))
+        .map((category) => [category.key, category] as const);
+      return [...new Map(categories).values()];
+    };
   }
 
   private priceListTree(): Promise<PriceListTree> {

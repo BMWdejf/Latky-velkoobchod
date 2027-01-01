@@ -1,22 +1,14 @@
 import { Search, User } from "lucide-react";
+import { Suspense } from "react";
+import { fetchCategories, type ProductCategory } from "@/lib/products";
+import { categoryHref } from "../hledat/search-state";
 import { CartLink } from "./cart-link";
 import { MobileSearch } from "./mobile-search";
 
-const navigation = [
-  { label: "Vše v katalogu", href: "#katalog" },
-  { label: "Látky – metráž", href: "#katalog" },
-  { label: "Teplákovina", href: "#katalog" },
-  { label: "Úplety", href: "#katalog" },
-  { label: "Povlečení", href: "#katalog" },
-  { label: "Rychlá objednávka", href: "#katalog" },
-  { label: "Novinky", href: "#katalog" },
-  { label: "Výprodej", href: "#katalog" },
-  { label: "Akce", href: "#katalog" },
-];
-
 /**
  * Search is a plain GET form to /hledat, so it works without JavaScript.
- * Cart and profile are placeholders: they are rendered but disabled.
+ * The menu lists the categories of the Flexibee price list tree that have a
+ * product on the web.
  */
 export function SiteHeader({ query = "" }: { query?: string }) {
   return (
@@ -70,16 +62,40 @@ export function SiteHeader({ query = "" }: { query?: string }) {
       </div>
 
       <nav aria-label="Hlavní navigace" className="border-t border-hairline">
-        <ul className="mx-auto flex max-w-[1280px] gap-6 overflow-x-auto px-4 py-2.5 text-xs font-semibold text-[#414845] md:px-6 lg:px-8">
-          {navigation.map((item) => (
-            <li key={item.label} className="shrink-0">
-              <a href={item.href} className="hover:text-brand">
-                {item.label}
-              </a>
-            </li>
-          ))}
-        </ul>
+        <Suspense fallback={<NavigationLinks categories={[]} />}>
+          <CategoryNavigation />
+        </Suspense>
       </nav>
     </header>
+  );
+}
+
+/** Suspense around it keeps a slow API from holding back the page. */
+async function CategoryNavigation() {
+  return <NavigationLinks categories={await fetchCategories()} />;
+}
+
+export function NavigationLinks({
+  categories,
+}: {
+  categories: ProductCategory[];
+}) {
+  const links = [
+    { label: "Vše v katalogu", href: "/hledat" },
+    ...categories.map((category) => ({
+      label: category.label,
+      href: categoryHref(category.key),
+    })),
+  ];
+  return (
+    <ul className="mx-auto flex max-w-[1280px] gap-6 overflow-x-auto px-4 py-2.5 text-xs font-semibold text-[#414845] md:px-6 lg:px-8">
+      {links.map((link) => (
+        <li key={link.href} className="shrink-0">
+          <a href={link.href} className="hover:text-brand">
+            {link.label}
+          </a>
+        </li>
+      ))}
+    </ul>
   );
 }

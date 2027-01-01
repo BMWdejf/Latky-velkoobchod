@@ -1,6 +1,7 @@
 import {
   categoryPath,
   idFromRef,
+  productCategories,
   toAssignments,
   toTreeNodes,
 } from "./product-tree";
@@ -79,6 +80,31 @@ describe("price list tree", () => {
   it("leaves out the connected items container", () => {
     const assignments = toAssignments([{ idZaznamu: "10", uzel: "7" }]);
     expect(categoryPath("10", nodes, assignments)).toEqual(["Látky"]);
+  });
+
+  it("gives the top category and the one below it, across all nodes", () => {
+    const assignments = toAssignments([
+      { idZaznamu: "10", uzel: "9" },
+      { idZaznamu: "10", uzel: "3" },
+      { idZaznamu: "10", uzel: "7" },
+    ]);
+    expect(productCategories("10", nodes, assignments)).toEqual(
+      expect.arrayContaining([
+        {
+          key: "lozni-pradlo-povleceni",
+          label: "Ložní prádlo & povlečení",
+          parentKey: null,
+        },
+        {
+          key: "lozni-pradlo-povleceni-hotelova-a-atelierova-kolekce",
+          label: "Hotelová a ateliérová kolekce",
+          parentKey: "lozni-pradlo-povleceni",
+        },
+        { key: "latky", label: "Látky", parentKey: null },
+      ]),
+    );
+    expect(productCategories("10", nodes, assignments)).toHaveLength(3);
+    expect(productCategories("77", nodes, assignments)).toEqual([]);
   });
 
   it("returns an empty path for a product that is not in the tree", () => {

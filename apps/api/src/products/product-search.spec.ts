@@ -64,7 +64,7 @@ describe("parseSearchQuery", () => {
     const query = parseSearchQuery({
       availability: "in_stock,bogus",
       sort: "popular",
-      category: "nope",
+      category: " ",
       limit: "1000",
       start: "-5",
       gsm: "abc,240",
@@ -197,17 +197,42 @@ describe("searchProducts", () => {
     expect(second.items.map((product) => product.id)).toEqual(["2"]);
   });
 
-  it("returns empty results without an error when a category has no products", () => {
-    const result = searchProducts(
-      products,
-      parseSearchQuery({ category: "metraz" }),
-    );
+  describe("categories", () => {
+    const fabrics = { key: "latky", label: "Látky", parentKey: null };
+    const sweatshirt = {
+      key: "latky-teplakoviny",
+      label: "Teplákoviny",
+      parentKey: "latky",
+    };
+    const categoriesOf = (product: { id: string }) =>
+      ({ "1": [fabrics, sweatshirt], "2": [fabrics] })[product.id] ?? [];
+    const search = (params: Record<string, string>) =>
+      searchProducts(products, parseSearchQuery(params), categoriesOf);
 
-    expect(result.total).toBe(0);
-    expect(result.categories[0]).toEqual({
-      key: "all",
-      label: "Všechny výsledky",
-      count: 3,
+    it("narrows the results and still counts the other categories", () => {
+      const result = search({ category: "latky-teplakoviny" });
+
+      expect(result.items.map((product) => product.id)).toEqual(["1"]);
+      expect(result.categories).toEqual([
+        { key: "all", label: "Všechny výsledky", parentKey: null, count: 3 },
+        { ...fabrics, count: 2 },
+        { ...sweatshirt, count: 1 },
+      ]);
+    });
+
+    it("leaves out a category without results unless it is the chosen one", () => {
+      const keys = (params: Record<string, string>) =>
+        search(params).categories.map((category) => category.key);
+
+      expect(keys({ q: "neexistuje" })).toEqual(["all"]);
+      expect(keys({ q: "neexistuje", category: "latky" })).toEqual([
+        "all",
+        "latky",
+      ]);
+    });
+
+    it("finds nothing in an unknown category", () => {
+      expect(search({ category: "metraz" }).total).toBe(0);
     });
   });
 });

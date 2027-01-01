@@ -117,6 +117,10 @@ export const buildHref = (state: SearchState): string => {
   return query ? `/hledat?${query}` : "/hledat";
 };
 
+/** Results page of one category: `/hledat?category=latky-teplakoviny`. */
+export const categoryHref = (key: string): string =>
+  buildHref({ ...readSearchState({}), category: key });
+
 /** Adds the value to a list filter, or removes it when already selected. Resets the page. */
 export const toggleValue = (
   state: SearchState,

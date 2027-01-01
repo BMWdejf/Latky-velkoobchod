@@ -27,6 +27,7 @@ jest.mock("@/lib/snapshot-store", () => ({
 }));
 
 import {
+  fetchCategories,
   fetchProductDetail,
   fetchProducts,
   searchProducts,
@@ -53,6 +54,17 @@ describe("saved copies while the API is down", () => {
     written.length = 0;
   });
   afterEach(() => jest.restoreAllMocks());
+
+  it("keeps the menu categories while the API is down", async () => {
+    const categories = [
+      { key: "latky", label: "Látky", parentKey: null, count: 2 },
+    ];
+    apiDown();
+    expect(await fetchCategories()).toEqual([]);
+
+    saved.set("categories", categories);
+    expect(await fetchCategories()).toEqual(categories);
+  });
 
   it("serves the saved catalogue for the visitor's group, cut to the limit", async () => {
     saved.set("catalog/approved", catalog);

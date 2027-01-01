@@ -34,8 +34,10 @@ Each application has its own E2E service (e.g., www-e2e), which spins up the req
 
 ```bash
 # Run the E2E service for the www app
-docker compose --profile e2e up --exit-code-from www-e2e www-e2e
+docker compose -f docker-compose.yaml -f docker-compose.e2e.yaml --profile e2e up --exit-code-from www-e2e www-e2e
 ```
+
+`docker-compose.e2e.yaml` points the web to a fake backend (`apps/www/e2e-tests/support/fake-backend.ts`) that stands in for the API and Neon Auth, so the tests have fixed products and never place a real order. It starts together with the tests.
 
 ### Using the loci helper
 

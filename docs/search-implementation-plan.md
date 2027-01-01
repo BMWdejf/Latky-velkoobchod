@@ -14,7 +14,7 @@ Implementováno (nezcommitováno, větev `claude/search-implementation-plan-ace8
 
 Zatím neimplementováno nebo otevřeno:
 - Flexibee: název pole pro štítky (`stitky`) a přesné texty štítků typu metráže a certifikací musí sedět s reálnou instancí. Dokud ne, filtry typu a certifikací zůstanou prázdné.
-- Kategorie (pilulky): skupiny `skupZboz` nejsou známé, takže v `SEARCH_CATEGORIES` jsou prázdné a kategorie nevrací produkty.
+- Kategorie (pilulky, hlavní menu, filtry na úvodní stránce) se čtou ze stromu ceníku ve Flexibee: první dvě úrovně, jen kategorie s viditelným produktem. Skupiny `skupZboz` se pro ně nepoužívají.
 - Režim „B2B řádky“, mobilní šuplík filtrů, Playwright test `search.spec.ts`: nejsou hotové.
 - Název skladu v odpovědi API (`warehouse`) není vrácen.
 
@@ -49,7 +49,7 @@ Počet na stránku 6 odpovídá dnešní konstantě `DEFAULT_PAGE_SIZE = 6` v AP
 
 1. **Typ metráže** — ROZHODNUTO: je ve Flexibee u produktu jako štítek s prefixem `TYP_` (např. `TYP_POCESANA`). Facet vznikne z nalezených produktů, název filtru je text za prefixem.
 2. **Certifikace** — ROZHODNUTO: certifikace jsou ve Flexibee u produktu jako štítek s prefixem `CERT_` (např. `CERT_OEKOTEX`, `CERT_GOTS`). Facet vznikne stejně jako typ metráže. Porovnání nezávisí na velikosti písmen ani diakritice. Štítky bez prefixu (např. `DULEZITE`) se ignorují.
-3. **Kategorie-pilulky** (Metráž & Teplákoviny v rolích, Úplety a lemy, Doplňky & ložní prádlo): mapování kódů skupin `skupZboz` na tyto názvy. Stačí konfigurace v API?
+3. **Kategorie-pilulky**: vyřešeno, názvy i zařazení určuje strom ceníku ve Flexibee.
 4. **Partner Gold (-15 %)** — ROZHODNUTO: nebude implementováno. Je to návrh grafika mimo business plán; odstranit badge v headeru, toggle „Ceny pro Partner Gold“ a slevy na kartách. Ceny a skladové zobrazení se řeší v nastavení eshopu podle skladové zásoby (neimplementovat napevno).
 5. **Stav „Očekáváme naskladnění“** — ROZHODNUTO: texty podle zásoby se nastavují v administraci na stránce `/admin/pravidla` („Pravidla zobrazení“) stejným editorem jako ostatní pravidla, ne v kódu.
    - Stávající mechanismus: `apps/api/src/products/product-rules.ts` a `apps/www/src/app/admin/rules-editor.tsx`. Pravidlo je `pole + operátor + hodnota`, produkt se zobrazí jen tehdy, když platí všechna pravidla. Pole `stock` už existuje (operátory gt, gte, lt, lte, eq).

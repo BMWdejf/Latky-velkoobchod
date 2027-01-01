@@ -9,7 +9,11 @@ import {
   Req,
 } from "@nestjs/common";
 import type { Request } from "express";
-import { parseSearchQuery, type SearchParams } from "./product-search";
+import {
+  type CategoryCount,
+  parseSearchQuery,
+  type SearchParams,
+} from "./product-search";
 import { SLUG_PATTERN } from "./product-slug";
 import {
   DEFAULT_PAGE_SIZE,
@@ -98,6 +102,12 @@ export class ProductsController {
       items: result.items.map((item) => productForViewer(item, tier)),
       facets: facetsForViewer(result.facets, tier),
     };
+  }
+
+  /** Categories with their product counts, for the menu. */
+  @Get("categories")
+  categories(): Promise<CategoryCount[]> {
+    return this.productsService.categories();
   }
 
   /** Product detail by slug. Hidden or unknown products return 404. */
