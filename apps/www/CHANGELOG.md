@@ -1,3 +1,14 @@
+## 0.6.0 (2027-01-01)
+
+### 🚀 Features
+
+- give categories their own pages and keep only main ones in the menu ([b56e8f8](https://github.com/BMWdejf/Latky-velkoobchod/commit/b56e8f8))
+
+### ❤️ Thank You
+
+- BMWdejf @BMWdejf
+- Claude Opus 5.6
+
 ## 0.5.0 (2027-01-01)
 
 ### 🚀 Features
